@@ -3,6 +3,10 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include "./sockets.h"
+#include "./protocolos.h"
+
+
 
 /**
 * @brief Imprime un saludo por consola
