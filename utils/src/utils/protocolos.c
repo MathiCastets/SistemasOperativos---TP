@@ -71,6 +71,8 @@ static void* deserializar_mensajeConexion(void*stream, char** mensaje){
     memcpy(cont_mensaje, stream + sizeof(int), size_mensaje);
 
     *mensaje = cont_mensaje;
+
+    return stream; //Tiene que retornar algo si o si
 }
 
 
@@ -87,7 +89,7 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje){
 
     //recivo todo lo que esta despues del payload, el tamaño exacto indicado por el payload
     if(recv(socket_cliente,stream,size_payload,0)!= size_payload){
-         stream =  
+         //stream = -- ??? 
         free(stream);
         return false;
     }
