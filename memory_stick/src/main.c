@@ -4,12 +4,14 @@
 int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Archivo Config] [Tamaño]
     saludar("memory_stick");
 
-    //int socket_km;
+    int socket_km= -1;
     int socket_servidor = -1; //Con el que escuchar a los distintos CPUs
     int socket_cpu = -1;
     void* espacio_memoria = NULL; //Inicializamos el puntero como NULL para evitar errores
     char* ip_cpu;
     char* puerto_cpu;
+    char* ip_km;
+    char* puerto_km;
 
     //Inicializo logger y config
     t_log* logger = NULL;
@@ -48,9 +50,20 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
     ip_cpu = config_get_string_value(config, "IP_CPU");
     puerto_cpu = config_get_string_value(config, "PUERTO_CPU");
-    //TODO
     //Configs de MS a KM
+    ip_km= config_get_string_value(config, "IP_KERNEL_MEMORY");
+    puerto_km= config_get_string_value(config, "PUERTO_KM");
 
+    /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
+    log_info(logger,"Intentando conectarse al KM en: %s, Puerto %s", ip_km, puerto_km);
+
+    socket_km= crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
+
+    if(socket_km != 0){ //Si crear_conexion no fallo
+        send_mensajeConexion(socket_km, "Memory Stick");
+    } else {
+        log_error(logger, "Fallo al conectar con KM");
+    }
 
     /*---------------------CONEXION COMO SERVIDOR (CPU)---------------------------*/
     //iniciamos con el servidor con el nombre del mismo y la ip 
@@ -62,13 +75,12 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
     while(server_escuchar(logger,"Memory Stick",socket_servidor)); //TODO
 
-    //while(1){
-    ///    int cod_op = recibir_operacion(cliente_fd);
-
-    //}
-
     /*---------------------LIMPIEZA---------------------------*/
     free(espacio_memoria);
+
+    if(socket_km != -1 && socket_km != 0){
+        liberar_conexion(socket_km);
+    }
 
     if(socket_cpu != -1){
         liberar_conexion(socket_cpu);
@@ -77,5 +89,3 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     terminar_programa(logger, config, socket_servidor);
     return 0;
 }
-
-
