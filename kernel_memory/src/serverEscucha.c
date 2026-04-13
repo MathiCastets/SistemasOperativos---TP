@@ -10,7 +10,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger,"disconect");
             return;
         }
-
+        //log_info(logger, "Codigo recibido: %d", cop);
             
         switch (cop)
         {
@@ -27,6 +27,23 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             free(mensaje);
             break;
         
+        case HANDSHAKE_KERNEL_SCHEDULER:{
+            int dato;
+            recv(socket_cliente, &dato, sizeof(int), 0);
+            log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
+            break;
+        }
+        case HANDSHAKE_MEMORY_STICK:{
+            int tamanio; 
+            recv(socket_cliente, &tamanio ,sizeof(int),0);
+            log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
+            break;
+        }
+        case HANDSHAKE_CPU:{
+            int id_cpu;
+            recv(socket_cliente,&id_cpu,sizeof(int),0);
+            log_info(logger,"## CPU %d Conectada",id_cpu);
+        }
         default:
             break;
         }
@@ -40,6 +57,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 int server_escuchar(t_log*logger, char* server_name,int socket_servidor){
     
     int cliente_fd = esperar_cliente(logger,"Kernel Memory",socket_servidor);
+    
     procesarConexion(logger,server_name,cliente_fd);
 
     return 0;

@@ -48,6 +48,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     socket_ms= crear_conexion(logger,"Memory Stick",ip,puerto);
     
     send_mensajeConexion(socket_ms,id_cpu);
+   
 
     //Usamos la funcion para el cierre exitoso
     terminar_programa(logger, config, socket_ms);

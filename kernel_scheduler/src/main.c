@@ -4,11 +4,6 @@
 int main(int argc, char* argv[]) {
     saludar("kernel_scheduler");
 
-    int a = 3;
-    int b= 3;
-
-    printf("sumar 2 numeros es igual %d\n", sumar(a,b));
-
     int socket_km;
     char* puerto;
     char* ip;
@@ -21,26 +16,27 @@ int main(int argc, char* argv[]) {
 
     logger = log_create("kernel_scheduler.log","kernel_scheduler",true,LOG_LEVEL_INFO);
 
-    log_info(logger,"Hola soy un log");
 
-
+    if(argc!=3){
+        printf("Cantitad de parametros incorrectos");
+     
+        return EXIT_FAILURE;
+    }
 
     /*---------------------CONFIG--------------------*/
-    config = config_create("./kernelScheduler.config");
+    config = config_create(argv[1]);
 
-	valor = config_get_string_value(config,"CLAVE");
 	ip = config_get_string_value(config,"IP");
 	puerto = config_get_string_value(config,"PUERTO");
-
-
-    log_info(logger,valor);
 
 
     //Creo una conexion con el servidor, para eso paso el nombre del servidor,
     //la ip donde esta el servidor y el puerto de escucha del servidor.
     socket_km= crear_conexion(logger,"Kernel Memory",ip,puerto);
     
-    send_mensajeConexion(socket_km,valor);
+    op_code handshake_kernel = HANDSHAKE_KERNEL_SCHEDULER;
+
+    send_mensaje_handshake(socket_km, handshake_kernel, 1);
 
     return 0;
 }

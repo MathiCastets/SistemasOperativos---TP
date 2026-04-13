@@ -59,8 +59,9 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
     socket_km= crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
 
-    if(socket_km != 0){ //Si crear_conexion no fallo
-        send_mensajeConexion(socket_km, "Memory Stick");
+    if(socket_km != -1){ //Si crear_conexion no fallo
+            op_code handshake_memory_stick = HANDSHAKE_MEMORY_STICK;
+            send_mensaje_handshake(socket_km, handshake_memory_stick, tam_memoria);
     } else {
         log_error(logger, "Fallo al conectar con KM");
     }

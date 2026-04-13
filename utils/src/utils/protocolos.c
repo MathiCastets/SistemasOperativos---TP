@@ -31,7 +31,7 @@ static void* serializar_MensajeConexion(int *size,char*mensaje){
     memcpy(stream + sizeof(op_code)+sizeof(int)*2, mensaje, size_mensaje);
 
 
-    // stream = opCode | payload | tamañoMensaje | mensahe
+    // stream = opCode | payload | tamañoMensaje | mensahe 
 
     // stream = 00100 | 111101|  011010110 |  1010110
     return stream;
@@ -63,7 +63,7 @@ static void* deserializar_mensajeConexion(void*stream, char** mensaje){
     int size_mensaje;
     //stream = tamaño mensaje | mensaje
     
-
+    // stream =  011010110 |  1010110
     memcpy(&size_mensaje, stream, sizeof(int));
 
     char* cont_mensaje = malloc(size_mensaje);
@@ -100,3 +100,32 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje){
 
 }
 
+
+
+
+
+static void* serializar_mensaje_handshake(int *size, int handshake, int dato_modulo){
+
+    *size = sizeof(op_code) + sizeof(int);
+
+    //defino el tamaño total de mi stream
+    void *stream = malloc(*size);
+
+    memcpy(stream,&handshake, sizeof(op_code));
+    memcpy(stream+sizeof(op_code), &dato_modulo,sizeof(int));
+
+    return stream;
+}
+
+bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo){
+    int size;
+
+    void* stream = serializar_mensaje_handshake(&size, handshake, dato_modulo);
+
+        if(send(socket_cliente,stream,size,0) != size){
+        free(stream);
+        return false;
+    }
+    free(stream);
+    return true;
+}
