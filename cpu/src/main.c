@@ -6,9 +6,12 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 
     saludar("cpu");
 
-    int socket_ms = -1; //Inicializo como socket invalido para evitar posibles core dump
-    char* puerto;
-    char* ip;
+    int socket_ms = -1;  //Socket para Memory Stick
+    int socket_ks = -1;  //Socket para Kernel Scheduler
+    char* puerto_ms;
+    char* ip_ms;
+    char* puerto_ks;
+    char* ip_ks;
     char* id_cpu;
     /*--------------------LOGGER---------------------------*/
 
@@ -38,17 +41,41 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     }
 
 	//valor = config_get_string_value(config,"CLAVE"); //Le voy a pasar su ID como clave
-	ip = config_get_string_value(config,"IP");
-	puerto = config_get_string_value(config,"PUERTO");
+	ip_ms = config_get_string_value(config,"IP");
+	puerto_ms = config_get_string_value(config,"PUERTO");
+	ip_ks = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
+	puerto_ks = config_get_string_value(config,"PUERTO_KERNEL_SCHEDULER");
 
-    log_info(logger, "CPU: %s intentando conectar a IP: %s, puerto: %s", id_cpu, ip, puerto);
+    log_info(logger, "CPU: %s intentando conectar a Memory Stick en IP: %s, puerto: %s", id_cpu, ip_ms, puerto_ms);
 
-    //Creo una conexion con el servidor, para eso paso el nombre del servidor,
-    //la ip donde esta el servidor y el puerto de escucha del servidor.
-    socket_ms= crear_conexion(logger,"Memory Stick",ip,puerto);
-    
-    send_mensajeConexion(socket_ms,id_cpu);
-   
+    /*---------------------CONEXION A MEMORY STICK---------------------------*/
+    //Creo una conexion con el servidor Memory Stick
+    socket_ms = crear_conexion(logger, "Memory Stick", ip_ms, puerto_ms);
+
+    if(socket_ms != -1){
+        send_mensajeConexion(socket_ms, id_cpu);
+        log_info(logger, "Conectado a Memory Stick");
+    } else {
+        log_error(logger, "Fallo al conectar a Memory Stick");
+    }
+
+    /*---------------------CONEXION A KERNEL SCHEDULER---------------------------*/
+    //Creo una conexion con el servidor Kernel Scheduler
+    log_info(logger, "CPU: %s intentando conectar a Kernel Scheduler en IP: %s, puerto: %s", id_cpu, ip_ks, puerto_ks);
+
+    socket_ks = crear_conexion(logger, "Kernel Scheduler", ip_ks, puerto_ks);
+
+    if(socket_ks != -1){
+        op_code handshake_cpu = HANDSHAKE_CPU;
+        int id_cpu_int = atoi(id_cpu);
+        send_mensaje_handshake(socket_ks, handshake_cpu, id_cpu_int);
+        log_info(logger, "Conectado a Kernel Scheduler");
+    } else {
+        log_error(logger, "Fallo al conectar a Kernel Scheduler");
+    }
+
+    /*---------------------LOGICA DEL CPU---------------------------*/
+    // TODO: Implementar logica del CPU aqui
 
     //Usamos la funcion para el cierre exitoso
     terminar_programa(logger, config, socket_ms);
