@@ -18,12 +18,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 log_info(logger, "## CPU %d Conectada al Kernel Scheduler", id_cpu);
                 break;
             }
-            case HANDSHAKE_IO:{
-                int id_io;
-                recv(socket_cliente, &id_io, sizeof(int), 0);
-                log_info(logger, "## IO %d Conectada al Kernel Scheduler", id_io);
-                break;
-            }
+            //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
             case MENSAJE:{
                 char* mensaje;
                 if(!recv_mensajeConexion(socket_cliente, &mensaje)){
