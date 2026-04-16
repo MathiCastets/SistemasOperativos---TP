@@ -42,7 +42,7 @@ int main(int argc, char* argv[]) {
     puerto_km = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
 
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
-    socket_servidor = iniciarServidor(logger, "Kernel Scheduler", ip_ks, puerto_ks);
+    socket_servidor = inciarServidor(logger, "Kernel Scheduler", ip_ks, puerto_ks);
 
     if(socket_servidor == -1){
         log_error(logger, "No se pudo iniciar el servidor");
