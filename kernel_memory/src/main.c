@@ -28,12 +28,12 @@ int main(int argc, char* argv[]) {
     log_info(logger,"Servidor listo para recibir cliente");
 
 
-    while(server_escuchar(logger,"Kernel memory",socket_kernel_memory));
+    //while(server_escuchar(logger,"Kernel memory",socket_kernel_memory));
 
-    //while(1){
-    ///    int cod_op = recibir_operacion(cliente_fd);
+    while(1){
+      server_escuchar(logger,"Kernel memory",socket_kernel_memory);
 
-    //}
+    }
 
     return 0;
 }
