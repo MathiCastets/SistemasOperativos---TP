@@ -1,4 +1,4 @@
-#include <utils/hello.h>
+#include "../include/main.h"
 
 
 
@@ -6,13 +6,20 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 
     saludar("cpu");
 
+    char* id_cpu; //id propia del cpu
+
     int socket_ms = -1;  //Socket para Memory Stick
     int socket_ks = -1;  //Socket para Kernel Scheduler
-    char* puerto_ms;
+    int socket_km = -1; //Socket para Kernel memory
+    
     char* ip_ms;
-    char* puerto_ks;
     char* ip_ks;
-    char* id_cpu;
+    char* ip_km;
+
+    char* puerto_ms;
+    char* puerto_ks;
+    char* puerto_km;
+
     /*--------------------LOGGER---------------------------*/
 
     //Inicializo las variables
@@ -43,8 +50,12 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 	//valor = config_get_string_value(config,"CLAVE"); //Le voy a pasar su ID como clave
 	ip_ms = config_get_string_value(config,"IP");
 	puerto_ms = config_get_string_value(config,"PUERTO");
+
 	ip_ks = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
 	puerto_ks = config_get_string_value(config,"PUERTO_KERNEL_SCHEDULER");
+
+    ip_km = config_get_string_value(config,"IP_KERNEL_MEMORY");
+	puerto_km = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
 
     log_info(logger, "CPU: %s intentando conectar a Memory Stick en IP: %s, puerto: %s", id_cpu, ip_ms, puerto_ms);
 
@@ -59,12 +70,15 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         log_error(logger, "Fallo al conectar a Memory Stick");
     }
 
+   
+
     /*---------------------CONEXION A KERNEL SCHEDULER---------------------------*/
     //Creo una conexion con el servidor Kernel Scheduler
     log_info(logger, "CPU: %s intentando conectar a Kernel Scheduler en IP: %s, puerto: %s", id_cpu, ip_ks, puerto_ks);
 
     socket_ks = crear_conexion(logger, "Kernel Scheduler", ip_ks, puerto_ks);
 
+    
     if(socket_ks != -1){
         op_code handshake_cpu = HANDSHAKE_CPU;
         int id_cpu_int = atoi(id_cpu);
@@ -73,6 +87,24 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     } else {
         log_error(logger, "Fallo al conectar a Kernel Scheduler");
     }
+
+     /*---------------------CONEXION A KERNEL MEMORY---------------------------*/
+    socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
+
+
+     if(socket_km != -1){
+        op_code handshake_cpu = HANDSHAKE_CPU;
+        int id_cpu_int = atoi(id_cpu);
+        send_mensaje_handshake(socket_km, handshake_cpu, id_cpu_int);
+        log_info(logger, "Conectado a Kernel Memory");
+    } else {
+        log_error(logger, "Fallo al conectar a Kernel Memory");
+    }
+
+
+
+
+
 
     /*---------------------LOGICA DEL CPU---------------------------*/
     // TODO: Implementar logica del CPU aqui

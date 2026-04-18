@@ -54,6 +54,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 }
 
 
+
 int server_escuchar(t_log*logger, char* server_name,int socket_servidor){
     
     int cliente_fd = esperar_cliente(logger,"Kernel Memory",socket_servidor);
