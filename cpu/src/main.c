@@ -102,14 +102,15 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     }
 
 
-
-
-
-
     /*---------------------LOGICA DEL CPU---------------------------*/
     // TODO: Implementar logica del CPU aqui
 
     //Usamos la funcion para el cierre exitoso
     terminar_programa(logger, config, socket_ms);
+    
+    //TODO: funcion auxiliearn en limpieza.c para cerrar varios sockets de una
+    liberar_conexion(socket_ks);
+    liberar_conexion(socket_km);
+
     return 0;
 }
