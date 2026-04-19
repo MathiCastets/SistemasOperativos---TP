@@ -34,8 +34,8 @@ int main(int argc, char* argv[]) {
     }
 
     /*---------------------CONFIGURACION SERVIDOR (para escuchar CPU e IO)---------------------------*/
-    ip_ks = config_get_string_value(config, "IP");
-    puerto_ks = config_get_string_value(config, "PUERTO");
+    ip_ks = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
+    puerto_ks = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 
     /*---------------------CONFIGURACION CLIENTE (para conectarse a KM)---------------------------*/
     ip_km = config_get_string_value(config, "IP_KERNEL_MEMORY");

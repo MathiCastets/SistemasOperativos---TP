@@ -4,8 +4,8 @@ int main(int argc, char* argv[]) {
     saludar("io");
 
     int socket= -1;
-    char* ip;
-    char* puerto;
+    char* ip_ks;
+    char* puerto_ks;
     char* id;
     /*--------------------LOGGER---------------------------*/
 
@@ -30,19 +30,19 @@ int main(int argc, char* argv[]) {
 
      if(config==NULL){ //Si no se encontro el archivo, config devuelve NULL => termino el programa
         log_error(logger, "No se pudo leer el config");
-        terminar_programa(logger, config, socket_ms);
+        terminar_programa(logger, config, socket);
         return EXIT_FAILURE;
     }
 
 	//valor = config_get_string_value(config,"CLAVE"); //Le voy a pasar su ID como clave
-	ip = config_get_string_value(config,"IP");
-	puerto = config_get_string_value(config,"PUERTO");
+	ip_ks = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
+	puerto_ks = config_get_string_value(config,"PUERTO_KERNEL_SCHEDULER");
 
-    log_info(logger, "CPU: %s intentando conectar a IP: %s, puerto: %s", id, ip, puerto);
+    log_info(logger, "CPU: %s intentando conectar a IP: %s, puerto_ks: %s", id, ip_ks, puerto_ks);
 
     //Creo una conexion con el servidor, para eso paso el nombre del servidor,
     //la ip donde esta el servidor y el puerto de escucha del servidor.
-    socket= crear_conexion(logger,"KS",ip,puerto);
+    socket= crear_conexion(logger,"KS",ip_ks,puerto_ks);
     
     send_mensajeConexion(socket,id);
    

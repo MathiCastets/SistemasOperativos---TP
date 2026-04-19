@@ -6,10 +6,9 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
     int socket_km= -1;
     int socket_servidor = -1; //Con el que escuchar a los distintos CPUs
-    int socket_cpu = -1;
     void* espacio_memoria = NULL; //Inicializamos el puntero como NULL para evitar errores
-    char* ip_cpu;
-    char* puerto_cpu;
+    char* ip_ms;
+    char* puerto_ms;
     char* ip_km;
     char* puerto_km;
 
@@ -48,11 +47,14 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
         return EXIT_FAILURE;
     }
 
-    ip_cpu = config_get_string_value(config, "IP_CPU");
-    puerto_cpu = config_get_string_value(config, "PUERTO_CPU");
-    //Configs de MS a KM
+    ip_ms=config_get_string_value(config, "IP_MEMORY_STICK");
+    puerto_ms= config_get_string_value(config, "PUERTO_MEMORY_STICK");
+
+
+    //Configs de 
     ip_km= config_get_string_value(config, "IP_KERNEL_MEMORY");
-    puerto_km= config_get_string_value(config, "PUERTO_KM");
+    puerto_km= config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+
 
     /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
     log_info(logger,"Intentando conectarse al KM en: %s, Puerto %s", ip_km, puerto_km);
@@ -66,10 +68,10 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
         log_error(logger, "Fallo al conectar con KM");
     }
 
-    /*---------------------CONEXION COMO SERVIDOR (CPU)---------------------------*/
+    /*---------------------CONEXION COMO SERVIDOR---------------------------*/
     //iniciamos con el servidor con el nombre del mismo y la ip 
     // y puerto que tiene asociado.
-    socket_servidor = inciarServidor(logger, "Memory Stick", ip_cpu, puerto_cpu);
+    socket_servidor = inciarServidor(logger, "Memory Stick", ip_ms, puerto_ms);
 
     log_info(logger,"Servidor (MS) listo para recibir cliente");
 
@@ -83,9 +85,6 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
         liberar_conexion(socket_km);
     }
 
-    if(socket_cpu != -1){
-        liberar_conexion(socket_cpu);
-    }
 
     terminar_programa(logger, config, socket_servidor);
     return 0;

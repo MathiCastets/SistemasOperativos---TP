@@ -43,6 +43,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             int id_cpu;
             recv(socket_cliente,&id_cpu,sizeof(int),0);
             log_info(logger,"## CPU %d Conectada",id_cpu);
+            break;
         }
         default:
             break;
@@ -52,6 +53,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
     log_warning(logger, "El cliente se desconecto de %s server", server_name);
     return;
 }
+
 
 
 int server_escuchar(t_log*logger, char* server_name,int socket_servidor){

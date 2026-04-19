@@ -21,8 +21,8 @@ int main(int argc, char* argv[]) {
 
     config = config_create(argv[1]);
 
-    ip_kernel_memory = config_get_string_value(config,"IP");
-    puerto_kernel_memory = config_get_string_value(config,"PUERTO");
+    ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
+    puerto_kernel_memory = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
 
     int socket_kernel_memory = inciarServidor(logger,"Kernel Memory", ip_kernel_memory, puerto_kernel_memory);
     log_info(logger,"Servidor listo para recibir cliente");
