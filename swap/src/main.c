@@ -27,8 +27,8 @@ int main(int argc, char* argv[]) {
     /*---------------------CONFIG--------------------*/
     config = config_create(argv[1]);
 
-	ip_kernel_memory = config_get_string_value(config,"IP");
-	puerto_kernel_memory = config_get_string_value(config,"PUERTO");
+	ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
+	puerto_kernel_memory = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
 
 
 

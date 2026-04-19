@@ -48,8 +48,8 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     }
 
 	//valor = config_get_string_value(config,"CLAVE"); //Le voy a pasar su ID como clave
-	ip_ms = config_get_string_value(config,"IP");
-	puerto_ms = config_get_string_value(config,"PUERTO");
+	ip_ms = config_get_string_value(config,"IP_MEMORY_STICK");
+	puerto_ms = config_get_string_value(config,"PUERTO_MEMORY_STICK");
 
 	ip_ks = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
 	puerto_ks = config_get_string_value(config,"PUERTO_KERNEL_SCHEDULER");
@@ -63,7 +63,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     //Creo una conexion con el servidor Memory Stick
     socket_ms = crear_conexion(logger, "Memory Stick", ip_ms, puerto_ms);
 
-    if(socket_ms != -1){
+    if(socket_ms != 0){
         send_mensajeConexion(socket_ms, id_cpu);
         log_info(logger, "Conectado a Memory Stick");
     } else {
@@ -79,7 +79,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     socket_ks = crear_conexion(logger, "Kernel Scheduler", ip_ks, puerto_ks);
 
     
-    if(socket_ks != -1){
+    if(socket_ks != 0){
         op_code handshake_cpu = HANDSHAKE_CPU;
         int id_cpu_int = atoi(id_cpu);
         send_mensaje_handshake(socket_ks, handshake_cpu, id_cpu_int);
@@ -92,7 +92,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
 
 
-     if(socket_km != -1){
+     if(socket_km != 0){
         op_code handshake_cpu = HANDSHAKE_CPU;
         int id_cpu_int = atoi(id_cpu);
         send_mensaje_handshake(socket_km, handshake_cpu, id_cpu_int);

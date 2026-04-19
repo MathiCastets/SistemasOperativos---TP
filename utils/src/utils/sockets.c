@@ -19,8 +19,8 @@ int inciarServidor(t_log* logger,const char* server_name, char* ip, char* puerto
 	socket_servidor = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
 
 	// Permitimos reutilizar el puerto después de cerrar la conexión
-	int reuse = 1;
-	setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+	//int reuse = 1;
+	//setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
 
 	// Asociamos el socket a un puerto
 	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
