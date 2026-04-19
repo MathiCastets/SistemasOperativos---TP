@@ -43,6 +43,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             int id_cpu;
             recv(socket_cliente,&id_cpu,sizeof(int),0);
             log_info(logger,"## CPU %d Conectada",id_cpu);
+            break;
         }
         default:
             break;
