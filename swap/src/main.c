@@ -37,6 +37,8 @@ int main(int argc, char* argv[]) {
     //Creo una conexion con el servidor, para eso paso el nombre del servidor,
     //la ip donde esta el servidor y el puerto de escucha del servidor.
     socket_kernel_memory= crear_conexion(logger,"Kernel Memory",ip_kernel_memory,puerto_kernel_memory);
+    op_code handshake_swap = HANDSHAKE_SWAP;
+    send_mensaje_handshake(socket_kernel_memory,handshake_swap,1);
 
     return 0;
 }

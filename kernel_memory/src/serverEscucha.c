@@ -45,6 +45,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger,"## CPU %d Conectada",id_cpu);
             break;
         }
+        case HANDSHAKE_SWAP:{
+            int dato;
+            recv(socket_cliente,&dato,sizeof(int),0);
+            log_info(logger,"## SWAP Conectada");
+        }
         default:
             break;
         }

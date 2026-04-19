@@ -42,9 +42,11 @@ int main(int argc, char* argv[]) {
 
     //Creo una conexion con el servidor, para eso paso el nombre del servidor,
     //la ip donde esta el servidor y el puerto de escucha del servidor.
-    socket= crear_conexion(logger,"KS",ip_ks,puerto_ks);
+    socket= crear_conexion(logger,"Kernel Scheduler",ip_ks,puerto_ks);
     
-    send_mensajeConexion(socket,id);
+    op_code handshake_kernel_io = HANDSHAKE_IO;
+
+    send_mensaje_handshake(socket,handshake_kernel_io,1);
    
 
     //Usamos la funcion para el cierre exitoso
