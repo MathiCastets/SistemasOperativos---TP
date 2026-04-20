@@ -1,4 +1,4 @@
-#include <utils/hello.h>
+#include "../include/main.h"
 
 int main(int argc, char* argv[]) {
     saludar("io");
@@ -11,38 +11,30 @@ int main(int argc, char* argv[]) {
 
     //Inicializo las variables
     t_log* logger = NULL; 
-    t_config* config = NULL;
-
-    logger = log_create("io.log","io",true,LOG_LEVEL_INFO);
+   
+ 
 
     if(argc!=3){ // Validamos parametros
-        log_error(logger, "Parametros incorrectos");
-        terminar_programa(logger, config, socket);
+        printf("Parametros incorrectos");
+        ///terminar_programa(logger, config, socket);
         return EXIT_FAILURE;
     }
 
-    log_info(logger,"Inicializo log de io");
-
+ 
     id = argv[2];
 
      /*--------------------CONFIG---------------------------*/
-    config = config_create(argv[1]);
+   
 
-     if(config==NULL){ //Si no se encontro el archivo, config devuelve NULL => termino el programa
-        log_error(logger, "No se pudo leer el config");
-        terminar_programa(logger, config, socket);
-        return EXIT_FAILURE;
-    }
+    crear_config(argv[1]);
 
-	//valor = config_get_string_value(config,"CLAVE"); //Le voy a pasar su ID como clave
-	ip_ks = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
-	puerto_ks = config_get_string_value(config,"PUERTO_KERNEL_SCHEDULER");
+    logger = log_create("io.log","io",true,log_level_from_string(obtener_log_level()));
 
-    log_info(logger, "CPU: %s intentando conectar a IP: %s, puerto_ks: %s", id, ip_ks, puerto_ks);
+    log_info(logger, "CPU: %s intentando conectar a IP: %s, puerto_ks: %s", id , ip_ks = obtener_ip_kernel_scheduler(), puerto_ks= obtener_puerto_kernel_scheduler());
 
     //Creo una conexion con el servidor, para eso paso el nombre del servidor,
     //la ip donde esta el servidor y el puerto de escucha del servidor.
-    socket= crear_conexion(logger,"Kernel Scheduler",ip_ks,puerto_ks);
+    socket= crear_conexion(logger,"Kernel Scheduler",obtener_ip_kernel_scheduler(),obtener_puerto_kernel_scheduler());
     
     op_code handshake_kernel_io = HANDSHAKE_IO;
 
@@ -50,8 +42,10 @@ int main(int argc, char* argv[]) {
    
 
     //Usamos la funcion para el cierre exitoso
-    terminar_programa(logger, config, socket);
+   // terminar_programa(logger, config, socket);
 
+    log_destroy(logger);
+    liberar_conexion(socket);
 
     return 0;
 }

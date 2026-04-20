@@ -13,15 +13,14 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     char* puerto_km;
 
     //Inicializo logger y config
-    t_log* logger = NULL;
-    t_config* config = NULL;
+    t_log* logger;
 
-    logger = log_create("memory_stick.log","memoryStick",1,LOG_LEVEL_DEBUG);
+   
 
     //Comprobamos que se hayan pasado los parametros correctamente
     if(argc!=3){
-        log_error(logger, "Faltan parametros");
-        terminar_programa(logger,config, socket_servidor);
+        printf("Faltan parametros");
+        //terminar_programa(logger,config, socket_servidor);
         return EXIT_FAILURE;
     }
 
@@ -31,35 +30,24 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     espacio_memoria = malloc(tam_memoria);
 
     if (espacio_memoria == NULL) { //Caso de error: hubo un error al intentar reservar el espacio en memoria
-        log_error(logger, "No se pudo reservar los %d bytes de memoria", tam_memoria);
-        terminar_programa(logger, config, socket_servidor);
+        printf("No se pudo reservar los %d bytes de memoria", tam_memoria);
+      //  terminar_programa(logger, config, socket_servidor);
         return EXIT_FAILURE;
     }
+
+
+    /*--------------------CONFIG---------------------------*/
+    //config = config_create(argv[1]);
+    crear_config(argv[1]);
+
+    logger = log_create("memory_stick.log","memory_stick",true,log_level_from_string(obtener_log_level()));
 
     log_info(logger, "## Memory Stick de %d bytes conectada", tam_memoria);
 
-    /*--------------------CONFIG---------------------------*/
-    config = config_create(argv[1]);
-
-    if(config==NULL){ //Si no se encontro el archivo, config devuelve NULL => termino el programa
-        log_error(logger, "No se pudo leer el config");
-        terminar_programa(logger, config, socket_servidor);
-        return EXIT_FAILURE;
-    }
-
-    ip_ms=config_get_string_value(config, "IP_MEMORY_STICK");
-    puerto_ms= config_get_string_value(config, "PUERTO_MEMORY_STICK");
-
-
-    //Configs de 
-    ip_km= config_get_string_value(config, "IP_KERNEL_MEMORY");
-    puerto_km= config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-
-
     /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
-    log_info(logger,"Intentando conectarse al KM en: %s, Puerto %s", ip_km, puerto_km);
+    log_info(logger,"Intentando conectarse al KM en: %s, Puerto %s", ip_km = obtener_ip_kernel_memory(), puerto_km= obtener_puerto_kernel_memory());
 
-    socket_km= crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
+    socket_km= crear_conexion(logger, "Kernel Memory", obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
 
     if(socket_km != -1){ //Si crear_conexion no fallo
             op_code handshake_memory_stick = HANDSHAKE_MEMORY_STICK;
@@ -71,7 +59,7 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     /*---------------------CONEXION COMO SERVIDOR---------------------------*/
     //iniciamos con el servidor con el nombre del mismo y la ip 
     // y puerto que tiene asociado.
-    socket_servidor = inciarServidor(logger, "Memory Stick", ip_ms, puerto_ms);
+    socket_servidor = inciarServidor(logger, "Memory Stick", ip_ms = obtener_ip_memory_stick(), puerto_ms= obtener_puerto_memory_stick());
 
     log_info(logger,"Servidor (MS) listo para recibir cliente");
 
@@ -81,11 +69,8 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     /*---------------------LIMPIEZA---------------------------*/
     free(espacio_memoria);
 
-    if(socket_km != -1 && socket_km != 0){
-        liberar_conexion(socket_km);
-    }
 
 
-    terminar_programa(logger, config, socket_servidor);
+    terminar_programa_stick(socket_servidor, socket_km, logger);
     return 0;
 }

@@ -6,6 +6,6 @@
 #include "serverEscucha.h"
 #include <utils/hello.h>
 
-
+#include "config_kernel_memory.h"
 
 #endif

@@ -9,6 +9,7 @@
 #include <utils/sockets.h>
 #include <utils/protocolos.h>
 
-#include "sumas.h"
+#include "liberarConexiones.h"
+#include "config_kernel.h"
 
 #endif 
