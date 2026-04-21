@@ -1,5 +1,7 @@
 #include <utils/hello.h>
 #include "../include/main.h"
+#include "../include/serverEscucha.h"
+#include <pthread.h>
 
 
 int main(int argc, char* argv[]) {
@@ -25,15 +27,21 @@ int main(int argc, char* argv[]) {
     puerto_kernel_memory = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
 
     int socket_kernel_memory = inciarServidor(logger,"Kernel Memory", ip_kernel_memory, puerto_kernel_memory);
-    log_info(logger,"Servidor listo para recibir cliente");
 
+    pthread_t tid_servidor;
+    args_servidor contexto_servidor = {
+        .logger = logger,
+        .socket_servidor = socket_kernel_memory,
+        .server_name = "Kernel Memory"
+    };
 
-    //while(server_escuchar(logger,"Kernel memory",socket_kernel_memory));
-
-    while(1){
-      server_escuchar(logger,"Kernel memory",socket_kernel_memory);
-
+    if(pthread_create(&tid_servidor, NULL, servidor_escucha, &contexto_servidor) != 0){
+        log_error(logger, "Error al crear thread servidor");
+        return EXIT_FAILURE;
     }
+
+    /*---------------------LOGICA PRINCIPAL---------------------------*/
+    pthread_join(tid_servidor, NULL);
 
     return 0;
 }
