@@ -24,44 +24,32 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 
     //Inicializo las variables
     t_log* logger = NULL; 
-    t_config* config = NULL;
+    //t_config* config = NULL;
 
-    logger = log_create("cpu.log","cpu",true,LOG_LEVEL_INFO);
+   
 
     if(argc!=3){//Si no recibo el config y el identificador por argumento, entonces esta mal inicializado.
-        log_error(logger, "Cantidad de parametros incorrecta");
-        terminar_programa(logger, config, socket_ms);
+        printf( "Cantidad de parametros incorrecta");
+        //terminar_programa(logger, config, socket_ms);
         return EXIT_FAILURE;
     }
 
-    log_info(logger,"Inicializacion del log de CPU");
+  
+
+    crear_config(argv[1]);
+
+    logger = log_create("cpu.log","cpu",true,log_level_from_string(obtener_log_level()));
 
     id_cpu = argv[2];
 
-    /*---------------------CONFIG--------------------*/
-    config = config_create(argv[1]); //"./cpu.config"
-    
-    if(config==NULL){ //Si no se encontro el archivo, config devuelve NULL => termino el programa
-        log_error(logger, "No se pudo leer el config");
-        terminar_programa(logger, config, socket_ms);
-        return EXIT_FAILURE;
-    }
 
-	//valor = config_get_string_value(config,"CLAVE"); //Le voy a pasar su ID como clave
-	ip_ms = config_get_string_value(config,"IP_MEMORY_STICK");
-	puerto_ms = config_get_string_value(config,"PUERTO_MEMORY_STICK");
+    log_info(logger,"Inicializacion del log de CPU");
 
-	ip_ks = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
-	puerto_ks = config_get_string_value(config,"PUERTO_KERNEL_SCHEDULER");
-
-    ip_km = config_get_string_value(config,"IP_KERNEL_MEMORY");
-	puerto_km = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
-
-    log_info(logger, "CPU: %s intentando conectar a Memory Stick en IP: %s, puerto: %s", id_cpu, ip_ms, puerto_ms);
+    log_info(logger, "CPU: %s intentando conectar a Memory Stick en IP: %s, puerto: %s", id_cpu, ip_ms = obtener_ip_memory_stick(), puerto_ms= obtener_puerto_memory_stick());
 
     /*---------------------CONEXION A MEMORY STICK---------------------------*/
     //Creo una conexion con el servidor Memory Stick
-    socket_ms = crear_conexion(logger, "Memory Stick", ip_ms, puerto_ms);
+    socket_ms = crear_conexion(logger, "Memory Stick", obtener_ip_memory_stick(), obtener_puerto_memory_stick());
 
     if(socket_ms != 0){
         send_mensajeConexion(socket_ms, id_cpu);
@@ -70,13 +58,12 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         log_error(logger, "Fallo al conectar a Memory Stick");
     }
 
-   
 
     /*---------------------CONEXION A KERNEL SCHEDULER---------------------------*/
     //Creo una conexion con el servidor Kernel Scheduler
-    log_info(logger, "CPU: %s intentando conectar a Kernel Scheduler en IP: %s, puerto: %s", id_cpu, ip_ks, puerto_ks);
+    log_info(logger, "CPU: %s intentando conectar a Kernel Scheduler en IP: %s, puerto: %s", id_cpu, ip_ks = obtener_ip_kernel_scheduler(), puerto_ks = obtener_puerto_kernel_scheduler());
 
-    socket_ks = crear_conexion(logger, "Kernel Scheduler", ip_ks, puerto_ks);
+    socket_ks = crear_conexion(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
 
     
     if(socket_ks != 0){
@@ -89,7 +76,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     }
 
      /*---------------------CONEXION A KERNEL MEMORY---------------------------*/
-    socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
+    socket_km = crear_conexion(logger, "Kernel Memory", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
 
 
      if(socket_km != 0){
@@ -106,11 +93,13 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     // TODO: Implementar logica del CPU aqui
 
     //Usamos la funcion para el cierre exitoso
-    terminar_programa(logger, config, socket_ms);
+   /// terminar_programa(logger, config, socket_ms);
     
     //TODO: funcion auxiliearn en limpieza.c para cerrar varios sockets de una
-    liberar_conexion(socket_ks);
-    liberar_conexion(socket_km);
+    //liberar_conexion(socket_ks);
+    //liberar_conexion(socket_km);
+
+    liberar_programa(socket_km,socket_ks,socket_ms,logger);
 
     return 0;
 }
