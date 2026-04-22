@@ -100,9 +100,7 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje){
 
 }
 
-
-
-
+//--------------------------------HANDSHAKE MODULOS-----------------------
 
 static void* serializar_mensaje_handshake(int *size, int handshake, int dato_modulo){
 
@@ -123,6 +121,141 @@ bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo){
     void* stream = serializar_mensaje_handshake(&size, handshake, dato_modulo);
 
         if(send(socket_cliente,stream,size,0) != size){
+        free(stream);
+        return false;
+    }
+    free(stream);
+    return true;
+}
+
+
+
+//---------------------------IO MENSAJES-----------------------
+
+
+//----------------------SLEEP-----------------------------------
+static void* deserializar_sleep(void*stream, int *pid, int *tiempo_de_espera){
+   
+    memcpy(&pid,stream, sizeof(int));
+    memcpy(&tiempo_de_espera,stream + sizeof(int), sizeof(int));
+
+    return stream; //Tiene que retornar algo si o si
+}
+
+bool recv_sleep(int socket_cliente,int *pid, int *tiempo_de_espera){
+    int size_payload = sizeof(int) * 2;
+
+    void *stream = malloc(size_payload);
+
+    if(recv(socket_cliente,stream,size_payload,0)!= size_payload){
+        free(stream);
+        return false;
+    }
+
+    deserializar_sleep(stream, pid, tiempo_de_espera);
+    free(stream);
+    return true;
+}
+
+
+static void *serializar_sleep(int pid, int tiempo_de_espera){
+    void* stream = malloc(sizeof(op_code) + sizeof(int) * 2);
+
+    op_code cop = SLEEP;
+    memcpy(stream, &cop, sizeof(op_code));
+    memcpy(stream+sizeof(op_code), &pid, sizeof(int));
+    memcpy(stream+sizeof(op_code)+sizeof(int), &tiempo_de_espera, sizeof(int));
+    return stream;
+}
+
+
+bool send_sleep(int socket, int pid, int tiempo_de_espera) {
+    int size = sizeof(op_code) + sizeof(int) * 2;
+    void* stream = serializar_sleep(pid, tiempo_de_espera);
+    if (send(socket, stream, size, 0) != size) {
+        free(stream);
+        return false;
+    }
+    free(stream);
+    return true;
+}
+
+//----------------------STDOUT-----------------------------------
+static void * deserializar_stdout(void *stream, int *pid, char**mensaje){
+    int size_mensaje;
+
+    memcpy(&pid,stream,sizeof(int));
+
+    memcpy(&size_mensaje, stream + sizeof(int), sizeof(int));
+
+    char* cont_mensaje = malloc(size_mensaje);
+
+    memcpy(cont_mensaje, stream + sizeof(int)*2, size_mensaje);
+
+    *mensaje = cont_mensaje;
+
+    return stream; //Tiene que retornar algo si o si
+
+}
+
+bool recv_stdout(int socket,int *pid,char **mensaje){
+    int size_payload;
+
+        //recivo el stream que equivale al tamaño del payload
+    if(recv(socket,&size_payload,sizeof(int),0) != sizeof(int)){
+        return false;
+    }
+
+    void *stream = malloc(size_payload);
+
+    //recivo todo lo que esta despues del payload, el tamaño exacto indicado por el payload
+    if(recv(socket,stream,size_payload,0)!= size_payload){
+        free(stream);
+        return false;
+    }
+
+    deserializar_stdout(stream,pid,mensaje);
+
+    free(stream);
+    return true;
+}
+
+static void* serializar_stdout(int *size, int pid, char* mensaje){
+    int size_mensaje = strlen(mensaje) + 1;
+
+    *size = sizeof(op_code) + sizeof(int) *3 + size_mensaje;
+
+    //calculo el payload
+    int size_payload = *size - sizeof(op_code) - sizeof(int);
+
+    //defino el tamaño total de mi stream
+    void *stream = malloc(*size);
+
+
+    op_code codp = STDOUT;
+
+   
+    memcpy(stream,&codp, sizeof(op_code));
+
+    memcpy(stream + sizeof(op_code), &size_payload, sizeof(int));
+
+    memcpy(stream + sizeof(op_code) + sizeof(int), &pid, sizeof(int));
+
+    memcpy(stream + sizeof(op_code)+sizeof(int)*2, &size_mensaje, sizeof(int));
+
+    memcpy(stream + sizeof(op_code)+sizeof(int)*3, mensaje, size_mensaje);
+
+    return stream;
+}
+
+bool send_stdout(int socket, int pid, char*mensaje){
+
+    int size; 
+
+    void* stream = serializar_stdout(&size, pid ,mensaje);
+
+
+    if(send(socket,stream,size,0) != size){
         free(stream);
         return false;
     }

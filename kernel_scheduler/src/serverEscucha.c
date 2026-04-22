@@ -30,9 +30,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 break;
             }
             case HANDSHAKE_IO:{
-                int dato;
-                recv(socket_cliente, &dato, sizeof(int), 0);
-                log_info(logger, "## IO Conectada al Kernel Scheduler");
+                char* tipo_io;
+                recv(socket_cliente, &tipo_io, sizeof(int), 0);
+                log_info(logger, "## IO de tipo : %s, Conectada al Kernel Scheduler",tipo_io);
                 break;
             }
             default:

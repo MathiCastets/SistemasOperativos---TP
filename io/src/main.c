@@ -1,4 +1,5 @@
-#include <utils/hello.h>
+#include "../include/main.h"
+
 
 int main(int argc, char* argv[]) {
     saludar("io");
@@ -6,7 +7,7 @@ int main(int argc, char* argv[]) {
     int socket= -1;
     char* ip_ks;
     char* puerto_ks;
-    char* id;
+    char* tipo_io;
     /*--------------------LOGGER---------------------------*/
 
     //Inicializo las variables
@@ -23,7 +24,7 @@ int main(int argc, char* argv[]) {
 
     log_info(logger,"Inicializo log de io");
 
-    id = argv[2];
+    tipo_io = argv[2];
 
      /*--------------------CONFIG---------------------------*/
     config = config_create(argv[1]);
@@ -34,23 +35,22 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-	//valor = config_get_string_value(config,"CLAVE"); //Le voy a pasar su ID como clave
+	
 	ip_ks = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
 	puerto_ks = config_get_string_value(config,"PUERTO_KERNEL_SCHEDULER");
 
-    log_info(logger, "CPU: %s intentando conectar a IP: %s, puerto_ks: %s", id, ip_ks, puerto_ks);
+   // log_info(logger, "CPU: %s intentando conectar a IP: %s, puerto_ks: %s",  ip_ks, puerto_ks);
 
-    //Creo una conexion con el servidor, para eso paso el nombre del servidor,
-    //la ip donde esta el servidor y el puerto de escucha del servidor.
     socket= crear_conexion(logger,"Kernel Scheduler",ip_ks,puerto_ks);
     
     op_code handshake_kernel_io = HANDSHAKE_IO;
 
     send_mensaje_handshake(socket,handshake_kernel_io,1);
    
+    manejar_ios(socket,tipo_io,logger);
 
     //Usamos la funcion para el cierre exitoso
-    terminar_programa(logger, config, socket);
+    terminar_programa(logger,config, socket);
 
 
     return 0;
