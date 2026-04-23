@@ -14,7 +14,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         switch(cop){
             case HANDSHAKE_CPU:{
                 int id_cpu;
-                recv(socket_cliente, &id_cpu, sizeof(int), 0);
+                recv_mensaje_handshake(socket_cliente,&id_cpu);
                 log_info(logger, "## CPU %d Conectada al Kernel Scheduler", id_cpu);
                 break;
             }
@@ -30,13 +30,20 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 break;
             }
             case HANDSHAKE_IO:{
-                int tipo_io;
-                recv_mensaje_handshake(socket_cliente,&tipo_io);
+                int dato;
+                recv_mensaje_handshake(socket_cliente,&dato);
                 log_info(logger, "## IO al conectada al Kernel Scheduler");
 
-              // send_sleep(socket_cliente, 1 , 2000);
+                send_stdin(socket_cliente, 1 , sizeof(int));
                 break;
             }
+            case MENSAJE_STDIN:
+                char *mensaje;
+                int id;
+                recv_mensaje_stdin(socket_cliente,&id, &mensaje);
+                log_info(logger,"%s",mensaje);
+                break;
+
             case FIN_IO:
                 int pid;
 

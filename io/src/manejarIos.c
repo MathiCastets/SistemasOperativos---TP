@@ -156,7 +156,7 @@ void manejar_ios(int socket_scheduler,char*tipo_io ,t_log *logger){
             mensaje_enviar[cant_bytes] = '\0';
         }
 
-       //send_mensaje_stdin(socket_scheduler, pid, mensaje_enviar);
+        //send_mensaje_stdin(socket_scheduler, pid, mensaje_enviar);
         log_info(logger, "## PID: %d - Fin de IO", pid);
 
         send_fin_io(socket_scheduler, pid);

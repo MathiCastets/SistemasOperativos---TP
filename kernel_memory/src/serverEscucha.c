@@ -29,25 +29,25 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         
         case HANDSHAKE_KERNEL_SCHEDULER:{
             int dato;
-            recv(socket_cliente, &dato, sizeof(int), 0);
+            recv_mensaje_handshake(socket_cliente,&dato);
             log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
             break;
         }
         case HANDSHAKE_MEMORY_STICK:{
             int tamanio; 
-            recv(socket_cliente, &tamanio ,sizeof(int),0);
+            recv_mensaje_handshake(socket_cliente,&tamanio);
             log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
             break;
         }
         case HANDSHAKE_CPU:{
             int id_cpu;
-            recv(socket_cliente,&id_cpu,sizeof(int),0);
+            recv_mensaje_handshake(socket_cliente,&id_cpu);
             log_info(logger,"## CPU %d Conectada",id_cpu);
             break;
         }
         case HANDSHAKE_SWAP:{
             int dato;
-            recv(socket_cliente,&dato,sizeof(int),0);
+            recv_mensaje_handshake(socket_cliente,&dato);
             log_info(logger,"## SWAP Conectada");
         }
         default:

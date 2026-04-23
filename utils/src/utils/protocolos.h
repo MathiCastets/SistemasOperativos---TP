@@ -19,6 +19,7 @@ typedef enum{
     SLEEP,
     STDIN,
     STDOUT,
+    MENSAJE_STDIN,
     FIN_IO
 
 
@@ -64,7 +65,8 @@ bool recv_mensaje_handshake(int socket, int *dato_modulo);
 
 bool send_stdin(int socket, int pid, int cant_bytes);
 bool recv_stdin(int socket, int *pid,int *cant_bytes);
-
+bool recv_mensaje_stdin(int socket, int *pid,char **mensaje_enviar);
+bool send_mensaje_stdin(int socket, int pid, char* mensaje_enviar);
 
 bool send_stdout(int socket, int pid, char*mensaje);
 bool recv_stdout(int socket,int *pid,char **mensaje);

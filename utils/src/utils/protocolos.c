@@ -179,15 +179,8 @@ bool send_mensaje_handshake_io(int socket_cliente, op_code handshake, char* dato
 }
 */
 
-bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo){
-    t_paquete *paquete = crear_paquete(handshake);
-
-    agregar_a_paquete(paquete, &dato_modulo, sizeof(int));
-    return enviar_paquete(paquete,socket_cliente);
-}
-
 bool recv_mensaje_handshake(int socket, int *dato_modulo){
-    void* payload = obtener_payload(socket);
+    void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
     int offset = 0;
@@ -198,6 +191,15 @@ bool recv_mensaje_handshake(int socket, int *dato_modulo){
 
     return true;
 }
+
+
+bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo){
+    t_paquete *paquete = crear_paquete(handshake);
+
+    agregar_a_paquete(paquete, &dato_modulo, sizeof(int));
+    return enviar_paquete(paquete,socket_cliente);
+}
+
 
 
 bool send_mensajeConexion(int socket_cliente, char* mensaje){
@@ -307,6 +309,31 @@ bool send_stdin(int socket, int pid, int cant_bytes){
     agregar_a_paquete(paquete,&cant_bytes,sizeof(int));
 
     return enviar_paquete(paquete,socket);
+}
+
+
+bool recv_mensaje_stdin(int socket, int *pid,char **mensaje_enviar){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset=0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    *mensaje_enviar = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+bool send_mensaje_stdin(int socket, int pid, char* mensaje_enviar){
+    t_paquete * paquete = crear_paquete(MENSAJE_STDIN);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    agregar_a_paquete(paquete,mensaje_enviar,sizeof(int));
+
+    return enviar_paquete(paquete,socket);
+
 }
 
 
