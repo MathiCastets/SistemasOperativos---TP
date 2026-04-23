@@ -87,13 +87,17 @@ void manejar_ios(int socket_scheduler,char*tipo_io ,t_log *logger){
 
 void manejar_ios(int socket_scheduler,char*tipo_io ,t_log *logger){
 
-    op_code cop;
+    op_code codp;
     
-    recv(socket_scheduler, &cop, sizeof(op_code),0);
 
     while(1)
     {
-    if(strcmp(tipo_io, "SLEEP")==0){
+    if(recv(socket_scheduler, &codp, sizeof(op_code), 0) != sizeof(op_code)){
+            log_warning(logger, "No se pudo conectar a kernel memory" );
+            return;
+        }
+
+    if(strcmp(tipo_io, "SLEEP")==0 && codp == SLEEP){
         
         int pid;
         int tiempo_de_espera;
@@ -109,9 +113,9 @@ void manejar_ios(int socket_scheduler,char*tipo_io ,t_log *logger){
         usleep(1000*tiempo_de_espera);
 
         log_info(logger, "## PID: %d - Fin de IO", pid);
-        //send_fin_io(socket_scheduler,pid);
+        send_fin_io(socket_scheduler,pid);
     }
-    else if(strcmp(tipo_io,"STDOUT") == 0){
+    else if(strcmp(tipo_io,"STDOUT") == 0 && codp == STDOUT){
             
         char* mensaje;
         int pid;
@@ -122,17 +126,17 @@ void manejar_ios(int socket_scheduler,char*tipo_io ,t_log *logger){
         log_info(logger,"## PID: %d - %s",pid,mensaje);
 
         log_info(logger, "## PID: %d - Fin de IO", pid);
-        //send_fin_io(socket_scheduler,pid);
+        send_fin_io(socket_scheduler,pid);
 
         free(mensaje);
     }
-    else if(strcmp(tipo_io, "STDIN") == 0){
+    else if(strcmp(tipo_io, "STDIN") == 0 && codp == STDIN){
         
         
-        int pid = 0;
-        int cant_bytes = 0;
+        int pid;
+        int cant_bytes;
 
-       // recv_stdin(socket_scheduler,&pid,&cant_bytes);
+       recv_stdin(socket_scheduler,&pid,&cant_bytes);
 
         log_info(logger, "## PID: %d - Inicio de IO", pid);
         log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cant_bytes);
@@ -152,10 +156,10 @@ void manejar_ios(int socket_scheduler,char*tipo_io ,t_log *logger){
             mensaje_enviar[cant_bytes] = '\0';
         }
 
-       // send_mensaje_stdin(socket_scheduler, pid, mensaje_enviar);
+       //send_mensaje_stdin(socket_scheduler, pid, mensaje_enviar);
         log_info(logger, "## PID: %d - Fin de IO", pid);
 
-       // send_fin_io(socket_scheduler, pid);
+        send_fin_io(socket_scheduler, pid);
         free(mensaje);
         free(mensaje_enviar);
 

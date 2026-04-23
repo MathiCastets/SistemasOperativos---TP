@@ -45,7 +45,7 @@ int main(int argc, char* argv[]) {
     
     op_code handshake_kernel_io = HANDSHAKE_IO;
 
-    send_mensaje_handshake(socket,handshake_kernel_io,1);
+    send_mensaje_handshake(socket,handshake_kernel_io, 30);
    
     manejar_ios(socket,tipo_io,logger);
 

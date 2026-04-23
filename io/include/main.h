@@ -3,12 +3,7 @@
 
 
 #include <utils/hello.h>
-#include "manejarIOS.h"
-
-typedef struct{
-    int pid;
-    int tiempo_de_sleep;
-}struct_de_sleep;
+#include "manejarIos.h"
 
 
 

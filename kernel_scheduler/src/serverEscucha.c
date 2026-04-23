@@ -30,11 +30,20 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 break;
             }
             case HANDSHAKE_IO:{
-                char* tipo_io;
-                recv(socket_cliente, &tipo_io, sizeof(int), 0);
-                log_info(logger, "## IO de tipo : %s, Conectada al Kernel Scheduler",tipo_io);
+                int tipo_io;
+                recv_mensaje_handshake(socket_cliente,&tipo_io);
+                log_info(logger, "## IO al conectada al Kernel Scheduler");
+
+              // send_sleep(socket_cliente, 1 , 2000);
                 break;
             }
+            case FIN_IO:
+                int pid;
+
+                recv_fin_io(socket_cliente, &pid);
+                log_info(logger, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pid);
+                break;
+
             default:
                 break;
         }

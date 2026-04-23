@@ -1,264 +1,335 @@
 #include "./protocolos.h"
 
-static void* serializar_MensajeConexion(int *size,char*mensaje){
-   
-    //calulo el tamaño del mensaje y le sumo un "+1" por el barra 0
-    int size_mensaje = strlen(mensaje) + 1;
 
-    //defino el tamaño de mi stream, que es el tamaño del opcode + mas int uno por el payload
-    // y el otro por el tamaño que tiene mi mensaje + el tamaño de mi mensaje
-    *size = sizeof(op_code) + sizeof(int) *2 + size_mensaje;
+//----------------------------------------------ARMADO Y SERIALIZADO DE PAQUETES----------------------
 
-    //calculo el payload
-    int size_payload = *size - sizeof(op_code) - sizeof(int);
-
-    //defino el tamaño total de mi stream
-    void *stream = malloc(*size);
-
-
-    op_code codp = MENSAJE;
-
-    // en la primera posicion del stream guardo el opcode
-    memcpy(stream,&codp, sizeof(op_code));
-
-    //en la segunda posicion guardo el size_payload
-    memcpy(stream + sizeof(op_code), &size_payload, sizeof(int));
-
-    //en la tercera guardo el tamaño de la cadenna de caracteres
-    memcpy(stream + sizeof(op_code)+sizeof(int), &size_mensaje, sizeof(int));
-
-    //en la cuarta guardo el mensae
-    memcpy(stream + sizeof(op_code)+sizeof(int)*2, mensaje, size_mensaje);
-
-
-    // stream = opCode | payload | tamañoMensaje | mensahe 
-
-    // stream = 00100 | 111101|  011010110 |  1010110
-    return stream;
+//Creo un buffer con el size(payload) y el stream de datos
+static void crear_buffer(t_paquete* paquete){
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = 0;
+	paquete->buffer->stream = NULL;
 }
 
+//crear paquete le paso el opcode y me da un paquete vacio
+t_paquete* crear_paquete(op_code codp) {
+	t_paquete* paquete = malloc(sizeof(t_paquete));
+	paquete->opCode = codp;
+	crear_buffer(paquete);
+	return paquete;
+}
+
+//al paquete que agrego, le mando el valor que quiero guardar, y el tamanio de ese dato
+void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio){
+    
+    //defino un nuevo tamanio            tamanio anterior                 nuevo tamanio + tamanio del dato
+ 	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size + tamanio + sizeof(int));
+	
+    //guardo el tamanio del dato 
+    memcpy(paquete->buffer->stream + paquete->buffer->size, &tamanio, sizeof(int));
+
+    //guardo el dato
+	memcpy(paquete->buffer->stream + paquete->buffer->size + sizeof(int), valor, tamanio);
+
+    //aumento el tamanio del buffer
+	paquete->buffer->size += tamanio + sizeof(int);
+}
+
+
+void eliminar_paquete(t_paquete* paquete){
+    if (paquete == NULL) return;
+    
+    if (paquete->buffer != NULL) {
+        free(paquete->buffer->stream); 
+        free(paquete->buffer);          
+    }
+    free(paquete);                     
+}
+
+
+static void* serializar_paquete(t_paquete* paquete, int bytes){
+	void* nuevo_buffer = malloc(bytes);
+	int desplazamiento = 0;
+
+	memcpy(nuevo_buffer + desplazamiento, &(paquete->opCode), sizeof(int));
+	desplazamiento+= sizeof(int);
+	memcpy(nuevo_buffer + desplazamiento, &(paquete->buffer->size), sizeof(int));
+	desplazamiento+= sizeof(int);
+	memcpy(nuevo_buffer + desplazamiento, paquete->buffer->stream, paquete->buffer->size);
+	desplazamiento+= paquete->buffer->size;
+
+	return nuevo_buffer;
+}
+
+bool enviar_paquete(t_paquete* paquete, int socket_cliente){
+	int bytes_a_enviar = paquete->buffer->size + 2*sizeof(int);
+	void* a_enviar = serializar_paquete(paquete, bytes_a_enviar);
+	int bytes_enviados = send(socket_cliente, a_enviar, bytes_a_enviar, 0);
+	free(a_enviar);
+    eliminar_paquete(paquete);
+
+	if(bytes_enviados != bytes_a_enviar){
+		//log_error(logger, "Error al enviar el paquete: %s", strerror(errno));
+		return false;
+	}
+
+	return true;
+}
+
+//--------------------------------------------------------------------------------------
+
+
+
+//----------------------------------Deserializacion de paquete--------------------------
+
+
+op_code obtener_op_code(int socket_cliente){
+    op_code codp;
+    int bytes_recv = recv(socket_cliente, &codp, sizeof(int), 0);
+    
+    if (bytes_recv == -1) return -1; // Error
+    if (bytes_recv == 0)  return -1; // Desconexion del otro lado
+    if (bytes_recv < sizeof(int)) return -1; // el buffer era mas chico
+    
+    return codp;
+}
+
+
+void* obtener_payload(int socket_cliente){
+    int size_payload;
+    int bytes_recv = recv(socket_cliente, &size_payload, sizeof(int), 0);
+    if (bytes_recv == -1) return NULL; // Error
+    if (bytes_recv == 0)  return NULL; // Desconexion del otro lado
+    if (bytes_recv < sizeof(int)) return NULL; // El buffer era mas chico
+    if (size_payload == 0) return NULL; // No hay payload
+    
+    void* payload = malloc(size_payload);
+    bytes_recv = recv(socket_cliente, payload, size_payload, 0);
+    if (bytes_recv == -1) return NULL; // Error
+    if (bytes_recv == 0)  return NULL; // Desconexion del otro lado
+    if (bytes_recv < size_payload) return NULL; // El buffer era mas chico
+    
+    return payload;
+}
+void destruir_payload(void* payload){
+    if (!payload) {
+        return;
+    }
+    free(payload);
+}
+
+int obtener_size(void* payload, int* ofsset){
+    int size;
+    
+    memcpy(&size, payload + *ofsset, sizeof(int));
+    *ofsset += sizeof(int);
+    
+    return size;
+}
+int obtener_un_entero(void* payload, int* offset){
+    int valor;
+    int size;
+    
+    size = obtener_size(payload, offset);
+    
+    memcpy(&valor, payload + *offset, size);
+    *offset += size;
+    return valor;
+}
+char* obtener_un_string(void *payload, int* offset){
+    char* caracter;
+    int size;
+    
+    size = obtener_size(payload, offset);
+    
+    caracter = malloc(size);
+    memcpy(caracter, payload + *offset, size);
+    *offset += size;
+    return caracter;
+}
+void* obtener_un_void(void* payload, int* offset){
+    void* datos;
+    int size;
+    size = obtener_size(payload, offset);
+    datos = malloc(size);
+    memcpy(datos, payload + *offset, size);
+    *offset += size;
+    return datos;
+}
+
+//----------------------------------------------------------------------------------------
+/*
+bool recv_mensaje_handshake_io(int socket, char**dato_modulo){
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *dato_modulo = obtener_un_string(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+bool send_mensaje_handshake_io(int socket_cliente, op_code handshake, char* dato_modulo){
+    t_paquete *paquete = crear_paquete(handshake);
+
+    agregar_a_paquete(paquete, &dato_modulo, strlen(dato_modulo)+1 );
+    return enviar_paquete(paquete,socket_cliente);
+}
+*/
+
+bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo){
+    t_paquete *paquete = crear_paquete(handshake);
+
+    agregar_a_paquete(paquete, &dato_modulo, sizeof(int));
+    return enviar_paquete(paquete,socket_cliente);
+}
+
+bool recv_mensaje_handshake(int socket, int *dato_modulo){
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *dato_modulo = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
 
 
 bool send_mensajeConexion(int socket_cliente, char* mensaje){
-    
-    //size va a ser el tamaño total del stream a enviar
-    int size; 
+    t_paquete *paquete = crear_paquete(MENSAJE);
 
-    //serializo el mensaje a enviar
-    void* stream = serializar_MensajeConexion(&size, mensaje);
+    agregar_a_paquete(paquete,mensaje, strlen(mensaje) + 1);
 
-
-    if(send(socket_cliente,stream,size,0) != size){
-        free(stream);
-        return false;
-    }
-    free(stream);
-    return true;
+    return enviar_paquete(paquete,socket_cliente);
 
 }
-
-
-
-static void* deserializar_mensajeConexion(void*stream, char** mensaje){
-    int size_mensaje;
-    //stream = tamaño mensaje | mensaje
-    
-    // stream =  011010110 |  1010110
-    memcpy(&size_mensaje, stream, sizeof(int));
-
-    char* cont_mensaje = malloc(size_mensaje);
-
-    memcpy(cont_mensaje, stream + sizeof(int), size_mensaje);
-
-    *mensaje = cont_mensaje;
-
-    return stream; //Tiene que retornar algo si o si
-}
-
 
 bool recv_mensajeConexion(int socket_cliente, char**mensaje){
     
-    int size_payload;
+    void *payload = obtener_payload(socket_cliente);
+    if(payload == NULL) return false;
+    
+    int offset = 0;
 
-    //recivo el stream que equivale al tamaño del payload
-    if(recv(socket_cliente,&size_payload,sizeof(int),0) != sizeof(int)){
-        return false;
-    }
+    *mensaje = obtener_un_string(payload,&offset);
 
-    void *stream = malloc(size_payload);
+    destruir_payload(payload);
 
-    //recivo todo lo que esta despues del payload, el tamaño exacto indicado por el payload
-    if(recv(socket_cliente,stream,size_payload,0)!= size_payload){
-        free(stream);
-        return false;
-    }
-
-    deserializar_mensajeConexion(stream,mensaje);
-
-    free(stream);
     return true;
 
 }
 
-//--------------------------------HANDSHAKE MODULOS-----------------------
-
-static void* serializar_mensaje_handshake(int *size, int handshake, int dato_modulo){
-
-    *size = sizeof(op_code) + sizeof(int);
-
-    //defino el tamaño total de mi stream
-    void *stream = malloc(*size);
-
-    memcpy(stream,&handshake, sizeof(op_code));
-    memcpy(stream+sizeof(op_code), &dato_modulo,sizeof(int));
-
-    return stream;
-}
-
-bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo){
-    int size;
-
-    void* stream = serializar_mensaje_handshake(&size, handshake, dato_modulo);
-
-        if(send(socket_cliente,stream,size,0) != size){
-        free(stream);
-        return false;
-    }
-    free(stream);
-    return true;
-}
-
-
-
-//---------------------------IO MENSAJES-----------------------
+//----------------------------------------------------------------------IO MENSAJES------------------------------------------------
 
 
 //----------------------SLEEP-----------------------------------
-static void* deserializar_sleep(void*stream, int *pid, int *tiempo_de_espera){
-   
-    memcpy(&pid,stream, sizeof(int));
-    memcpy(&tiempo_de_espera,stream + sizeof(int), sizeof(int));
 
-    return stream; //Tiene que retornar algo si o si
-}
 
 bool recv_sleep(int socket_cliente,int *pid, int *tiempo_de_espera){
-    int size_payload = sizeof(int) * 2;
+    
+    void *payload = obtener_payload(socket_cliente);
+    if(payload == NULL) return false;
+    
+    int offset = 0;
 
-    void *stream = malloc(size_payload);
+    *pid = obtener_un_entero(payload,&offset);
+    *tiempo_de_espera = obtener_un_entero(payload,&offset);
 
-    if(recv(socket_cliente,stream,size_payload,0)!= size_payload){
-        free(stream);
-        return false;
-    }
+    destruir_payload(payload);
 
-    deserializar_sleep(stream, pid, tiempo_de_espera);
-    free(stream);
     return true;
 }
 
+bool send_sleep(int socket, int pid, int tiempo_de_espera){
+    t_paquete* paquete = crear_paquete(SLEEP);
 
-static void *serializar_sleep(int pid, int tiempo_de_espera){
-    void* stream = malloc(sizeof(op_code) + sizeof(int) * 2);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete,&tiempo_de_espera,sizeof(int));
 
-    op_code cop = SLEEP;
-    memcpy(stream, &cop, sizeof(op_code));
-    memcpy(stream+sizeof(op_code), &pid, sizeof(int));
-    memcpy(stream+sizeof(op_code)+sizeof(int), &tiempo_de_espera, sizeof(int));
-    return stream;
-}
-
-
-bool send_sleep(int socket, int pid, int tiempo_de_espera) {
-    int size = sizeof(op_code) + sizeof(int) * 2;
-    void* stream = serializar_sleep(pid, tiempo_de_espera);
-    if (send(socket, stream, size, 0) != size) {
-        free(stream);
-        return false;
-    }
-    free(stream);
-    return true;
+    return enviar_paquete(paquete,socket);
 }
 
 //----------------------STDOUT-----------------------------------
-static void * deserializar_stdout(void *stream, int *pid, char**mensaje){
-    int size_mensaje;
-
-    memcpy(&pid,stream,sizeof(int));
-
-    memcpy(&size_mensaje, stream + sizeof(int), sizeof(int));
-
-    char* cont_mensaje = malloc(size_mensaje);
-
-    memcpy(cont_mensaje, stream + sizeof(int)*2, size_mensaje);
-
-    *mensaje = cont_mensaje;
-
-    return stream; //Tiene que retornar algo si o si
-
-}
 
 bool recv_stdout(int socket,int *pid,char **mensaje){
-    int size_payload;
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
 
-        //recivo el stream que equivale al tamaño del payload
-    if(recv(socket,&size_payload,sizeof(int),0) != sizeof(int)){
-        return false;
-    }
+    int offset = 0;
 
-    void *stream = malloc(size_payload);
+    *pid = obtener_un_entero(payload,&offset);
+    *mensaje = obtener_un_string(payload,&offset);
 
-    //recivo todo lo que esta despues del payload, el tamaño exacto indicado por el payload
-    if(recv(socket,stream,size_payload,0)!= size_payload){
-        free(stream);
-        return false;
-    }
-
-    deserializar_stdout(stream,pid,mensaje);
-
-    free(stream);
+    destruir_payload(payload);
+    
     return true;
 }
 
-static void* serializar_stdout(int *size, int pid, char* mensaje){
-    int size_mensaje = strlen(mensaje) + 1;
-
-    *size = sizeof(op_code) + sizeof(int) *3 + size_mensaje;
-
-    //calculo el payload
-    int size_payload = *size - sizeof(op_code) - sizeof(int);
-
-    //defino el tamaño total de mi stream
-    void *stream = malloc(*size);
-
-
-    op_code codp = STDOUT;
-
-   
-    memcpy(stream,&codp, sizeof(op_code));
-
-    memcpy(stream + sizeof(op_code), &size_payload, sizeof(int));
-
-    memcpy(stream + sizeof(op_code) + sizeof(int), &pid, sizeof(int));
-
-    memcpy(stream + sizeof(op_code)+sizeof(int)*2, &size_mensaje, sizeof(int));
-
-    memcpy(stream + sizeof(op_code)+sizeof(int)*3, mensaje, size_mensaje);
-
-    return stream;
-}
 
 bool send_stdout(int socket, int pid, char*mensaje){
 
-    int size; 
+    t_paquete *paquete = crear_paquete(STDOUT);
 
-    void* stream = serializar_stdout(&size, pid ,mensaje);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, mensaje, strlen(mensaje) + 1);;
+
+    return enviar_paquete(paquete,socket);
+
+}
 
 
-    if(send(socket,stream,size,0) != size){
-        free(stream);
-        return false;
-    }
-    free(stream);
+//---------------------STDIN------------------------
+
+bool recv_stdin(int socket, int *pid,int *cant_bytes){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset=0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    *cant_bytes = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
     return true;
+}
+
+
+bool send_stdin(int socket, int pid, int cant_bytes){
+    t_paquete * paquete = crear_paquete(STDIN);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    agregar_a_paquete(paquete,&cant_bytes,sizeof(int));
+
+    return enviar_paquete(paquete,socket);
+}
+
+
+//-------------FIN DE IO-------------
+bool recv_fin_io(int socket, int *pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *pid = obtener_un_entero(payload,&offset);
+
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+
+bool send_fin_io(int socket, int pid){
+    t_paquete *paquete = crear_paquete(FIN_IO);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+
+    return enviar_paquete(paquete,socket);
 }
