@@ -47,7 +47,8 @@ void* obtener_un_void(void* payload, int* offset);
 bool send_mensajeConexion(int socket_cliente, char* mensaje);
 bool recv_mensajeConexion(int socket_cliente, char**mensaje);
 
-bool send_mensaje_handshake(int socket_cliente, op_code handshake, int dato_modulo);
+bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo);
+bool recv_mensaje_handshake(int socket, int *dato_modulo);
 
 #endif
 
