@@ -33,8 +33,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 int dato;
                 recv_mensaje_handshake(socket_cliente,&dato);
                 log_info(logger, "## IO al conectada al Kernel Scheduler");
-
-                send_stdin(socket_cliente, 1 , sizeof(int)*40);
                 break;
             }
             
