@@ -34,23 +34,29 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 recv_mensaje_handshake(socket_cliente,&dato);
                 log_info(logger, "## IO al conectada al Kernel Scheduler");
 
-                send_stdin(socket_cliente, 1 , sizeof(int));
+                send_stdin(socket_cliente, 1 , sizeof(int)*40);
                 break;
             }
-            case MENSAJE_STDIN:
+            
+            case MENSAJE_STDIN:{
                 char *mensaje;
-                int id;
-                recv_mensaje_stdin(socket_cliente,&id, &mensaje);
-                log_info(logger,"%s",mensaje);
+                int pid;
+                
+                recv_mensaje_stdin(socket_cliente, &pid, &mensaje);
+                log_info(logger,"Mensaje del STDIN: %s", mensaje);
+                    
+                free(mensaje);
                 break;
-
-            case FIN_IO:
+            }
+            
+            case FIN_IO:{
                 int pid;
 
                 recv_fin_io(socket_cliente, &pid);
                 log_info(logger, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pid);
                 break;
-
+            
+            }
             default:
                 break;
         }

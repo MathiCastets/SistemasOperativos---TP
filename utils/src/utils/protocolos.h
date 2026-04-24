@@ -15,13 +15,12 @@ typedef enum{
     HANDSHAKE_IO,
     HANDSHAKE_SWAP,
 
-
+    //Operaciones del IO
     SLEEP,
     STDIN,
-    STDOUT,
     MENSAJE_STDIN,
-    FIN_IO
-
+    STDOUT,
+    FIN_IO,
 
 }op_code;
 

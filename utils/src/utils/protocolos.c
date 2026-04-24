@@ -319,7 +319,7 @@ bool recv_mensaje_stdin(int socket, int *pid,char **mensaje_enviar){
     int offset=0;
 
     *pid = obtener_un_entero(payload,&offset);
-    *mensaje_enviar = obtener_un_entero(payload, &offset);
+    *mensaje_enviar = obtener_un_string(payload, &offset);
 
     destruir_payload(payload);
 
@@ -330,7 +330,7 @@ bool send_mensaje_stdin(int socket, int pid, char* mensaje_enviar){
     t_paquete * paquete = crear_paquete(MENSAJE_STDIN);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,mensaje_enviar,sizeof(int));
+    agregar_a_paquete(paquete,mensaje_enviar, strlen(mensaje_enviar) +1 );
 
     return enviar_paquete(paquete,socket);
 
