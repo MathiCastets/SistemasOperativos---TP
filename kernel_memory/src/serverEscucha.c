@@ -61,13 +61,39 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
 
 
-int server_escuchar(t_log*logger, char* server_name,int socket_servidor){
-    
-    int cliente_fd = esperar_cliente(logger,"Kernel Memory",socket_servidor);
-    
-    procesarConexion(logger,server_name,cliente_fd);
+void* procesar_cliente(void* args){
+    args_cliente *contexto = (args_cliente*) args;
 
-    return 0;
+    procesarConexion(contexto->logger, contexto->server_name, contexto->cliente_fd);
 
+    close(contexto->cliente_fd);
+    free(contexto);
+    return NULL;
+}
+
+void* servidor_escucha(void* args){
+    args_servidor *contexto = (args_servidor*) args;
+
+    log_info(contexto->logger, "Servidor %s listo para recibir clientes", contexto->server_name);
+
+    while(1){
+        int cliente_fd = esperar_cliente(contexto->logger, contexto->server_name, contexto->socket_servidor);
+
+        pthread_t tid_cliente;
+        args_cliente *args_cli = malloc(sizeof(args_cliente));
+        args_cli->logger = contexto->logger;
+        args_cli->cliente_fd = cliente_fd;
+        args_cli->server_name = contexto->server_name;
+
+        if(pthread_create(&tid_cliente, NULL, procesar_cliente, args_cli) != 0){
+            log_error(contexto->logger, "Error al crear thread para cliente");
+            free(args_cli);
+            close(cliente_fd);
+        } else {
+            pthread_detach(tid_cliente);
+        }
+    }
+
+    return NULL;
 }
 

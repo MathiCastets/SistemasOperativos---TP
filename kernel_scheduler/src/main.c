@@ -8,41 +8,26 @@ int main(int argc, char* argv[]) {
 
     int socket_km = -1;
     int socket_servidor = -1;
-    char* puerto_ks;
-    char* ip_ks;
     char* puerto_km;
     char* ip_km;
 
     /*--------------------LOGGER---------------------------*/
 
     t_log* logger;
-    t_config* config;
-
-    logger = log_create("kernel_scheduler.log","kernel_scheduler",true,LOG_LEVEL_INFO);
-
+  
     if(argc!=3){
-        log_error(logger, "Cantidad de parametros incorrecta");
+        printf("Cantidad de parametros incorrecta");
         return EXIT_FAILURE;
     }
 
     /*---------------------CONFIG--------------------*/
-    config = config_create(argv[1]);
+  
 
-    if(config==NULL){
-        log_error(logger, "No se pudo leer el config");
-        return EXIT_FAILURE;
-    }
-
-    /*---------------------CONFIGURACION SERVIDOR (para escuchar CPU e IO)---------------------------*/
-    ip_ks = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
-    puerto_ks = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
-
-    /*---------------------CONFIGURACION CLIENTE (para conectarse a KM)---------------------------*/
-    ip_km = config_get_string_value(config, "IP_KERNEL_MEMORY");
-    puerto_km = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+    crear_config(argv[1]);
+      logger = log_create("kernel_scheduler.log","kernel_scheduler",true,log_level_from_string(obtener_log_level()));
 
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
-    socket_servidor = inciarServidor(logger, "Kernel Scheduler", ip_ks, puerto_ks);
+    socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
 
     if(socket_servidor == -1){
         log_error(logger, "No se pudo iniciar el servidor");
@@ -63,7 +48,7 @@ int main(int argc, char* argv[]) {
     }
 
     /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
-    log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km, puerto_km);
+    log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory()) ;
 
     socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
 
@@ -78,6 +63,8 @@ int main(int argc, char* argv[]) {
     /*---------------------LOGICA PRINCIPAL---------------------------*/
     // Aquí va la lógica del scheduler
     pthread_join(tid_servidor, NULL);
+
+    liberar_conexiones(socket_servidor,socket_km,logger);
 
     return 0;
 }
