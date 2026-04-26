@@ -32,7 +32,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             case HANDSHAKE_IO:{
                 int dato;
                 recv_mensaje_handshake(socket_cliente,&dato);
-                log_info(logger, "## IO al conectada al Kernel Scheduler");
+                log_info(logger, "## IO Conectada al Kernel Scheduler");
                 break;
             }
             

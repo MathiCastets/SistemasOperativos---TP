@@ -35,11 +35,15 @@ int main(int argc, char* argv[]) {
     //la ip donde esta el servidor y el puerto de escucha del servidor.
     socket= crear_conexion(logger,"Kernel Scheduler",obtener_ip_kernel_scheduler(),obtener_puerto_kernel_scheduler());
 
-    op_code handshake_kernel_io = HANDSHAKE_IO;
+    if(socket != -1){
+        op_code handshake_kernel_io = HANDSHAKE_IO;
+        send_mensaje_handshake(socket,handshake_kernel_io, 30);
+        log_info(logger, "Conectado a Kernel Scheduler");
 
-    send_mensaje_handshake(socket,handshake_kernel_io, 30);
-
-    manejar_ios(socket,tipo_io,logger);
+        manejar_ios(socket,tipo_io,logger);
+    } else {
+        log_error(logger, "Fallo al conectar a Kernel Scheduler");
+    }
 
     //Usamos la funcion para el cierre exitoso
    // terminar_programa(logger, config, socket);

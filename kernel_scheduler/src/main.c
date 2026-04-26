@@ -52,10 +52,12 @@ int main(int argc, char* argv[]) {
 
     socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
 
+    
+
     if(socket_km != -1){
         op_code handshake_kernel = HANDSHAKE_KERNEL_SCHEDULER;
         send_mensaje_handshake(socket_km, handshake_kernel, 1);
-        log_info(logger, "Handshake realizado con Kernel Memory");
+        log_info(logger, "Handshake realizado con Kernel Memory");        
     } else {
         log_error(logger, "Fallo al conectar con Kernel Memory");
     }
