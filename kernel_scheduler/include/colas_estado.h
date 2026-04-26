@@ -16,9 +16,11 @@ extern t_list* cola_susp_ready;
 
 extern pthread_mutex_t mutex_colas;
 
+extern t_log* logger;
+
 void colas_inicializar();
 void colas_destruir();
 
-void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, t_log* logger);
+void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado);
 
 #endif

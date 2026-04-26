@@ -1,4 +1,5 @@
 #include "../include/pcb.h"
+#include "../include/colas_estado.h"
 
 t_pcb* pcb_crear(int pid, char* path, int prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
@@ -8,6 +9,9 @@ t_pcb* pcb_crear(int pid, char* path, int prioridad) {
     pcb->fd_cpu = -1;
     pcb->path_proceso = strdup(path);
     pcb->tiempo_en_block = 0;
+
+    log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pcb->pid);
+
     return pcb;
 }
 

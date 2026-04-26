@@ -14,6 +14,8 @@ t_list* cola_susp_ready;
 // si dos threads intentan transiciones inversas al mismo tiempo.
 pthread_mutex_t mutex_colas;
 
+t_log* logger;
+
 void colas_inicializar() {
     cola_new        = list_create();
     cola_ready      = list_create();
@@ -44,7 +46,7 @@ static bool mismo_pid(void* elemento) {
     return ((t_pcb*)elemento)->pid == pid_buscado;
 }
 
-void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, t_log* logger) {
+void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
     pthread_mutex_lock(&mutex_colas);
 
     estado_proceso estado_anterior = pcb->estado;
