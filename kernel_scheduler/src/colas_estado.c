@@ -1,4 +1,5 @@
 #include "../include/colas_estado.h"
+#include <stdbool.h>
 
 t_list* cola_new;
 t_list* cola_ready;
@@ -8,6 +9,9 @@ t_list* cola_block;
 t_list* cola_susp_block;
 t_list* cola_susp_ready;
 
+// un solo mutex para todas las colas: cada transicion toca dos colas a la vez
+// (saca de una, mete en otra). con un mutex por cola se podria generar deadlock
+// si dos threads intentan transiciones inversas al mismo tiempo.
 pthread_mutex_t mutex_colas;
 
 void colas_inicializar() {
@@ -20,6 +24,47 @@ void colas_inicializar() {
     cola_susp_ready = list_create();
 
     pthread_mutex_init(&mutex_colas, NULL);
+}
+
+static t_list* lista_de_estado(estado_proceso estado) {
+    switch (estado) {
+        case NEW:        return cola_new;
+        case READY:      return cola_ready;
+        case EXEC:       return cola_exec;
+        case EXIT:       return cola_exit;
+        case BLOCK:      return cola_block;
+        case SUSP_BLOCK: return cola_susp_block;
+        case SUSP_READY: return cola_susp_ready;
+        default:         return NULL;
+    }
+}
+
+static int pid_buscado;
+static bool mismo_pid(void* elemento) {
+    return ((t_pcb*)elemento)->pid == pid_buscado;
+}
+
+void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, t_log* logger) {
+    pthread_mutex_lock(&mutex_colas);
+
+    estado_proceso estado_anterior = pcb->estado;
+
+    t_list* origen = lista_de_estado(estado_anterior);
+    if (origen != NULL) {
+        pid_buscado = pcb->pid;
+        list_remove_by_condition(origen, mismo_pid);
+    }
+
+    pcb->estado = nuevo_estado;
+    list_add(lista_de_estado(nuevo_estado), pcb);
+
+    pthread_mutex_unlock(&mutex_colas);
+
+    // log obligatorio de la consigna
+    log_info(logger, "## (%d) Pasa del estado %s al estado %s",
+             pcb->pid,
+             estado_a_string(estado_anterior),
+             estado_a_string(nuevo_estado));
 }
 
 void colas_destruir() {

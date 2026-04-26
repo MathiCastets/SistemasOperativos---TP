@@ -3,6 +3,7 @@
 
 #include <pthread.h>
 #include <commons/collections/list.h>
+#include <commons/log.h>
 #include "pcb.h"
 
 extern t_list* cola_new;
@@ -17,5 +18,7 @@ extern pthread_mutex_t mutex_colas;
 
 void colas_inicializar();
 void colas_destruir();
+
+void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, t_log* logger);
 
 #endif
