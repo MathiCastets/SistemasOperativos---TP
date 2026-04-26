@@ -17,6 +17,8 @@ void pcb_destruir(t_pcb* pcb) {
     free(pcb);
 }
 
+// convierte el enum a string para los logs obligatorios de la consigna
+// ej: "## (3) Pasa del estado READY al estado EXEC"
 char* estado_a_string(estado_proceso estado) {
     switch (estado) {
         case NEW:        return "NEW";

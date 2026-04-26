@@ -12,5 +12,6 @@
 #include "liberarConexiones.h"
 #include "config_kernel.h"
 #include "pcb.h"
+#include "colas_estado.h"
 
 #endif 
