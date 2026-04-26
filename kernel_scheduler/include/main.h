@@ -11,5 +11,6 @@
 
 #include "liberarConexiones.h"
 #include "config_kernel.h"
+#include "pcb.h"
 
 #endif 
