@@ -35,6 +35,26 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 log_info(logger, "## IO Conectada al Kernel Scheduler");
                 break;
             }
+            
+            case MENSAJE_STDIN:{
+                char *mensaje;
+                int pid;
+                
+                recv_mensaje_stdin(socket_cliente, &pid, &mensaje);
+                log_info(logger,"Mensaje del STDIN: %s", mensaje);
+                    
+                free(mensaje);
+                break;
+            }
+            
+            case FIN_IO:{
+                int pid;
+
+                recv_fin_io(socket_cliente, &pid);
+                log_info(logger, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pid);
+                break;
+            
+            }
             default:
                 break;
         }

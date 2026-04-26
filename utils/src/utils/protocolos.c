@@ -20,11 +20,11 @@ t_paquete* crear_paquete(op_code codp) {
 
 //al paquete que agrego, le mando el valor que quiero guardar, y el tamanio de ese dato
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio){
-    
+
     //defino un nuevo tamanio            tamanio anterior                 nuevo tamanio + tamanio del dato
  	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size + tamanio + sizeof(int));
-	
-    //guardo el tamanio del dato 
+
+    //guardo el tamanio del dato
     memcpy(paquete->buffer->stream + paquete->buffer->size, &tamanio, sizeof(int));
 
     //guardo el dato
@@ -37,12 +37,12 @@ void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio){
 
 void eliminar_paquete(t_paquete* paquete){
     if (paquete == NULL) return;
-    
+
     if (paquete->buffer != NULL) {
-        free(paquete->buffer->stream); 
-        free(paquete->buffer);          
+        free(paquete->buffer->stream);
+        free(paquete->buffer);
     }
-    free(paquete);                     
+    free(paquete);
 }
 
 
@@ -85,11 +85,11 @@ bool enviar_paquete(t_paquete* paquete, int socket_cliente){
 op_code obtener_op_code(int socket_cliente){
     op_code codp;
     int bytes_recv = recv(socket_cliente, &codp, sizeof(int), 0);
-    
+
     if (bytes_recv == -1) return -1; // Error
     if (bytes_recv == 0)  return -1; // Desconexion del otro lado
     if (bytes_recv < sizeof(int)) return -1; // el buffer era mas chico
-    
+
     return codp;
 }
 
@@ -101,13 +101,13 @@ void* obtener_payload(int socket_cliente){
     if (bytes_recv == 0)  return NULL; // Desconexion del otro lado
     if (bytes_recv < sizeof(int)) return NULL; // El buffer era mas chico
     if (size_payload == 0) return NULL; // No hay payload
-    
+
     void* payload = malloc(size_payload);
     bytes_recv = recv(socket_cliente, payload, size_payload, 0);
     if (bytes_recv == -1) return NULL; // Error
     if (bytes_recv == 0)  return NULL; // Desconexion del otro lado
     if (bytes_recv < size_payload) return NULL; // El buffer era mas chico
-    
+
     return payload;
 }
 void destruir_payload(void* payload){
@@ -119,18 +119,18 @@ void destruir_payload(void* payload){
 
 int obtener_size(void* payload, int* ofsset){
     int size;
-    
+
     memcpy(&size, payload + *ofsset, sizeof(int));
     *ofsset += sizeof(int);
-    
+
     return size;
 }
 int obtener_un_entero(void* payload, int* offset){
     int valor;
     int size;
-    
+
     size = obtener_size(payload, offset);
-    
+
     memcpy(&valor, payload + *offset, size);
     *offset += size;
     return valor;
@@ -138,9 +138,9 @@ int obtener_un_entero(void* payload, int* offset){
 char* obtener_un_string(void *payload, int* offset){
     char* caracter;
     int size;
-    
+
     size = obtener_size(payload, offset);
-    
+
     caracter = malloc(size);
     memcpy(caracter, payload + *offset, size);
     *offset += size;
@@ -155,7 +155,6 @@ void* obtener_un_void(void* payload, int* offset){
     *offset += size;
     return datos;
 }
-
 
 
 
@@ -194,10 +193,10 @@ bool send_mensajeConexion(int socket_cliente, char* mensaje){
 }
 
 bool recv_mensajeConexion(int socket_cliente, char**mensaje){
-    
+
     void *payload = obtener_payload(socket_cliente);
     if(payload == NULL) return false;
-    
+
     int offset = 0;
 
     *mensaje = obtener_un_string(payload,&offset);
@@ -208,4 +207,136 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje){
 
 }
 
+//----------------------------------------------------------------------IO MENSAJES------------------------------------------------
 
+//----------------------SLEEP-----------------------------------
+
+
+bool recv_sleep(int socket_cliente,int *pid, int *tiempo_de_espera){
+
+    void *payload = obtener_payload(socket_cliente);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    *tiempo_de_espera = obtener_un_entero(payload,&offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+bool send_sleep(int socket, int pid, int tiempo_de_espera){
+    t_paquete* paquete = crear_paquete(SLEEP);
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete,&tiempo_de_espera,sizeof(int));
+
+    return enviar_paquete(paquete,socket);
+}
+
+//----------------------STDOUT-----------------------------------
+
+bool recv_stdout(int socket,int *pid,char **mensaje){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    *mensaje = obtener_un_string(payload,&offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+
+bool send_stdout(int socket, int pid, char*mensaje){
+
+    t_paquete *paquete = crear_paquete(STDOUT);
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, mensaje, strlen(mensaje) + 1);;
+
+    return enviar_paquete(paquete,socket);
+
+}
+
+
+//---------------------STDIN------------------------
+
+bool recv_stdin(int socket, int *pid,int *cant_bytes){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset=0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    *cant_bytes = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+
+bool send_stdin(int socket, int pid, int cant_bytes){
+    t_paquete * paquete = crear_paquete(STDIN);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    agregar_a_paquete(paquete,&cant_bytes,sizeof(int));
+
+    return enviar_paquete(paquete,socket);
+}
+
+
+bool recv_mensaje_stdin(int socket, int *pid,char **mensaje_enviar){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset=0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    *mensaje_enviar = obtener_un_string(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+bool send_mensaje_stdin(int socket, int pid, char* mensaje_enviar){
+    t_paquete * paquete = crear_paquete(MENSAJE_STDIN);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    agregar_a_paquete(paquete,mensaje_enviar, strlen(mensaje_enviar) +1 );
+
+    return enviar_paquete(paquete,socket);
+
+}
+
+
+//-------------FIN DE IO-------------
+bool recv_fin_io(int socket, int *pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *pid = obtener_un_entero(payload,&offset);
+
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+
+bool send_fin_io(int socket, int pid){
+    t_paquete *paquete = crear_paquete(FIN_IO);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+
+    return enviar_paquete(paquete,socket);
+}
