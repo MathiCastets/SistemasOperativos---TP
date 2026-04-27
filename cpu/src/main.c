@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     //Creo una conexion con el servidor Memory Stick
     socket_ms = crear_conexion(logger, "Memory Stick", obtener_ip_memory_stick(), obtener_puerto_memory_stick());
 
-    if(socket_ms != 0){
+    if(socket_ms != -1){
         send_mensajeConexion(socket_ms, id_cpu);
         log_info(logger, "Conectado a Memory Stick");
     } else {
@@ -66,7 +66,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     socket_ks = crear_conexion(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
 
     
-    if(socket_ks != 0){
+    if(socket_ks != -1){
         op_code handshake_cpu = HANDSHAKE_CPU;
         int id_cpu_int = atoi(id_cpu);
         send_mensaje_handshake(socket_ks, handshake_cpu, id_cpu_int);
@@ -79,7 +79,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     socket_km = crear_conexion(logger, "Kernel Memory", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
 
 
-     if(socket_km != 0){
+     if(socket_km != -1){
         op_code handshake_cpu = HANDSHAKE_CPU;
         int id_cpu_int = atoi(id_cpu);
         send_mensaje_handshake(socket_km, handshake_cpu, id_cpu_int);
