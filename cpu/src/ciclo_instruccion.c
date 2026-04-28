@@ -1,4 +1,5 @@
 #include "../include/ciclo_instruccion.h"
+#include "../include/instrucciones.h"
 
 void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger) {
     // TODO : El contexto debería ser recibido desde Kernel (Dispatch) antes de iniciar el ciclo
@@ -7,12 +8,14 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger) {
     
     bool seguir_ejecutando = true;
 
-    while(seguir_ejecutando){
+    while(seguir_ejecutando){        
         // --- FECTH --- //
-        log_info(logger, "FETCH: Solicitando instruccion en PC: %d", contexto_actual.pc);
+        log_info(logger, "FETCH: Solicitando instruccion en PC: %u", contexto_actual.pc);
 
         //TODO : send() y recv() al socket_km
-        char* instruccion_cruda = string_duplicate("MOV_IN AX 1250"); //INSTRUCCION DE PRUEBA
+        
+        // TODO: Borrar cuando se implemente el FETCH real de Memoria
+        char* instruccion_cruda = string_duplicate("SET AX 10"); // INSTRUCCION DE PRUEBA
 
         // --- DECODE --- //
         char** instruccion_separada = string_split(instruccion_cruda, " "); //Separa la instruccion en partes
@@ -21,18 +24,21 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger) {
         log_info(logger, "DECODE: La instruccion decodificada es: %s", operacion);
         
         // --- EXECUTE --- //
+        uint32_t valor_pc_previo = contexto_actual.pc;
         seguir_ejecutando = procesar_instruccion(logger, operacion, instruccion_separada, &contexto_actual);
 
-        //TODO: Chequear interrupciones del KM
+        //TODO : Chequear interrupciones del KM
 
         // --- ACTUALIZACION/LIMPIEZA --- //
-        contexto_actual.pc++;
+        if(valor_pc_previo == contexto_actual.pc){ //Si no hubo un salto a causa de una instruccion
+            contexto_actual.pc++; //Sigue el orden de ejecucion normal
+        } 
         
         string_array_destroy(instruccion_separada);
         free(instruccion_cruda);
 
         //TODO
-        // Por ahora lo rompemos a mano para que no sea un bucle infinito en tus pruebas
+        // TEMPORALMENTE lo rompemos a mano para que no sea un bucle infinito 
         seguir_ejecutando = false; 
     }
 }

@@ -1,7 +1,5 @@
 #include "../include/main.h"
 
-
-
 int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del config y su identificador para poder comunicarse con los demas
 
     saludar("cpu");
@@ -26,22 +24,17 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     t_log* logger = NULL; 
     //t_config* config = NULL;
 
-   
-
     if(argc!=3){//Si no recibo el config y el identificador por argumento, entonces esta mal inicializado.
         printf( "Cantidad de parametros incorrecta");
         //terminar_programa(logger, config, socket_ms);
         return EXIT_FAILURE;
     }
 
-  
-
     crear_config(argv[1]);
 
     logger = log_create("cpu.log","cpu",true,log_level_from_string(obtener_log_level()));
 
     id_cpu = argv[2];
-
 
     log_info(logger,"Inicializacion del log de CPU");
 
@@ -58,13 +51,11 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         log_error(logger, "Fallo al conectar a Memory Stick");
     }
 
-
     /*---------------------CONEXION A KERNEL SCHEDULER---------------------------*/
     //Creo una conexion con el servidor Kernel Scheduler
     log_info(logger, "CPU: %s intentando conectar a Kernel Scheduler en IP: %s, puerto: %s", id_cpu, ip_ks = obtener_ip_kernel_scheduler(), puerto_ks = obtener_puerto_kernel_scheduler());
 
     socket_ks = crear_conexion(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
-
     
     if(socket_ks != -1){
         op_code handshake_cpu = HANDSHAKE_CPU;
@@ -75,9 +66,8 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         log_error(logger, "Fallo al conectar a Kernel Scheduler");
     }
 
-     /*---------------------CONEXION A KERNEL MEMORY---------------------------*/
+    /*---------------------CONEXION A KERNEL MEMORY---------------------------*/
     socket_km = crear_conexion(logger, "Kernel Memory", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
-
 
      if(socket_km != -1){
         op_code handshake_cpu = HANDSHAKE_CPU;
@@ -88,12 +78,14 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         log_error(logger, "Fallo al conectar a Kernel Memory");
     }
 
-
     /*---------------------LOGICA DEL CPU---------------------------*/
     // TODO: Implementar logica del CPU aqui
 
+    log_info(logger, "CPU listo para recibir procesos del Kernel.");
+    iniciar_ciclo_instruccion(socket_ks, socket_km, logger);
+
     //Usamos la funcion para el cierre exitoso
-   /// terminar_programa(logger, config, socket_ms);
+    // terminar_programa(logger, config, socket_ms);
     
     //TODO: funcion auxiliearn en limpieza.c para cerrar varios sockets de una
     //liberar_conexion(socket_ks);

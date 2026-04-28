@@ -8,19 +8,46 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         } 
         else if (strcmp(operacion, "SET") == 0) {
             // SET (Registro, Valor) - Asigna al registro el valor pasado como parámetro
-            log_info(logger, "EXECUTE: Ejecutando SET | Reg: %s | Valor: %d", instruccion_separada[1], atoi(instruccion_separada[2]));
+            char* registro = instruccion_separada[1];
+            u_int32_t valor = atoi(instruccion_separada[2]);
+
+            log_info(logger, "EXECUTE: Ejecutando SET | Reg: %s | Valor: %u", registro, valor);
+            escribir_registro(contexto,registro,valor);
         }
         else if (strcmp(operacion, "SUM") == 0) {
             // SUM (Registro Destino, Registro Origen) - Suma el RD y el RO, dejando el resultado en RD.
-            log_info(logger, "EXECUTE: Ejecutando SUM");
+            char* registro_destino = instruccion_separada[1];
+            char* registro_origen = instruccion_separada[2];
+
+            u_int32_t valor_destino=leer_registro(contexto, registro_destino);
+            u_int32_t valor_origen=leer_registro(contexto, registro_origen);
+
+            escribir_registro(contexto,registro_destino,valor_destino+valor_origen);
+            log_info(logger, "EXECUTE: SUM | %s ahora almacena el valor: %u", registro_destino, leer_registro(contexto,registro_destino));
         }
         else if (strcmp(operacion, "SUB") == 0) {
-            // SUB (Registro Destino, Registro Origen) - Igual que SUM, pero restando
-            log_info(logger, "EXECUTE: Ejecutando SUB");
+            // SUB (Registro Destino, Registro Origen) - Similar a SUM, pero restando al RD el RO
+            char* registro_destino = instruccion_separada[1];
+            char* registro_origen = instruccion_separada[2];
+
+            u_int32_t valor_destino=leer_registro(contexto, registro_destino);
+            u_int32_t valor_origen=leer_registro(contexto, registro_origen);
+
+            escribir_registro(contexto,registro_destino,valor_destino - valor_origen);
+            log_info(logger, "EXECUTE: SUB | %s ahora almacena el valor: %u", registro_destino, leer_registro(contexto,registro_destino));
         }
         else if (strcmp(operacion, "JNZ") == 0) {
             // JNZ (Registro, Instrucción) - Si el valor del registro es distinto de cero, actualiza el program counter al número de instrucción pasada por parámetro.
-            log_info(logger, "EXECUTE: Ejecutando JNZ");
+            char* registro = instruccion_separada[1];
+            u_int32_t num_instruccion=atoi(instruccion_separada[2]);
+            u_int32_t valor_registro=leer_registro(contexto, registro);
+
+            if(valor_registro != 0){
+                contexto->pc=num_instruccion;
+                log_info(logger, "EXECUTE: JNZ | Registro %s es %u (!=0). PC salta a: %u", registro, valor_registro, num_instruccion);
+            }else{
+                log_info(logger, "EXECUTE: JNZ | Registro %s = 0. PC no realiza el salto.", registro);
+            }
         }
 
         /* --- INSTRUCCIONES DE MEMORIA --- */
@@ -84,4 +111,36 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         }
 
     return true;
+}
+
+//Funcion aux. para obtener el puntero al registro segun su nombre
+uint32_t leer_registro(t_contexto* contexto, char* nombre_registro){
+    //Registros de 1 byte
+    if(strcmp(nombre_registro,"AX")==0) return contexto->ax;
+    else if(strcmp(nombre_registro,"BX")==0) return contexto->bx;
+    else if(strcmp(nombre_registro,"CX")==0) return contexto->cx;
+    else if(strcmp(nombre_registro,"DX")==0) return contexto->dx;
+    
+    //Registro de 4 bytes
+    else if(strcmp(nombre_registro,"EAX")==0) return contexto->eax;
+    else if(strcmp(nombre_registro,"EBX")==0) return contexto->ebx;
+    else if(strcmp(nombre_registro,"ECX")==0) return contexto->ecx;
+    else if(strcmp(nombre_registro,"EDX")==0) return contexto->edx;
+    else if(strcmp(nombre_registro,"SI")==0) return contexto->si;
+    else if(strcmp(nombre_registro,"DI")==0) return contexto->di;
+    
+    return 0;
+}
+
+void escribir_registro(t_contexto* contexto, char* nombre_registro, u_int32_t valor){//Funcion aux. para escribir un valor en un registro
+    if(strcmp(nombre_registro,"AX")==0) contexto->ax = (uint8_t)valor;
+    else if(strcmp(nombre_registro,"BX")==0) contexto->bx = (uint8_t)valor;
+    else if(strcmp(nombre_registro,"CX")==0) contexto->cx = (uint8_t)valor;
+    else if(strcmp(nombre_registro,"DX")==0) contexto->dx = (uint8_t)valor;
+    else if(strcmp(nombre_registro,"EAX")==0) contexto->eax = valor;
+    else if(strcmp(nombre_registro,"EBX")==0) contexto->ebx = valor;
+    else if(strcmp(nombre_registro,"ECX")==0) contexto->ecx = valor;
+    else if(strcmp(nombre_registro,"EDX")==0) contexto->edx = valor;
+    else if(strcmp(nombre_registro,"SI")==0) contexto->si = valor;
+    else if(strcmp(nombre_registro,"DI")==0) contexto->di = valor;
 }

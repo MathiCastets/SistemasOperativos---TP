@@ -6,5 +6,6 @@
 
 #include "config_cpu.h"
 #include "liberarProgama.h"
+#include "ciclo_instruccion.h"
 
 #endif
