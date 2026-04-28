@@ -66,7 +66,8 @@ int main(int argc, char* argv[]) {
     // Aquí va la lógica del scheduler
     pthread_join(tid_servidor, NULL);
 
-    liberar_conexiones(socket_servidor,socket_km,logger);
-
+    //liberar_conexiones(socket_servidor,socket_km,logger);
+    int sockets_a_cerrar[] = {socket_km, socket_servidor};
+    terminar_programa(logger, sockets_a_cerrar, 2);
     return 0;
 }
