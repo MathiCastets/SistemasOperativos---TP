@@ -12,13 +12,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         }
 
         switch(cop){
-            case HANDSHAKE_CPU:{
-                int id_cpu;
-                recv_mensaje_handshake(socket_cliente,&id_cpu);
-                log_info(logger, "## CPU %d Conectada al Kernel Scheduler", id_cpu);
-                break;
-            }
-            //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
+
             case MENSAJE:{
                 char* mensaje;
                 if(!recv_mensajeConexion(socket_cliente, &mensaje)){
@@ -29,6 +23,53 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 }
                 break;
             }
+
+            /*----------------------------------------PROCESOS---------------------------------*/
+
+            /*
+            case NEW_PROCESS:{
+                int pid;
+                char* path;
+                int prioridad;
+                t_pcb* pcb;
+
+                recv_new_process(socket_cliente, pid, path, prioridad);
+                log_info(logger,"Llego un proceso con un pid: %d \n", pcb->pid);
+
+                pcb = pcb_crear(pid, path, prioridad);
+               
+                pthread_mutex_lock(&mutex_colas);
+                list_add(cola_new,pcb0);
+                pthread_mutex_unlock(&mutex_colas);
+                
+                sem_post(&sem_procesos_new);
+                
+                break;
+            }
+             */
+
+            /*-----------------------------------------------CPU--------------------------------*/
+
+            case HANDSHAKE_CPU:{
+                int id_cpu;
+                recv_mensaje_handshake(socket_cliente,&id_cpu);
+                log_info(logger, "## CPU %d Conectada al Kernel Scheduler", id_cpu);
+
+                //Me guardo las cpus conectadas para que cuando llegue una nueva 
+                //un proceso en la cola de listo la pueda usar
+                
+                list_add(cpus_libres, (void*)(intptr_t) socket_cliente);
+
+
+                sem_post(&sem_cpus_libres);
+
+                break;
+            }
+            //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
+     
+            /*----------------------------------------IO------------------------------------------*/
+
+
             case HANDSHAKE_IO:{
                 int dato;
                 recv_mensaje_handshake(socket_cliente,&dato);

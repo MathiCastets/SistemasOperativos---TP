@@ -10,6 +10,8 @@ t_pcb* pcb_crear(int pid, char* path, int prioridad) {
     pcb->path_proceso = strdup(path);
     pcb->tiempo_en_block = 0;
 
+    //list_add(cola_new,pcb);
+
     log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pcb->pid);
 
     return pcb;

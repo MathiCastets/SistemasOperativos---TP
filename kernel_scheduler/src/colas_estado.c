@@ -9,12 +9,27 @@ t_list* cola_block;
 t_list* cola_susp_block;
 t_list* cola_susp_ready;
 
+t_list* cpus_libres;
+
 // un solo mutex para todas las colas: cada transicion toca dos colas a la vez
 // (saca de una, mete en otra). con un mutex por cola se podria generar deadlock
 // si dos threads intentan transiciones inversas al mismo tiempo.
 pthread_mutex_t mutex_colas;
 
 t_log* logger;
+
+sem_t sem_procesos_new;
+sem_t sem_procesos_ready;
+sem_t sem_cpus_libres;
+
+int socket_kernel_memory;
+
+void cpus_inicializar(){
+    cpus_libres = list_create();
+
+    sem_init(&sem_cpus_libres,0,0);
+}
+
 
 void colas_inicializar() {
     cola_new        = list_create();
@@ -26,6 +41,10 @@ void colas_inicializar() {
     cola_susp_ready = list_create();
 
     pthread_mutex_init(&mutex_colas, NULL);
+
+
+    sem_init(&sem_procesos_new, 0, 0);
+    sem_init(&sem_procesos_ready, 0, 0);
 }
 
 static t_list* lista_de_estado(estado_proceso estado) {
