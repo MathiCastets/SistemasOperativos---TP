@@ -9,7 +9,7 @@ t_list* cola_block;
 t_list* cola_susp_block;
 t_list* cola_susp_ready;
 
-t_list* cpus_libres;
+
 
 // un solo mutex para todas las colas: cada transicion toca dos colas a la vez
 // (saca de una, mete en otra). con un mutex por cola se podria generar deadlock
@@ -20,15 +20,7 @@ t_log* logger;
 
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
-sem_t sem_cpus_libres;
-
-int socket_kernel_memory;
-
-void cpus_inicializar(){
-    cpus_libres = list_create();
-
-    sem_init(&sem_cpus_libres,0,0);
-}
+sem_t sem_procesos_susp_ready;
 
 
 void colas_inicializar() {
@@ -45,6 +37,7 @@ void colas_inicializar() {
 
     sem_init(&sem_procesos_new, 0, 0);
     sem_init(&sem_procesos_ready, 0, 0);
+    sem_init(&sem_procesos_susp_ready, 0, 0);
 }
 
 static t_list* lista_de_estado(estado_proceso estado) {
@@ -64,6 +57,8 @@ static int pid_buscado;
 static bool mismo_pid(void* elemento) {
     return ((t_pcb*)elemento)->pid == pid_buscado;
 }
+
+
 
 void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
     pthread_mutex_lock(&mutex_colas);
@@ -99,3 +94,16 @@ void colas_destruir() {
 
     pthread_mutex_destroy(&mutex_colas);
 }
+
+
+
+t_pcb *find_by_pid(t_list *list, int pid){
+    bool contain_pid(void *ptr){
+        t_pcb *pcb = (t_pcb *) ptr;
+
+        return pcb->pid == pid; 
+    }
+
+    return list_remove_by_condition(list, contain_pid);
+}
+

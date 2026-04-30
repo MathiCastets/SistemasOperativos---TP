@@ -16,7 +16,7 @@ extern t_list* cola_block;
 extern t_list* cola_susp_block;
 extern t_list* cola_susp_ready;
 
-extern t_list* cpus_libres;
+
 
 extern pthread_mutex_t mutex_colas;
 
@@ -24,16 +24,12 @@ extern t_log* logger;
 
 extern sem_t sem_procesos_new;
 extern sem_t sem_procesos_ready;
-
-extern sem_t sem_cpus_libres;
-
-extern int socket_kernel_memory;
+extern sem_t sem_procesos_susp_ready;
 
 
 void colas_inicializar();
 void colas_destruir();
-
-void cpus_inicializar();
+t_pcb *find_by_pid(t_list *list, int pid);
 
 void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado);
 

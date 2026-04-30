@@ -3,6 +3,7 @@
 
 #include <commons/log.h>
 #include "colas_estado.h"
+#include "iniciar_modulos.h"
 
 typedef struct{
     t_log*logger;

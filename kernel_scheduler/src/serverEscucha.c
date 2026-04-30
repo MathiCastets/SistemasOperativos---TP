@@ -72,6 +72,8 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             case HANDSHAKE_IO:{
                 int dato;
+                //TODO: HACER UN HANDSHAKE PARA EL IOcd 
+                
                 recv_mensaje_handshake(socket_cliente,&dato);
                 log_info(logger, "## IO Conectada al Kernel Scheduler");
                 break;
@@ -83,7 +85,13 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 
                 recv_mensaje_stdin(socket_cliente, &pid, &mensaje);
                 log_info(logger,"Mensaje del STDIN: %s", mensaje);
-                    
+                
+                pthread_mutex_lock(&mutex_colas);
+                t_pcb *pcb = find_by_pid(cola_block,pid);
+                pthread_mutex_unlock(&mutex_colas);
+
+               // send_datos_guardar_en_kernel_memory(socket_kernel_memory,pcb->pid,pcb->direccion_logica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
+
                 free(mensaje);
                 break;
             }
@@ -91,8 +99,23 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             case FIN_IO:{
                 int pid;
 
+
                 recv_fin_io(socket_cliente, &pid);
                 log_info(logger, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pid);
+
+                pthread_mutex_lock(&mutex_colas);
+                t_pcb *pcb = find_by_pid(cola_block,pid); //Busco el pid, relacionado con el proceso que termino de hacer la I/O
+                pthread_mutex_unlock(&mutex_colas);
+
+                if(pcb !=NULL){
+                    cambiar_estado(pcb,READY);
+                    sem_post(&sem_procesos_ready);
+                }else{
+                    pcb = find_by_pid(cola_susp_block,pid);
+                    if(pcb) cambiar_estado(pcb,SUSP_READY);
+                    sem_post(&sem_procesos_susp_ready);
+                }
+
                 break;
             
             }
@@ -141,3 +164,4 @@ void* servidor_escucha(void* args){
 
     return NULL;
 }
+

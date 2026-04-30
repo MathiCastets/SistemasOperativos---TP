@@ -20,9 +20,6 @@ void *planificador_largo_plazo(void *args){
         t_pcb* pcb= list_remove(cola_new,0);
         pthread_mutex_unlock(&mutex_colas); //Desbloqueo para que otro hilo lo pueda usar
 
-
-        //send_asignar_estructura_memoria() Le pasamos las estructuras del pcb para que las cargue en memoria
-
         cambiar_estado(pcb,READY);
         
         log_info(contexto->logger, "(%d) Proceso entrando a la cola de ready desde largo plazo a corto plazo",pcb->pid);
