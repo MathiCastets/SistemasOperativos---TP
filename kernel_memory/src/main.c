@@ -39,7 +39,8 @@ int main(int argc, char* argv[]) {
     /*---------------------LOGICA PRINCIPAL---------------------------*/
     pthread_join(tid_servidor, NULL);
 
+    int sockets_a_cerrar[] = {socket_kernel_memory};
+    terminar_programa(logger, sockets_a_cerrar, 1);
+
     return 0;
 }
-
-

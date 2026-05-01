@@ -91,7 +91,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     //liberar_conexion(socket_ks);
     //liberar_conexion(socket_km);
 
-    liberar_programa(socket_km,socket_ks,socket_ms,logger);
-
+    int sockets_a_cerrar[] = {socket_km, socket_ks, socket_ms};
+    terminar_programa(logger, sockets_a_cerrar, 3);
     return 0;
 }
