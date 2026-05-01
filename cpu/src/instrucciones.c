@@ -1,7 +1,7 @@
 #include "../include/instrucciones.h"
 
 //TODO : Compĺetar las instrucciones
-bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_separada, t_contexto* contexto){ //Se encarga de procesar la instruccion de acuerdo al operador recibido.
+bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_separada, t_contexto* contexto, int tam_max_segmento){ //Se encarga de procesar la instruccion de acuerdo al operador recibido.
         if (strcmp(operacion, "NOOP") == 0) {
             // NOOP - Solo consume tiempo de CPU
             log_info(logger, "EXECUTE: Ejecutando NOOP");
@@ -53,7 +53,19 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         /* --- INSTRUCCIONES DE MEMORIA --- */
         else if (strcmp(operacion, "MOV_IN") == 0) {
             // MOV_IN (Registro Datos) - Lee el valor de memoria correspondiente a la Dir. Logica en el registro SI y lo almacena en Registro Datos
-            log_info(logger, "EXECUTE: Ejecutando MOV_IN");
+            char* registro_datos = instruccion_separada[1];
+            uint32_t dir_logica = leer_registro(contexto, "SI");
+
+            int bytes_a_leer = obtener_tam_registro(registro_datos);
+            uint32_t dir_fisica = traducir_direccion(dir_logica, bytes_a_leer, contexto, tam_max_segmento, logger);
+
+            if (dir_fisica == -1) {
+                //TODO: SEG_FAULT - Cortar la ejecución
+                return false; 
+            }
+
+            //TODO: Pedirle a la mem que lea en dir_fisica. Luego guardar lo que nos devuelve en registro_datos
+            log_info(logger, "EXECUTE: MOV_IN - Dir fisica a pedir: %d", dir_fisica);
         }
         else if (strcmp(operacion, "MOV_OUT") == 0) {
             // MOV_OUT (Registro Datos) - Lee Registro Datos y lo escribe en la dir. fisica de memoria obtenida a partir de la Dir. Logica almacenada en DI
@@ -143,4 +155,9 @@ void escribir_registro(t_contexto* contexto, char* nombre_registro, u_int32_t va
     else if(strcmp(nombre_registro,"EDX")==0) contexto->edx = valor;
     else if(strcmp(nombre_registro,"SI")==0) contexto->si = valor;
     else if(strcmp(nombre_registro,"DI")==0) contexto->di = valor;
+}
+
+int obtener_tam_registro(char* nombre_registro){//Funcion aux. para obtener el tamaño del registro
+    if (strlen(nombre_registro) == 2 && nombre_registro[1] == 'X') return 1; // AX, BX, CX, DX
+    return 4; // EAX, SI, DI y demas.
 }

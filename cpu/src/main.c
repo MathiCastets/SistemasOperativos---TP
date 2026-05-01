@@ -4,6 +4,8 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 
     saludar("cpu");
 
+    int tam_max_segmento = 0;//Variable para almacenar el limite de tamaño de los segmentos
+
     char* id_cpu; //id propia del cpu
 
     int socket_ms = -1;  //Socket para Memory Stick
@@ -73,7 +75,12 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         op_code handshake_cpu = HANDSHAKE_CPU;
         int id_cpu_int = atoi(id_cpu);
         send_mensaje_handshake(socket_km, handshake_cpu, id_cpu_int);
-        log_info(logger, "Conectado a Kernel Memory");
+        
+        
+        // recv(socket_km, &tam_max_segmento, sizeof(int), 0);
+        tam_max_segmento=256; //TODO: Borrar esto y descomentar la linea de arriba una vez listo el envio desde el KM
+
+        log_info(logger, "Conectado a Kernel Memory. Tam. Max. Seg: %d", tam_max_segmento);
     } else {
         log_error(logger, "Fallo al conectar a Kernel Memory");
     }
@@ -82,7 +89,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     // TODO: Implementar logica del CPU aqui
 
     log_info(logger, "CPU listo para recibir procesos del Kernel.");
-    iniciar_ciclo_instruccion(socket_ks, socket_km, logger);
+    iniciar_ciclo_instruccion(socket_ks, socket_km, logger, tam_max_segmento);
 
     //Usamos la funcion para el cierre exitoso
     // terminar_programa(logger, config, socket_ms);

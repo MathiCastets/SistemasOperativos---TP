@@ -1,7 +1,7 @@
 #include "../include/ciclo_instruccion.h"
 #include "../include/instrucciones.h"
 
-void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger) {
+void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, int tam_max_segmento) {
     // TODO : El contexto debería ser recibido desde Kernel (Dispatch) antes de iniciar el ciclo
     t_contexto contexto_actual;
     contexto_actual.pc = 0; // El proceso arranca en la instruccion 0. DESPUES HABRIA QUE CAMBIARLO
@@ -25,9 +25,9 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger) {
         
         // --- EXECUTE --- //
         uint32_t valor_pc_previo = contexto_actual.pc;
-        seguir_ejecutando = procesar_instruccion(logger, operacion, instruccion_separada, &contexto_actual);
+        seguir_ejecutando = procesar_instruccion(logger, operacion, instruccion_separada, &contexto_actual, tam_max_segmento);
 
-        //TODO : Chequear interrupciones del KM
+        //TODO : Chequear interrupciones del KS
 
         // --- ACTUALIZACION/LIMPIEZA --- //
         if(valor_pc_previo == contexto_actual.pc){ //Si no hubo un salto a causa de una instruccion
