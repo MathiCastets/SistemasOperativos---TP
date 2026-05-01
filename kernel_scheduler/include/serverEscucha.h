@@ -3,6 +3,11 @@
 
 #include <utils/hello.h>
 #include <commons/log.h>
+#include <semaphore.h>
+
+#include "pcb.h"
+#include "colas_estado.h"
+#include "iniciar_modulos.h"
 
 typedef struct {
     t_log *logger;
