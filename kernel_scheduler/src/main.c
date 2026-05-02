@@ -55,7 +55,7 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    /*----------------------THREAD PLANIIFICACION LARGO PLAZO-------*/
+    /*----------------------THREAD PLANIIFICACION CORTO PLAZO-------*/
 
     pthread_t tid_planificador_corto_plazo;
     args_planificador_corto_plazo contexto_planificador_corto_plazo = {
