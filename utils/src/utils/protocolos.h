@@ -22,6 +22,14 @@ typedef enum{
     STDOUT,
     FIN_IO,
 
+    //Mensajes entre corto plazo y kernel memory
+    INIT_PROC,
+    PROC_INIT,
+
+    //Mensajes entre corto plazo y cpu
+    EXECUTE_PROC,
+
+
     STRUCT
 
 }op_code;
@@ -92,4 +100,20 @@ bool send_fin_io(int socket, int pid);
 bool send_struct(int socket, prueba x);
 bool recv_struct(int socket, prueba *x);
 
+
+bool send_init_proc(int socket, int pid, char* path);
+bool recv_init_proc(int socket, int *pid, char**path);
+
+bool recv_proceso_creado(int socket ,int *resultado_segmento);
+bool send_proceso_creado(int socket, int resultado_segmento);
+
+bool send_executar_proceso_en_cpu(int socket, int pid);
+bool recv_executar_proceso_en_cpu(int socket, int* pid);
+
+bool recv_sleep_cpu(int socket, int *tiempo_durmiendo);
+bool send_sleep_cpu(int socket, int tiempo_durmiendo);
+
+
+bool recv_stdin_cpu(int socket, int *tamanio_a_leer, int *direccion_logica);
+bool send_stdin_cpu(int socket, int tamanio_a_leer, int direccion_logica);
 #endif

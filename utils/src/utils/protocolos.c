@@ -431,3 +431,119 @@ bool recv_init_proc(int socket, int *pid, char**path){
 }
 
 
+bool recv_proceso_creado(int socket ,int *resultado_segmento){
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != PROC_INIT) return false;
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset=0;
+
+    *resultado_segmento = obtener_un_entero(payload,&offset);
+    
+
+    destruir_payload(payload);
+    
+    return true;
+}
+
+
+bool send_proceso_creado(int socket, int resultado_segmento){
+    t_paquete *paquete = crear_paquete(PROC_INIT);
+
+    agregar_a_paquete(paquete,&resultado_segmento,sizeof(int));
+
+
+    return enviar_paquete(paquete,socket);
+}
+
+
+
+/*------------------------------MENSAJES ENTRE CORTO PLAZO Y CPU----------------*/
+bool send_executar_proceso_en_cpu(int socket, int pid){
+    
+    t_paquete *paquete = crear_paquete(EXECUTE_PROC);
+
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+
+
+    return enviar_paquete(paquete,socket);
+}
+
+
+bool recv_executar_proceso_en_cpu(int socket, int* pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    
+    *pid = obtener_un_entero(payload,&offset);
+
+
+    destruir_payload(payload);
+
+    return true;
+
+}
+
+
+bool recv_sleep_cpu(int socket, int *tiempo_durmiendo){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *tiempo_durmiendo = obtener_un_entero(payload,&offset);
+
+
+    destruir_payload(payload);
+
+    return true;
+
+}
+
+bool send_sleep_cpu(int socket, int tiempo_durmiendo){
+        
+    t_paquete *paquete = crear_paquete(SLEEP);
+
+   
+    agregar_a_paquete(paquete,&tiempo_durmiendo,sizeof(int));
+
+
+    return enviar_paquete(paquete,socket);
+}
+
+
+bool recv_stdin_cpu(int socket, int *tamanio_a_leer, int *direccion_logica){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+
+    *tamanio_a_leer = obtener_un_entero(payload,&offset);
+    *direccion_logica = obtener_un_entero(payload,&offset);
+
+    destruir_payload(payload);
+
+    return true;
+
+
+}
+
+
+bool send_stdin_cpu(int socket, int tamanio_a_leer, int direccion_logica){
+    t_paquete *paquete = crear_paquete(STDIN);
+
+    agregar_a_paquete(paquete,&tamanio_a_leer,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_logica,sizeof(int));
+
+
+    return enviar_paquete(paquete,socket);
+}
+
+

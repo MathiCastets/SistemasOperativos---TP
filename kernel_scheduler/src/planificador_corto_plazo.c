@@ -26,11 +26,12 @@ void *planificador_corto_plazo(void *args){
             
             log_info(contexto->logger,"(%d) llego el proceso",pcb->pid);
 
-            //send_init_proc(socket_kernel_memory,pcb->pid, pcb->path)  //TODO: le mandamos el pcb a la memoria y que se encargue de guardar el contexto en memoria
+            //send_init_proc(socket_kernel_memory,pcb->pid, pcb->path)  //TODO: Que lo implemente memmoria
 
             int resultado_segmento;
 
-            //recv_proceso_creado(socket_kernel_memory,&pcb,&resultado_segmento) TODO: recibimos en el pcb cargado la direccion de memoria del contexto ya cargado
+
+            //recv_proceso_creado(socket_kernel_memory,&resultado_segmento) TODO: Que lo implemente memmoria
 
           
             
@@ -44,7 +45,7 @@ void *planificador_corto_plazo(void *args){
 
                 cambiar_estado(pcb,EXEC);
                 
-               // send_executar_proceso_en_cpu(socket_cpu, pcb->estructuras, pcb->pid) TODO: mandamos el pcb con sus estructuras ya cargadas en memoria
+               //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) TODO: Que lo implemente CPU
                 
                 log_info(contexto->logger, "Proceso enviado a ejecutar en la cpu");
 
@@ -62,7 +63,7 @@ void *planificador_corto_plazo(void *args){
                     t_registros registros;
 
 
-                    recv_sleep_cpu(socket_cpu,&pid,&registros, &tiempo_durmiendo); //TODO : recibo de la cpu los registros actualizados y el tiempo que debe dormir el proceso
+                    recv_sleep_cpu(socket_cpu,&pid,&registros, &tiempo_durmiendo); //TODO : Que lo implemente CPU
 
                     //TODO MANEJAR EL TIEMPO QUE LLEVA EN BLOCK PARA PASARLO A SUSP_BLOCK
 
@@ -111,11 +112,51 @@ void *planificador_corto_plazo(void *args){
                     int tamanio_a_leer;
                     int direccion_logica;
 
-                    recv_stdin_cpu(socket_cpu,&pid,&registros, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
+                    recv_stdout_cpu(socket_cpu,&pid,&registros, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
 
                     cambiar_estado(pcb,BLOCK);
 
-                    char * datos //Aca notifico a las cpu del desalojo
+                    char * datos_de_memoria = pedir_datos(socket_kernel_memory,pcb->pid,direccion_logica);
+
+                    pthread_mutex_lock(&mutex_io_stdout);
+                    send_stdout(socket_io_stdout,pcb->pid,tamanio_a_leer);
+                    pthread_mutex_unlock(&mutex_io_stdout);
+
+                    free(datos_de_memoria);
+                    sem_post(&sem_cpus_libres);
+
+                    break;
+
+                    //El recv de fin_io esta en el serverEscucha.c
+
+                case EXIT:{
+
+                }
+
+                case MUTEX_CREATE:{
+
+                }
+
+                 case MUTEX_LOCK:{
+
+                }
+
+                case MUTEX_UNLOCK:{
+
+                }
+                
+                case MEM_ALLOC:{
+
+                }
+
+                case MEM_FREE:{
+
+                }
+
+                case INIT_PROC:{
+                    
+                }
+
                 default:
                     break;
                 }
