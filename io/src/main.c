@@ -48,8 +48,9 @@ int main(int argc, char* argv[]) {
     //Usamos la funcion para el cierre exitoso
    // terminar_programa(logger, config, socket);
 
-    log_destroy(logger);
-    liberar_conexion(socket);
+
+    int sockets_a_cerrar[] = {socket};
+    terminar_programa(logger, sockets_a_cerrar, 1);
 
     return 0;
 }

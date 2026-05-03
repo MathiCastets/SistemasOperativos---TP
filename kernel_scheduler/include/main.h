@@ -8,8 +8,16 @@
 #include <commons/config.h>
 #include <utils/sockets.h>
 #include <utils/protocolos.h>
+#include <semaphore.h>
 
-#include "liberarConexiones.h"
+
+#include "iniciar_modulos.h"
 #include "config_kernel.h"
+#include "pcb.h"
+#include "colas_estado.h"
+#include "planificador_largo_plazo.h"
+#include "planificador_corto_plazo.h"
+
+
 
 #endif 
