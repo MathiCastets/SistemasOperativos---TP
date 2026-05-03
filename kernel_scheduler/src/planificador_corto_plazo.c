@@ -26,7 +26,7 @@ void *planificador_corto_plazo(void *args){
             
             log_info(contexto->logger,"(%d) llego el proceso",pcb->pid);
 
-            //send_init_proc(socket_kernel_memory,pcb)  //TODO: le mandamos el pcb a la memoria y que se encargue de guardar el contexto en memoria
+            //send_init_proc(socket_kernel_memory,pcb->pid, pcb->path)  //TODO: le mandamos el pcb a la memoria y que se encargue de guardar el contexto en memoria
 
             int resultado_segmento;
 
@@ -115,25 +115,7 @@ void *planificador_corto_plazo(void *args){
 
                     cambiar_estado(pcb,BLOCK);
 
-                    char * datos_de_memoria = pedir_datos(socket_kernel_memory,pcb->pid,direccion_logica);
-
-                    pthread_mutex_lock(&mutex_io_stdout);
-                    send_stdin(socket_io_stdout,pcb->pid,tamanio_a_leer);
-                    pthread_mutex_unlock(&mutex_io_stdout);
-
-                    free(datos_de_memoria);
-                    sem_post(&sem_cpus_libres);
-
-                    break;
-
-                    //El recv de fin_io esta en el serverEscucha.c
-
-                }
-
-                case DESALOJO:{
-                    break;
-                }
-
+                    char * datos //Aca notifico a las cpu del desalojo
                 default:
                     break;
                 }
@@ -146,7 +128,9 @@ void *planificador_corto_plazo(void *args){
                 log_info(contexto->logger,"## Inicio compactacion");
 
                 //Aca notifico a las cpu del desalojo
-                
+
+    
+
                 //recorro las listas de cpu y aviso a cada una que tiene que desalojar, entonces manda un mensaje de fin de ejecucion por desaolojo
 
                 //Tendria que haber una lista con los procesos desalojados de las distintas cpus 

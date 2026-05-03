@@ -192,6 +192,30 @@ bool send_mensajeConexion(int socket_cliente, char* mensaje){
 
 }
 
+bool send_mensaje_handshake_io(int socket, int handshake, char* dato_modulo){
+
+    t_paquete *paquete = crear_paquete(handshake);
+
+    agregar_a_paquete(paquete, dato_modulo, strlen(dato_modulo) + 1);
+    return enviar_paquete(paquete,socket);
+
+}
+
+bool recv_mensaje_handshake_io(int socket, char **dato_modulo){
+    
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *dato_modulo = obtener_un_string(payload,&offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+
 bool recv_mensajeConexion(int socket_cliente, char**mensaje){
 
     void *payload = obtener_payload(socket_cliente);
@@ -206,6 +230,42 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje){
     return true;
 
 }
+
+bool send_struct(int socket, prueba x){
+
+    t_paquete *paquete = crear_paquete(STRUCT);
+
+      agregar_a_paquete(paquete, &x.a, sizeof(int));
+      agregar_a_paquete(paquete, x.b, strlen(x.b) + 1); 
+
+    return enviar_paquete(paquete,socket);
+
+}
+
+bool recv_struct(int socket, prueba *x){
+    
+     void *payload = obtener_payload(socket);
+       if(payload == NULL) return false;
+
+        int offset = 0;
+
+       // Obtenemos los datos (hace malloc adentro)
+        x->a = obtener_un_entero(payload, &offset);
+        x->b = obtener_un_string(payload, &offset);
+   
+       destruir_payload(payload);
+   
+       return true;
+
+
+    return true;
+
+
+}
+
+
+
+
 
 //----------------------------------------------------------------------IO MENSAJES------------------------------------------------
 
@@ -340,3 +400,34 @@ bool send_fin_io(int socket, int pid){
 
     return enviar_paquete(paquete,socket);
 }
+
+
+
+
+/*---------------------------MENSAJES ENTRE CORTO PLAZO Y KERNEL MEMORY-------------*/
+
+
+bool send_init_proc(int socket, int pid, char* path){
+
+    t_paquete *paquete = crear_paquete(INIT_PROC);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    agregar_a_paquete(paquete,path,strlen(path) + 1);
+
+    return enviar_paquete(paquete,socket);
+
+}
+
+bool recv_init_proc(int socket, int *pid, char**path){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset=0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    *path = obtener_un_string(payload, &offset);
+
+    destruir_payload(payload);
+}
+
+

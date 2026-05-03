@@ -23,4 +23,6 @@ typedef struct {
 
 void* servidor_escucha(void* args);
 
+void guardar_socket_io(char * tipo_io, int socket);
+
 #endif

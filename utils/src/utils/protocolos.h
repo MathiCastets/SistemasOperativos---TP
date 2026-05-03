@@ -22,6 +22,8 @@ typedef enum{
     STDOUT,
     FIN_IO,
 
+    STRUCT
+
 }op_code;
 
 
@@ -34,6 +36,16 @@ typedef struct {
 	op_code opCode;
 	t_buffer* buffer;
 } t_paquete;
+
+
+typedef struct
+{
+    int a; 
+    char* b;
+}prueba;
+
+
+
 
 
 t_paquete* crear_paquete(op_code codp);
@@ -58,6 +70,10 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje);
 bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo);
 bool recv_mensaje_handshake(int socket, int *dato_modulo);
 
+bool send_mensaje_handshake_io(int socket, int handshake, char* dato_modulo);
+bool recv_mensaje_handshake_io(int socket, char **dato_modulo);
+
+
 bool send_stdin(int socket, int pid, int cant_bytes);
 bool recv_stdin(int socket, int *pid,int *cant_bytes);
 bool recv_mensaje_stdin(int socket, int *pid,char **mensaje_enviar);
@@ -71,5 +87,9 @@ bool send_sleep(int socket, int pid, int tiempo_de_espera);
 
 bool recv_fin_io(int socket, int *pid);
 bool send_fin_io(int socket, int pid);
+
+
+bool send_struct(int socket, prueba x);
+bool recv_struct(int socket, prueba *x);
 
 #endif
