@@ -25,10 +25,17 @@ typedef enum{
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
     PROC_INIT,
+    PEDIR_DATOS,
+    DATO_ENVIADO,
+    GUARDAR_DATOS,
 
     //Mensajes entre corto plazo y cpu
     EXECUTE_PROC,
-
+    MUTEX_CREATE,
+    MUTEX_LOCK,
+    MUTEX_UNLOCK,
+    MEM_ALLOC,
+    MEM_FREE,
 
     STRUCT
 
@@ -110,10 +117,21 @@ bool send_proceso_creado(int socket, int resultado_segmento);
 bool send_executar_proceso_en_cpu(int socket, int pid);
 bool recv_executar_proceso_en_cpu(int socket, int* pid);
 
-bool recv_sleep_cpu(int socket, int *tiempo_durmiendo);
-bool send_sleep_cpu(int socket, int tiempo_durmiendo);
+bool recv_sleep_cpu(int socket, int *pid ,int *tiempo_durmiendo);
+bool send_sleep_cpu(int socket, int pid ,int tiempo_durmiendo);
 
 
-bool recv_stdin_cpu(int socket, int *tamanio_a_leer, int *direccion_logica);
-bool send_stdin_cpu(int socket, int tamanio_a_leer, int direccion_logica);
+bool recv_stdin_cpu(int socket, int *pid ,int *tamanio_a_leer, int *direccion_logica);
+bool send_stdin_cpu(int socket, int pid ,int tamanio_a_leer, int direccion_logica);
+
+char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer);
+bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *tamanio_a_leer);
+bool send_pedir_dato_memoria(int socket, int pid, int direccion_logica, int tamanio_a_leer);
+bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
+bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
+
+bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logica,char **dato_memoria);
+bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica,char *dato_memoria);
+
+
 #endif

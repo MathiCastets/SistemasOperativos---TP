@@ -86,8 +86,16 @@ int main(int argc, char* argv[]) {
     /*---------------------PROCESO INICIAL PID 0---------------------------*/
     t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
 
+    t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
+
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_new,pcb0);
+    pthread_mutex_unlock(&mutex_colas);
+
+    sem_post(&sem_procesos_new);
+
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_new,pcb1);
     pthread_mutex_unlock(&mutex_colas);
 
     sem_post(&sem_procesos_new);

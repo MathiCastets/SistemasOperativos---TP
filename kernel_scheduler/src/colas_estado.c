@@ -59,7 +59,7 @@ static bool mismo_pid(void* elemento) {
 }
 
 
-
+/*
 void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
     pthread_mutex_lock(&mutex_colas);
 
@@ -82,6 +82,42 @@ void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
              estado_a_string(estado_anterior),
              estado_a_string(nuevo_estado));
 }
+*/
+
+
+void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
+ 
+
+    estado_proceso estado_anterior = pcb->estado;
+
+    t_list* origen = lista_de_estado(estado_anterior);
+    if (origen != NULL) {
+        pid_buscado = pcb->pid;
+        list_remove_by_condition(origen, mismo_pid);
+    }
+
+    pcb->estado = nuevo_estado;
+    list_add(lista_de_estado(nuevo_estado), pcb);
+
+    
+
+    // log obligatorio de la consigna
+    log_info(logger, "## (%d) Pasa del estado %s al estado %s",
+             pcb->pid,
+             estado_a_string(estado_anterior),
+             estado_a_string(nuevo_estado));
+}
+
+
+void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado){
+
+    pthread_mutex_lock(&mutex_colas);
+    sin_mutex_cambiar_estado(pcb,nuevo_estado);
+    pthread_mutex_unlock(&mutex_colas);
+
+
+}
+
 
 void colas_destruir() {
     list_destroy(cola_new);
@@ -104,6 +140,7 @@ t_pcb *find_by_pid(t_list *list, int pid){
         return pcb->pid == pid; 
     }
 
-    return list_remove_by_condition(list, contain_pid);
+    return list_find(list, contain_pid);
+;
 }
 

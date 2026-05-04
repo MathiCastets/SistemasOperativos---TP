@@ -88,7 +88,11 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         log_error(logger, "Fallo al conectar a Kernel Memory");
     }
 
-
+    while (1)
+    {
+        /* code */
+    }
+    
     /*---------------------LOGICA DEL CPU---------------------------*/
     // TODO: Implementar logica del CPU aqui
 

@@ -45,7 +45,7 @@ int main(int argc, char* argv[]) {
         op_code handshake_kernel_io = HANDSHAKE_IO;
         send_mensaje_handshake_io(socket,handshake_kernel_io, tipo_io);
 
-        send_struct(socket,x);
+        //send_struct(socket,x);
 
         log_info(logger, "Conectado a Kernel Scheduler");
 

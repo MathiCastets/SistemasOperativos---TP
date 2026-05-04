@@ -17,6 +17,7 @@ void crear_config(char* archivo_config){
     config.ip_kernel_scheduler = strdup(config_get_string_value(config_temporal, "IP_KERNEL_SCHEDULER"));
     config.log_level = strdup(config_get_string_value(config_temporal, "LOG_LEVEL"));
     config.planification_algorithm = strdup(config_get_string_value(config_temporal, "PLANIFICATION_ALGORITHM"));
+    config.suspension_timeout = config_get_int_value(config_temporal, "SUSPENSION_TIMEOUT");
 
 
     config_destroy(config_temporal);
@@ -48,3 +49,6 @@ char *obtener_algoritmo_planificacion(){
 }
 
 
+int obtener_suspension_timeout(){
+    return config.suspension_timeout;
+}

@@ -32,5 +32,6 @@ void colas_destruir();
 t_pcb *find_by_pid(t_list *list, int pid);
 
 void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado);
+void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado);;
 
 #endif

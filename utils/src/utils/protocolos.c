@@ -460,6 +460,104 @@ bool send_proceso_creado(int socket, int resultado_segmento){
 }
 
 
+char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer){
+
+    char *dato_memoria;
+
+    send_pedir_dato_memoria(socket,pid,direccion_logica,tamanio_a_leer);
+
+    recv_dato_memoria_encontrado(socket, &dato_memoria);
+
+
+    return dato_memoria;
+
+}
+
+
+bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *tamanio_a_leer){
+    
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    
+    *pid = obtener_un_entero(payload,&offset);
+    *direccion_logica = obtener_un_entero(payload,&offset);
+    *tamanio_a_leer = obtener_un_entero(payload,&offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+
+bool send_pedir_dato_memoria(int socket, int pid, int direccion_logica, int tamanio_a_leer){
+
+    t_paquete *paquete = crear_paquete(PEDIR_DATOS);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_logica,sizeof(int));
+    agregar_a_paquete(paquete,&tamanio_a_leer,sizeof(int));
+
+
+    return enviar_paquete(paquete,socket);
+}
+
+
+bool recv_dato_memoria_encontrado(int socket, char** dato_memoria){
+
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != DATO_ENVIADO) return false;
+
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    
+    *dato_memoria = obtener_un_string(payload,&offset);
+
+
+    return true;
+
+}
+
+bool send_dato_memoria_encontrado(int socket, char* dato_memoria){
+
+    t_paquete *paquete = crear_paquete(DATO_ENVIADO);
+
+    agregar_a_paquete(paquete,dato_memoria,strlen(dato_memoria)+1);
+
+    return enviar_paquete(paquete,socket);
+
+}
+
+bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logica,char **dato_memoria){
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    
+    *dato_memoria = obtener_un_string(payload,&offset);
+
+
+    return true;
+}
+
+
+bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica,char *dato_memoria){
+    t_paquete *paquete = crear_paquete(GUARDAR_DATOS);
+
+    agregar_a_paquete(paquete,dato_memoria,strlen(dato_memoria)+1);
+
+    return enviar_paquete(paquete,socket);
+}
+
 
 /*------------------------------MENSAJES ENTRE CORTO PLAZO Y CPU----------------*/
 bool send_executar_proceso_en_cpu(int socket, int pid){
@@ -491,12 +589,13 @@ bool recv_executar_proceso_en_cpu(int socket, int* pid){
 }
 
 
-bool recv_sleep_cpu(int socket, int *tiempo_durmiendo){
+bool recv_sleep_cpu(int socket, int *pid ,int *tiempo_durmiendo){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
     int offset = 0;
 
+    *pid = obtener_un_entero(payload,&offset);
     *tiempo_durmiendo = obtener_un_entero(payload,&offset);
 
 
@@ -506,25 +605,25 @@ bool recv_sleep_cpu(int socket, int *tiempo_durmiendo){
 
 }
 
-bool send_sleep_cpu(int socket, int tiempo_durmiendo){
+bool send_sleep_cpu(int socket, int pid ,int tiempo_durmiendo){
         
     t_paquete *paquete = crear_paquete(SLEEP);
 
-   
+    agregar_a_paquete(paquete,&pid,sizeof(int));
     agregar_a_paquete(paquete,&tiempo_durmiendo,sizeof(int));
-
+    
 
     return enviar_paquete(paquete,socket);
 }
 
 
-bool recv_stdin_cpu(int socket, int *tamanio_a_leer, int *direccion_logica){
+bool recv_stdin_cpu(int socket, int *pid ,int *tamanio_a_leer, int *direccion_logica){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
     int offset = 0;
 
-
+    *pid = obtener_un_entero(payload,&offset);
     *tamanio_a_leer = obtener_un_entero(payload,&offset);
     *direccion_logica = obtener_un_entero(payload,&offset);
 
@@ -536,9 +635,10 @@ bool recv_stdin_cpu(int socket, int *tamanio_a_leer, int *direccion_logica){
 }
 
 
-bool send_stdin_cpu(int socket, int tamanio_a_leer, int direccion_logica){
+bool send_stdin_cpu(int socket, int pid ,int tamanio_a_leer, int direccion_logica){
     t_paquete *paquete = crear_paquete(STDIN);
 
+    agregar_a_paquete(paquete,&pid,sizeof(int));
     agregar_a_paquete(paquete,&tamanio_a_leer,sizeof(int));
     agregar_a_paquete(paquete,&direccion_logica,sizeof(int));
 

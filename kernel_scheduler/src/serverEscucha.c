@@ -87,7 +87,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 recv_mensaje_handshake_io(socket_cliente,&dato);
                 log_info(logger, "## IO Conectada al Kernel Scheduler %s",dato);
 
-                guardar_socket_io(dato, socket);
+                guardar_socket_io(dato, socket_cliente);
 
                 free(dato);
                 break;
@@ -179,13 +179,13 @@ void* servidor_escucha(void* args){
     return NULL;
 }
 
-void guardar_socket_io(char * tipo_io, int socket){
+void guardar_socket_io(char * tipo_io, int socket_cliente){
 
     if(strcmp(tipo_io,"SLEEP") == 0){
-        socket_io_sleep = socket;
+        socket_io_sleep =  socket_cliente;
     }else if(strcmp(tipo_io,"STDOUT") == 0){
-        socket_io_stdout = socket;
+        socket_io_stdout =  socket_cliente;
     }else if(strcmp(tipo_io, "STDIN") == 0){
-        socket_io_stdin = socket;
+        socket_io_stdin =  socket_cliente;
     }
 }

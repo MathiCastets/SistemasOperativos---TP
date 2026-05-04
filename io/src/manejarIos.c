@@ -93,7 +93,7 @@ void manejar_ios(int socket_scheduler,char*tipo_io ,t_log *logger){
     while(1)
     {
     if(recv(socket_scheduler, &codp, sizeof(op_code), 0) != sizeof(op_code)){
-            log_warning(logger, "No se pudo conectar a kernel memory" );
+            log_warning(logger, "No se pudo conectar a kernel scheduler" );
             return;
         }
 
