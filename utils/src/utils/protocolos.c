@@ -1,4 +1,5 @@
 #include "./protocolos.h"
+#include "./contexto.h"
 
 
 //----------------------------------------------ARMADO Y SERIALIZADO DE PAQUETES----------------------
@@ -339,4 +340,152 @@ bool send_fin_io(int socket, int pid){
     agregar_a_paquete(paquete,&pid,sizeof(int));
 
     return enviar_paquete(paquete,socket);
+}
+
+//----------------------Operaciones de contexto-----------------------------------
+bool send_pedir_contexto(int socket, int pid){ //Manda el opcode y el PID
+    t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    return enviar_paquete(paquete, socket);
+}
+
+bool enviar_contexto_a_memoria(int socket, t_contexto* contexto){
+    t_paquete* paquete = crear_paquete(ACTUALIZAR_CONTEXTO);
+
+    //Empaquetacion del PID y el PC
+    agregar_a_paquete(paquete, &(contexto->pid), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &(contexto->pc), sizeof(uint32_t));
+
+    //Empaquetacion de registros de 1byte
+    agregar_a_paquete(paquete, &(contexto->ax), sizeof(uint8_t));
+    agregar_a_paquete(paquete, &(contexto->bx), sizeof(uint8_t));
+    agregar_a_paquete(paquete, &(contexto->cx), sizeof(uint8_t));
+    agregar_a_paquete(paquete, &(contexto->dx), sizeof(uint8_t));
+
+    //Empaquetacion de registros de 4 bytes
+    agregar_a_paquete(paquete, &(contexto->eax), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &(contexto->ebx), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &(contexto->ecx), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &(contexto->edx), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &(contexto->si), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &(contexto->di), sizeof(uint32_t));
+
+    //Empaquetacion de la TS
+    int cant_segmentos = list_size(contexto->tabla_segmentos);
+    agregar_a_paquete(paquete, &cant_segmentos, sizeof(int)); //Agrego la cantidad de segmentos que tiene
+
+    for(int i=0; i<cant_segmentos;i++){ //Empaquetamos cada segmento uno por uno
+        t_segmento* seg=list_get(contexto->tabla_segmentos,i);
+        agregar_a_paquete(paquete, seg,sizeof(t_segmento));
+    }
+
+    return enviar_paquete(paquete, socket);
+}
+
+t_contexto* recibir_contexto(int socket){
+    void* payload = obtener_payload(socket);
+    int offset = 0;
+    int size;
+
+    t_contexto* contexto = malloc(sizeof(t_contexto));
+    contexto->tabla_segmentos = list_create();
+    
+    //Desempaquetacion de PID y PC
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->pid), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->pc), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+
+    //Desmpaquetacion de registros de 1byte
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->ax), payload + offset, sizeof(uint8_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->bx), payload + offset, sizeof(uint8_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->cx), payload + offset, sizeof(uint8_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->dx), payload + offset, sizeof(uint8_t)); 
+    offset += size;
+
+    //Desmpaquetacion de registros de 4 bytes
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->eax), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->ebx), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->ecx), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->edx), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->si), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+    size = obtener_size(payload, &offset);
+    memcpy(&(contexto->di), payload + offset, sizeof(uint32_t)); 
+    offset += size;
+
+    //Desempaquetacion y reconstruccion de la TS
+    int cant_segmentos;
+    size = obtener_size(payload, &offset);
+    memcpy(&cant_segmentos, payload + offset, sizeof(int)); 
+    offset += size;
+
+    for(int i=0; i<cant_segmentos;i++){
+        t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
+        size = obtener_size(payload, &offset);
+        memcpy(nuevo_segmento, payload + offset, sizeof(t_segmento)); offset += size;
+
+        list_add(contexto->tabla_segmentos, nuevo_segmento);
+    }
+
+    destruir_payload(payload);
+    return contexto;
+}
+
+bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc){//Empaqueta el PID y el PC para mandarlos
+    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
+
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &pc, sizeof(uint32_t));
+
+    return enviar_paquete(paquete, socket);
+}
+
+char* recibir_instruccion(int socket){ //Recibe el texto que representa la instruccion para enviarlo
+    char* instruccion = NULL;
+
+    op_code cop = obtener_op_code(socket);
+
+    if(cop == MENSAJE){
+        if(!recv_mensajeConexion(socket, &instruccion)){
+            return NULL;
+        }
+    }
+
+    return instruccion;
+}
+
+bool recv_dispatch(int socket, int *pid) { //Recibe el mensaje del scheduler para ordenarle a la CPU la ejecucion de un proceso
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false; //Control de errores
+    
+    int offset = 0;
+    *pid = obtener_un_entero(payload, &offset);
+    
+    destruir_payload(payload);
+    return true;
+}
+   
+bool send_desalojo_por_interrupcion(int socket, uint32_t pid) { //Para comunicarle al scheduler el proceso desalojado
+    t_paquete* paquete = crear_paquete(INTERRUPCION);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    return enviar_paquete(paquete, socket);
 }

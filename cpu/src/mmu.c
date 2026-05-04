@@ -1,10 +1,10 @@
 #include "../include/mmu.h"
 
-uint32_t traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* contexto, int tam_max_segmento, t_log* logger){
+uint32_t traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* contexto, t_log* logger){
     
     //Traducir direccion logica
-    uint32_t num_segmento = floor(dir_logica / tam_max_segmento);
-    uint32_t desplazamiento_segmento = dir_logica % tam_max_segmento;
+    uint32_t num_segmento = dir_logica / tam_max_segmento_global;
+    uint32_t desplazamiento_segmento = dir_logica % tam_max_segmento_global;
 
     t_segmento* segmento_encontrado = NULL;
 

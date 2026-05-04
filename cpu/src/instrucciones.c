@@ -1,7 +1,7 @@
 #include "../include/instrucciones.h"
 
 //TODO : Compĺetar las instrucciones
-bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_separada, t_contexto* contexto, int tam_max_segmento){ //Se encarga de procesar la instruccion de acuerdo al operador recibido.
+bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_separada, t_contexto* contexto, int socket_km, int socket_ks){ //Se encarga de procesar la instruccion de acuerdo al operador recibido.
         if (strcmp(operacion, "NOOP") == 0) {
             // NOOP - Solo consume tiempo de CPU
             log_info(logger, "EXECUTE: Ejecutando NOOP");
@@ -57,7 +57,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             uint32_t dir_logica = leer_registro(contexto, "SI");
 
             int bytes_a_leer = obtener_tam_registro(registro_datos);
-            uint32_t dir_fisica = traducir_direccion(dir_logica, bytes_a_leer, contexto, tam_max_segmento, logger);
+            uint32_t dir_fisica = traducir_direccion(dir_logica, bytes_a_leer, contexto, logger);
 
             if (dir_fisica == -1) {
                 //TODO: SEG_FAULT - Cortar la ejecución
@@ -99,7 +99,16 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         }
         else if (strcmp(operacion, "SLEEP") == 0) {
             // SLEEP (Tiempo) 
+            int tiempo= atoi(instruccion_separada[1]);
+            contexto->pc++;
+
+            enviar_contexto_a_memoria(socket_km, contexto);
+            
+            //TODO: Mandar contexto completo a KMemory
+            //send_syscall_sleep(socket_ks, contexto->pid, tiempo);
+
             log_info(logger, "EXECUTE: Ejecutando SLEEP");
+            return false;
         }
         else if (strcmp(operacion, "STDOUT") == 0) {
             // STDOUT (Registro Dirección Lógica, Registro Tamaño) 

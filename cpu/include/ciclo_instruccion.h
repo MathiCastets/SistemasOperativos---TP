@@ -6,6 +6,6 @@
 #include <stdlib.h>
 #include <utils/contexto.h> //Archivo con la estrucutra del Registro
 
-void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, int tam_max_segmento);
+void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_contexto* contexto_actual);
 
 #endif

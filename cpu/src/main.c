@@ -1,10 +1,11 @@
 #include "../include/main.h"
 
+int tam_max_segmento_global = 0;//Variable para almacenar el limite de tamaño de los segmentos
+
 int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del config y su identificador para poder comunicarse con los demas
 
     saludar("cpu");
 
-    int tam_max_segmento = 0;//Variable para almacenar el limite de tamaño de los segmentos
 
     char* id_cpu; //id propia del cpu
 
@@ -77,26 +78,38 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         send_mensaje_handshake(socket_km, handshake_cpu, id_cpu_int);
         
         
-        // recv(socket_km, &tam_max_segmento, sizeof(int), 0);
-        tam_max_segmento=256; //TODO: Borrar esto y descomentar la linea de arriba una vez listo el envio desde el KM
+        recv(socket_km, &tam_max_segmento_global, sizeof(int), 0);
+        log_info(logger, "Tam. max. de segmento recibido: %d", tam_max_segmento_global);
+        //tam_max_segmento_global=256; //Valor de prueba
 
-        log_info(logger, "Conectado a Kernel Memory. Tam. Max. Seg: %d", tam_max_segmento);
+        log_info(logger, "Conectado a Kernel Memory. Tam. Max. Seg: %d", tam_max_segmento_global);
     } else {
         log_error(logger, "Fallo al conectar a Kernel Memory");
     }
 
     /*---------------------LOGICA DEL CPU---------------------------*/
-    // TODO: Implementar logica del CPU aqui
-
     log_info(logger, "CPU listo para recibir procesos del Kernel.");
-    iniciar_ciclo_instruccion(socket_ks, socket_km, logger, tam_max_segmento);
-
-    //Usamos la funcion para el cierre exitoso
-    // terminar_programa(logger, config, socket_ms);
     
-    //TODO: funcion auxiliearn en limpieza.c para cerrar varios sockets de una
-    //liberar_conexion(socket_ks);
-    //liberar_conexion(socket_km);
+    while(1){
+        op_code cop = obtener_op_code(socket_ks);
+
+        if(cop == DISPATCH){
+            int pid;
+            recv_dispatch(socket_ks, &pid); //Recibo el PID desde el scheduler
+
+            //Pide y recibe el contexto del KMemory
+            send_pedir_contexto(socket_km,pid); 
+            t_contexto* contexto_actual = recibir_contexto(socket_km);
+
+            //Iniciamos el ciclo de instruccion
+            iniciar_ciclo_instruccion(socket_ks, socket_km, logger, contexto_actual); //Termina si hubo una syscall o interrupcion
+
+            destruir_contexto(contexto_actual);//Libero el contexto local, para esperar otro proceso
+        } else {
+            log_error(logger,"Se recibio un codigo inesperado del Scheduler");
+            break;
+        }
+    }
 
     int sockets_a_cerrar[] = {socket_km, socket_ks, socket_ms};
     terminar_programa(logger, sockets_a_cerrar, 3);

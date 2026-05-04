@@ -11,6 +11,7 @@ typedef struct { //PROPUESTA PARA ARMAR LOS SEGMENTOS
 } t_segmento;
 
 typedef struct {
+    uint32_t pid;
     uint32_t pc; // Program Counter
     // Registros de 1 byte
     uint8_t ax;
@@ -28,5 +29,7 @@ typedef struct {
     //Tabla de segmentos
     t_list* tabla_segmentos; //Es una lista de t_segmento
 } t_contexto;
+
+void destruir_contexto(t_contexto* contexto);
 
 #endif
