@@ -14,6 +14,12 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
         send_pedir_instruccion(socket_km, contexto_actual->pid, contexto_actual->pc);
         char* instruccion_cruda = recibir_instruccion(socket_km);
 
+        // Control de errores para evitar un SF si la memoria se desconecta/falla
+        if (instruccion_cruda == NULL) {
+            log_error(logger, "PID: %d - Error al recibir instruccion. Abortando", contexto_actual->pid);
+            break;
+        }
+
         // --- DECODE --- //
         char** instruccion_separada = string_split(instruccion_cruda, " "); //Separa la instruccion en partes
         char* operacion = instruccion_separada[0];

@@ -157,12 +157,13 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "EXIT") == 0) {
-            // EXIT - Rompe el ciclo
+            // EXIT - Finaliza el proceso
 
-            // TODO: Avisar al KS que el proceso termino por cuenta propia
+            send_exit_proceso(socket_ks, contexto->pid); //Se avisa al ks que el proceso termino. Tiene que ser destruido.
 
-            log_info(logger, "EXECUTE: Ejecutando EXIT");
-            return finalizar_por_syscall(contexto, socket_km);
+            log_info(logger, "EXECUTE: Ejecutando EXIT para el PID: %d", contexto->pid);
+
+            return false;
         }
         else {
             log_warning(logger, "Instruccion no reconocida: %s", operacion);
@@ -208,9 +209,9 @@ int obtener_tam_registro(char* nombre_registro){//Funcion aux. para obtener el t
     return 4; // EAX, SI, DI y demas.
 }
 
-//Funcion auxiliar que agrupa comportamiento comun a todas las syscalls
+//Funcion auxiliar que agrupa comportamiento comun para finalizar la ejecución de CPU por una syscalls
 bool finalizar_por_syscall(t_contexto* contexto, int socket_km){
-    contexto->pc++;
+    contexto->pc++; //Para que cuando el proceso vuelva a ejecutarse, continue con la siguiente instruccion.
     enviar_contexto_a_memoria(socket_km, contexto);
     return false;
 }

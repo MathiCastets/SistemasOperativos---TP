@@ -25,7 +25,6 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 
     //Inicializo las variables
     t_log* logger = NULL; 
-    //t_config* config = NULL;
 
     if(argc!=3){//Si no recibo el config y el identificador por argumento, entonces esta mal inicializado.
         printf( "Cantidad de parametros incorrecta");
