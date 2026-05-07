@@ -79,53 +79,90 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         /* --- SYSCALLS --- */
         else if (strcmp(operacion, "MUTEX_CREATE") == 0) {
             // MUTEX_CREATE (Nombre Mutex)
-            log_info(logger, "EXECUTE: Ejecutando MUTEX_CREATE");
+            char* nombre_mutex = instruccion_separada[1];
+
+            //TODO: crear en los protocolos-> send_syscall_mutex(socket_ks, MUTEX_CREATE, contexto->pid, nombre_mutex)
+
+            log_info(logger, "EXECUTE: Ejecutando MUTEX_CREATE | Mutex: %s", nombre_mutex);
+
+            return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "MUTEX_LOCK") == 0) {
             // MUTEX_LOCK (Nombre Mutex)
-            log_info(logger, "EXECUTE: Ejecutando MUTEX_LOCK");
+            char* nombre_mutex = instruccion_separada[1];
+
+            //TODO: lo mismo que para Mutex_create
+
+            log_info(logger, "EXECUTE: Ejecutando MUTEX_LOCK | Mutex: %s", nombre_mutex);
+            return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "MUTEX_UNLOCK") == 0) {
             // MUTEX_UNLOCK (Nombre Mutex)
-            log_info(logger, "EXECUTE: Ejecutando MUTEX_UNLOCK");
+            char* nombre_mutex = instruccion_separada[1];
+
+            //TODO: lo mismo que para Mutex_create
+
+            log_info(logger, "EXECUTE: Ejecutando MUTEX_UNLOCK | Mutex: %s", nombre_mutex);
+            return finalizar_por_syscall(contexto, socket_km);
         }
-        else if (strcmp(operacion, "MEM_ALLOC") == 0) {
+        else if (strcmp(operacion, "MEM_ALLOC") == 0) { //TODO
             // MEM_ALLOC (Id del Segmento, Tamaño)
-            log_info(logger, "EXECUTE: Ejecutando MEM_ALLOC");
+            int id_segmento = atoi(instruccion_separada[1]);
+            int tam = atoi(instruccion_separada[2]);
+
+            log_info(logger, "EXECUTE: Ejecutando MEM_ALLOC | Id. Seg: %d | Tamaño: %d", id_segmento, tam);
+            return finalizar_por_syscall(contexto, socket_km);
         }
-        else if (strcmp(operacion, "MEM_FREE") == 0) {
+        else if (strcmp(operacion, "MEM_FREE") == 0) {//TODO
             // MEM_FREE (Id del Segmento)
-            log_info(logger, "EXECUTE: Ejecutando MEM_FREE");
+            int id_segmento = atoi(instruccion_separada[1]);
+
+            log_info(logger, "EXECUTE: Ejecutando MEM_FREE | Id. Seg: %d", id_segmento);
+            return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "SLEEP") == 0) {
             // SLEEP (Tiempo) 
             int tiempo= atoi(instruccion_separada[1]);
-            contexto->pc++;
+           
+            send_sleep(socket_ks, contexto->pid, tiempo);
 
-            enviar_contexto_a_memoria(socket_km, contexto);
+            log_info(logger, "EXECUTE: Ejecutando SLEEP | Tiempo: %d", tiempo);
+            return finalizar_por_syscall(contexto, socket_km);
+        }
+        else if (strcmp(operacion, "STDOUT") == 0 || strcmp(operacion, "STDIN") == 0 ) {
+            // STDOUT / STDIN (Registro Dirección Lógica, Registro Tamaño) 
+            char* reg_direccion = instruccion_separada[1];
+            char* reg_tamanio = instruccion_separada[2];
             
-            //TODO: Mandar contexto completo a KMemory
-            //send_syscall_sleep(socket_ks, contexto->pid, tiempo);
+            uint32_t dir_logica = leer_registro(contexto, reg_direccion);
+            uint32_t tam = leer_registro(contexto, reg_tamanio);
 
-            log_info(logger, "EXECUTE: Ejecutando SLEEP");
-            return false;
-        }
-        else if (strcmp(operacion, "STDOUT") == 0) {
-            // STDOUT (Registro Dirección Lógica, Registro Tamaño) 
-            log_info(logger, "EXECUTE: Ejecutando STDOUT");
-        }
-        else if (strcmp(operacion, "STDIN") == 0) {
-            // STDIN (Registro Dirección Lógica, Registro Tamaño) 
-            log_info(logger, "EXECUTE: Ejecutando STDIN");
+            if(strcmp(operacion, "STDOUT") == 0){
+                //TODO: enviar al scheduler -> send_syscall_stdout(socket_ks, contexto->pid, dir_logica, tam)
+                log_info(logger, "EXECUTE: Ejecutando STDOUT | Dir: %u | Tam: %u", dir_logica, tam);
+            }else{
+                //TODO: enviar al scheduler -> send_syscall_stdin(socket_ks, contexto->pid, dir_logica, tam)
+                log_info(logger, "EXECUTE: Ejecutando STDIN | Dir: %u | Tam: %u", dir_logica, tam);
+            }
+            
+            return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "INIT_PROC") == 0) {
-            // INIT_PROC (Archivo de instrucciones, Prioridad) 
+            // INIT_PROC (Archivo de instrucciones, Prioridad)
+            char* archivo = instruccion_separada[1];
+            int prioridad = atoi(instruccion_separada[2]);
+            
+            //TODO: avisar al ks: send_syscall_init_proc(socket_ks, contexto->pid, archivo, prioridad)
             log_info(logger, "EXECUTE: Ejecutando INIT_PROC");
+            return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "EXIT") == 0) {
             // EXIT - Rompe el ciclo
+
+            // TODO: Avisar al KS que el proceso termino por cuenta propia
+
             log_info(logger, "EXECUTE: Ejecutando EXIT");
-            return false; 
+            return finalizar_por_syscall(contexto, socket_km);
         }
         else {
             log_warning(logger, "Instruccion no reconocida: %s", operacion);
@@ -169,4 +206,11 @@ void escribir_registro(t_contexto* contexto, char* nombre_registro, u_int32_t va
 int obtener_tam_registro(char* nombre_registro){//Funcion aux. para obtener el tamaño del registro
     if (strlen(nombre_registro) == 2 && nombre_registro[1] == 'X') return 1; // AX, BX, CX, DX
     return 4; // EAX, SI, DI y demas.
+}
+
+//Funcion auxiliar que agrupa comportamiento comun a todas las syscalls
+bool finalizar_por_syscall(t_contexto* contexto, int socket_km){
+    contexto->pc++;
+    enviar_contexto_a_memoria(socket_km, contexto);
+    return false;
 }

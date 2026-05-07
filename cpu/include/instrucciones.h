@@ -13,5 +13,6 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
 uint32_t leer_registro(t_contexto* contexto, char* nombre_registro);
 void escribir_registro(t_contexto* contexto, char* nombre_registro, u_int32_t valor);
 int obtener_tam_registro(char* nombre_registro);
+bool finalizar_por_syscall(t_contexto* contexto, int socket_km);
 
 #endif
