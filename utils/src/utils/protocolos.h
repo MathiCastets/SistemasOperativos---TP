@@ -28,7 +28,8 @@ typedef enum{
     ACTUALIZAR_CONTEXTO,
     DISPATCH,
     FETCH_INSTRUCCION,
-    INTERRUPCION
+    INTERRUPCION,
+    PROCESS_EXIT
 
 }op_code;
 
@@ -90,5 +91,7 @@ char* recibir_instruccion(int socket);
 
 bool recv_dispatch(int socket, int *pid);
 bool send_desalojo_por_interrupcion(int socket, uint32_t pid);
+
+bool send_exit_proceso(int socket, uint32_t pid);
 
 #endif

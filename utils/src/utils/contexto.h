@@ -11,7 +11,12 @@ typedef struct { //PROPUESTA PARA ARMAR LOS SEGMENTOS
 } t_segmento;
 
 typedef struct {
-    uint32_t pid;
+    /*
+    NOTA:
+        Incluir el PID en el contexto nos permite que la CPU sepa siempre a que proceso esta ejecutando. Ayuda a simplificar 
+        el pasaje de parametros en el ciclo de instruccion y las syscalls
+    */
+    uint32_t pid; 
     uint32_t pc; // Program Counter
     // Registros de 1 byte
     uint8_t ax;

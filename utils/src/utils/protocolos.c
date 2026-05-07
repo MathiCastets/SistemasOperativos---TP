@@ -489,3 +489,9 @@ bool send_desalojo_por_interrupcion(int socket, uint32_t pid) { //Para comunicar
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     return enviar_paquete(paquete, socket);
 }
+
+bool send_exit_proceso(int socket, uint32_t pid){
+    t_paquete* paquete = crear_paquete(PROCESS_EXIT);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    return enviar_paquete(paquete,socket);
+}
