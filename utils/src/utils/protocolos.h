@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <sys/socket.h>
+#include "contexto.h"
 
 
 typedef enum{
@@ -21,6 +22,14 @@ typedef enum{
     MENSAJE_STDIN,
     STDOUT,
     FIN_IO,
+    
+    // Operaciones de contexto y ejecucion
+    PEDIR_CONTEXTO,
+    ACTUALIZAR_CONTEXTO,
+    DISPATCH,
+    FETCH_INSTRUCCION,
+    INTERRUPCION,
+    PROCESS_EXIT
 
 }op_code;
 
@@ -71,5 +80,18 @@ bool send_sleep(int socket, int pid, int tiempo_de_espera);
 
 bool recv_fin_io(int socket, int *pid);
 bool send_fin_io(int socket, int pid);
+
+bool send_pedir_contexto(int socket, int pid);
+bool enviar_contexto_a_memoria(int socket, t_contexto* contexto);
+
+t_contexto* recibir_contexto(int socket);
+
+bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
+char* recibir_instruccion(int socket);
+
+bool recv_dispatch(int socket, int *pid);
+bool send_desalojo_por_interrupcion(int socket, uint32_t pid);
+
+bool send_exit_proceso(int socket, uint32_t pid);
 
 #endif
