@@ -57,9 +57,10 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             uint32_t dir_logica = leer_registro(contexto, "SI");
 
             int bytes_a_leer = obtener_tam_registro(registro_datos);
-            uint32_t dir_fisica = traducir_direccion(dir_logica, bytes_a_leer, contexto, logger);
+            uint32_t dir_fisica;
+            bool resultado_mmu = traducir_direccion(dir_logica, bytes_a_leer, contexto, logger, &dir_fisica); 
 
-            if (dir_fisica == -1) {
+            if (!resultado_mmu) {
                 //TODO: SEG_FAULT - Cortar la ejecución
                 return false; 
             }
