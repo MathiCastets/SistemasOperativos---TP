@@ -22,6 +22,8 @@ int main(int argc, char* argv[]) {
 
     colas_inicializar();
     cpus_inicializar();
+    mutexs_iniciar();
+
 
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
     socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());

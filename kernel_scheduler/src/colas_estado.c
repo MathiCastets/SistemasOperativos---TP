@@ -21,7 +21,11 @@ t_log* logger;
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
 sem_t sem_procesos_susp_ready;
+sem_t sem_procesos_susp_block;
 
+pthread_mutex_t pids;
+
+int contador_pid;
 
 void colas_inicializar() {
     cola_new        = list_create();
@@ -33,11 +37,18 @@ void colas_inicializar() {
     cola_susp_ready = list_create();
 
     pthread_mutex_init(&mutex_colas, NULL);
+    pthread_mutex_init(&pids, NULL);
 
 
     sem_init(&sem_procesos_new, 0, 0);
     sem_init(&sem_procesos_ready, 0, 0);
     sem_init(&sem_procesos_susp_ready, 0, 0);
+    sem_init(&sem_procesos_susp_block, 0, 0);
+ 
+
+
+    contador_pid = 0;
+
 }
 
 static t_list* lista_de_estado(estado_proceso estado) {

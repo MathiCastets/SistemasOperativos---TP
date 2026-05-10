@@ -19,13 +19,18 @@ extern t_list* cola_susp_ready;
 
 
 extern pthread_mutex_t mutex_colas;
+extern pthread_mutex_t pids;
 
 extern t_log* logger;
 
 extern sem_t sem_procesos_new;
 extern sem_t sem_procesos_ready;
 extern sem_t sem_procesos_susp_ready;
+extern sem_t sem_procesos_susp_block;
 
+
+
+extern int contador_pid;
 
 void colas_inicializar();
 void colas_destruir();

@@ -61,7 +61,7 @@ void *planificador_corto_plazo(void *args){
 
                 op_code codp;
 
-                //recv(socket_cpu, &codp, sizeof(op_code),0);  TODO: RECIBIMOS EL OP CODE DEL CPU DESPUES DE EJECUTAR LAS INSTRUCCIONES
+                recv(socket_cpu, &codp, sizeof(op_code),0);  //TODO: RECIBIMOS EL OP CODE DEL CPU DESPUES DE EJECUTAR LAS INSTRUCCIONES
                 //codp = SLEEP;
             
 
@@ -76,19 +76,25 @@ void *planificador_corto_plazo(void *args){
 
                         //recv_sleep_cpu(socket_cpu,&pid , &tiempo_durmiendo); //TODO : Que lo implemente CPU
 
-                        //TODO MANEJAR EL TIEMPO QUE LLEVA EN BLOCK PARA PASARLO A SUSP_BLOCK
 
                         //pcb->registros = registros;
                         cambiar_estado(pcb,BLOCK);
+
+
+                        //Controlo el tiempo que el proceso se encuentra bloqueado, dado por archivo
+                        //Si lo supero se suspende el proceso
 
                         pthread_t tid_proceso;
                     
                         pthread_create(&tid_proceso, NULL, contador_de_tiempo_en_block, (void*)(intptr_t)pcb->pid); 
                         pthread_detach(tid_proceso);            
 
-                       // pthread_mutex_lock(&mutex_io_sleep);
+                        //pthread_mutex_lock(&mutex_io_sleep);
+
                         //send_sleep(socket_io_sleep,pcb->pid,tiempo_durmiendo); // le mando a la io lo qque tiene que hacer
-                        send_sleep(socket_io_sleep,pcb->pid,500);
+                       
+                       
+                        //send_sleep(socket_io_sleep,pcb->pid,500);
                         //pthread_mutex_unlock(&mutex_io_sleep);
 
                         list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
@@ -99,23 +105,35 @@ void *planificador_corto_plazo(void *args){
 
                         break;
                     }
-            /*    
+               
                     case STDIN:{
                         int pid;
                         //t_registros registros;
                         int tamanio_a_leer;
                         int direccion_logica;
 
-                        recv_stdin_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
+                        recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
+                        //Quizas tenga que guardar el pc?
+
 
                         //pcb->registros = registros;
                         pcb->direccion_logica = direccion_logica;
 
                         cambiar_estado(pcb,BLOCK);
+
+                        pthread_t tid_proceso;
                     
-                        pthread_mutex_lock(&mutex_io_stdin);
+                        pthread_create(&tid_proceso, NULL, contador_de_tiempo_en_block, (void*)(intptr_t)pcb->pid); 
+                        pthread_detach(tid_proceso);   
+
+                    
+                        //pthread_mutex_lock(&mutex_io_stdin);
+
                         send_stdin(socket_io_stdin,pcb->pid,tamanio_a_leer);
-                        pthread_mutex_unlock(&mutex_io_stdin);
+                        
+                        //pthread_mutex_unlock(&mutex_io_stdin);
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
 
                         sem_post(&sem_cpus_libres);
 
@@ -125,60 +143,285 @@ void *planificador_corto_plazo(void *args){
                         break;
 
                     }
-
+                
                     case STDOUT:{
                         int pid;
-                        //t_registros registros;
                         int tamanio_a_leer;
                         int direccion_logica;
 
-                        recv_stdout_cpu(socket_cpu,&pid,&registros, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
+                        recv_stdin_o_stdout_cpu(socket_cpu,&pid, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
 
                         pcb->direccion_logica = direccion_logica;
 
                         cambiar_estado(pcb,BLOCK);
 
-                        char * datos_de_memoria = pedir_datos(socket_kernel_memory,pcb->pid,direccion_logica);
+                        pthread_t tid_proceso;
+                    
+                        pthread_create(&tid_proceso, NULL, contador_de_tiempo_en_block, (void*)(intptr_t)pcb->pid); 
+                        pthread_detach(tid_proceso);   
 
-                        pthread_mutex_lock(&mutex_io_stdout);
+
+                        char * datos_de_memoria = pedir_datos(socket_kernel_memory,pcb->pid,direccion_logica, tamanio_a_leer);
+
+                        //pthread_mutex_lock(&mutex_io_stdout);
+
                         send_stdout(socket_io_stdout,pcb->pid,datos_de_memoria);
-                        pthread_mutex_unlock(&mutex_io_stdout);
+
+                        //pthread_mutex_unlock(&mutex_io_stdout);
 
                         free(datos_de_memoria);
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+                        
                         sem_post(&sem_cpus_libres);
 
                         break;
 
                         //El recv de fin_io esta en el serverEscucha.c
                     }
-                    case EXIT:{
+                   
+                    case EXIT_PROC:{
+
+                        int pid;
+
+                        //recv_exit_cpu(socket_cpu, &pid); TODO Por lado del cpu
+
+                        cambiar_estado(pcb,EXIT);
+
+                        //send_liberar_estructuras(socket_kernel_memory, pcb->pid); TODO Por lado de memoria
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+
+                        sem_post(&sem_cpus_libres);
+
+                        pcb_destruir(pcb);
+
+
                         break;
                     }
-                   
+                  
                     case MUTEX_CREATE:{
+                        
+                        int pid;
+                        char*nombre_mutex;
+                        t_mutex_scheduler* mutex;
+
+                        //recv_mutex_create_cpu(socket_cpu, &pid, &nombre_mutex); TODO, por lado de cpu
+
+
+                        pthread_mutex_lock(&mutexs_mutex_scheduler);
+                        mutex = buscar_mutex(mutexs_scheduler, nombre_mutex);
+
+                        if(mutex != NULL){
+                            log_info(logger,"##El mutex con nombre %s ya se encuentra creado",nombre_mutex);
+                            pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                        }else{
+
+                            
+                            mutex = crear_mutex(nombre_mutex);                            
+                            list_add(mutexs_scheduler,mutex);
+                            pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                            log_info(logger,"##Se creo el mutex con el nombre %s",nombre_mutex);
+                        }
+
+                        free(nombre_mutex);
+
+                        cambiar_estado(pcb,READY);
+                        sem_post(&sem_procesos_ready);
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+                        sem_post(&sem_cpus_libres);
 
                     }
 
                     case MUTEX_LOCK:{
 
+                        int pid;
+                        char*nombre_mutex;
+                        t_mutex_scheduler* mutex;
+
+                        //recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex); TODO, por lado del cpu
+
+
+                        pthread_mutex_lock(&mutexs_mutex_scheduler);
+                        mutex = buscar_mutex(mutexs_scheduler, nombre_mutex);
+
+                        if(mutex == NULL){
+                            log_info(logger,"##El mutex con nombre %s no se encuentra creado",nombre_mutex);
+                            pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                        }else{
+
+                            if(mutex->pid_duenio_del_mutex == -1){
+                                mutex->pid_duenio_del_mutex = pcb->pid;
+                                log_info(logger," ## (%d) Toma el Mutex %s",pcb->pid,mutex->nombre_mutex);
+                                pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                                cambiar_estado(pcb,READY);
+                                sem_post(&sem_procesos_ready);
+
+                            }else{
+                                
+                                log_info(logger,"## El mutex se encuentra tomado por el proceso de pid (%d)",mutex->pid_duenio_del_mutex);
+
+                                list_add(mutex->cola_de_procesos_bloqueados,pcb);
+                                pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                                cambiar_estado(pcb, BLOCK);
+
+
+                                pthread_t tid_proceso;
+                    
+                                pthread_create(&tid_proceso, NULL, contador_de_tiempo_en_block, (void*)(intptr_t)pcb->pid); 
+                                pthread_detach(tid_proceso);   
+                            }
+
+
+                        }   
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+
+                        sem_post(&sem_cpus_libres);
+
+                        free(nombre_mutex);
+
+                        break;                         
+
                     }
 
                     case MUTEX_UNLOCK:{
+                        
+                        int pid;
+                        char*nombre_mutex;
+                        t_mutex_scheduler* mutex;
 
-                    }
+                        //recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex); TODO
+
+
+                        pthread_mutex_lock(&mutexs_mutex_scheduler);
+                        mutex = buscar_mutex(mutexs_scheduler, nombre_mutex);
+
+                          if(mutex == NULL){
+                            log_info(logger,"##El mutex con nombre %s no se encuentra creado",nombre_mutex);
+                            pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                          }else{
+
+                            if(mutex->pid_duenio_del_mutex == pcb->pid){
+                                
+                                if(!list_is_empty (mutex->cola_de_procesos_bloqueados)){
+
+                                    t_pcb *pcb_a_despertar = list_remove(mutex->cola_de_procesos_bloqueados,0);
+                                    mutex->pid_duenio_del_mutex = pcb_a_despertar->pid;
+                                    
+                                    //TODO : CHEQUEAR QUE NO ESTE EN DISCO ANTES
+                                    cambiar_estado(pcb_a_despertar,READY);
+
+                                    sem_post(&sem_procesos_ready);
+
+                                }else{
+                                    mutex->pid_duenio_del_mutex = -1;
+                                }
+
+                                log_info(logger," ## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
+                               
+
+                                cambiar_estado(pcb,READY);
+                                sem_post(&sem_procesos_ready);
+                            }   
+
+                          }
+
+                        pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+                        sem_post(&sem_cpus_libres);
+
+                        free(nombre_mutex);
+
+                        break;                         
+
+
+                   }
                     
                     case MEM_ALLOC:{
 
+                        int tamanio_registro;
+                        int pid;
+
+                        recv_mem_alloc_cpu(socket_cpu, &pid, &tamanio_registro);
+
+                        int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, tamanio_registro);
+
+                        send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
+
+
+                        cambiar_estado(pcb,READY);
+                        sem_post(&sem_procesos_ready);
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+
+                        sem_post(&sem_cpus_libres);               
+
+                        break;
                     }
 
                     case MEM_FREE:{
 
+                        int direccion_logica_a_liberar;
+                        int pid;
+
+                        recv_mem_free_cpu(socket_cpu,&pid,&direccion_logica_a_liberar);
+
+                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_logica_a_liberar);
+
+                        //send_mem_free_realizado(socket_cpu); //TODO HABLAR CON MATHI
+
+                        cambiar_estado(pcb,READY);
+                        sem_post(&sem_procesos_ready);
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+
+                        sem_post(&sem_cpus_libres);      
+
+                        break;
                     }
 
                     case INIT_PROC:{
+                        int nuevo_pid;
+                        char* path;
+                        int prioridad;
+                        t_pcb* nuevo_pcb;
+
+                        //recv_new_process_cpu(socket_cpu, path, prioridad); TODO
+                        log_info(logger,"##Llego un proceso con una prioridad (%d)\n", prioridad);
+                        
+                        
+                        pthread_mutex_lock(&pids);
+                        contador_pid++;
+                        nuevo_pid = contador_pid;
+                        pthread_mutex_unlock(&pids);
+
+                        nuevo_pcb = pcb_crear(nuevo_pid, path, prioridad);
+                    
+                        pthread_mutex_lock(&mutex_colas);
+                        list_add(cola_new,nuevo_pcb);
+                        pthread_mutex_unlock(&mutex_colas);
+                        sem_post(&sem_procesos_new);
+
+                        cambiar_estado(pcb,READY);
+                        sem_post(&sem_procesos_ready);
+
+                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+
+                        sem_post(&sem_cpus_libres);                    
+                    
+                        break;
                         
                     }
-    */
+
                 default:{
                     break;
                 }
