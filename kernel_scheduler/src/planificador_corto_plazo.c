@@ -1,87 +1,124 @@
 #include "../include/planificador_corto_plazo.h"
 
 void *planificador_corto_plazo(void *args){
-    
-    args_planificador_corto_plazo *contexto = (args_planificador_corto_plazo*) args;
 
-    int vueltas = 0;
+    args_planificador_corto_plazo *contexto = (args_planificador_corto_plazo*) args;
 
     switch (obtener_algoritmo_planificacion()) {
 
     case ALGORITMO_FIFO:
         while (1) {
-            log_info(contexto->logger,"####### Di %d vueltas ", vueltas);
-            log_info(contexto->logger,"Esperando para entrar a la cola de ready");
             sem_wait(&sem_procesos_ready);
 
-            
-            log_info(contexto->logger,"Entrando a la cola listos");
-            pthread_mutex_lock(&mutex_colas); 
-            t_pcb* pcb= list_remove(cola_ready,0);
+            pthread_mutex_lock(&mutex_colas);
+            t_pcb* pcb = list_remove(cola_ready, 0);
             pthread_mutex_unlock(&mutex_colas);
 
-            
-            log_info(contexto->logger,"(%d) Llego el proceso a la cola de listos",pcb->pid);
+            log_info(contexto->logger, "(%d) Llego el proceso a la cola de listos", pcb->pid);
 
-            if(!pcb->ya_esta_inicializado){
-                //send_init_proc(socket_kernel_memory,pcb->pid, pcb->path)  //TODO: Que lo implemente memmoria
-
+            if (!pcb->ya_esta_inicializado) {
+                //send_init_proc(socket_kernel_memory, pcb->pid, pcb->path) // TODO: KM
                 int resultado_segmento = 1;
-
-                if(resultado_segmento == RESULTADO_EXITOSO){
+                //recv_proceso_creado(socket_kernel_memory, &resultado_segmento) // TODO: KM
+                if (resultado_segmento == RESULTADO_EXITOSO) {
                     pcb->ya_esta_inicializado = true;
-                }else{
-                    log_info(contexto->logger,"## Inicio compactacion");
-
-                    //Aca notifico a las cpu del desalojo
-
-                    //recorro las listas de cpu y aviso a cada una que tiene que desalojar, entonces manda un mensaje de fin de ejecucion por desaolojo
-
-                    //Tendria que haber una lista con los procesos desalojados de las distintas cpus 
-
-                    //recv_fin_compactacion_kernel_memory();
-
-                    log_info(contexto->logger,"## Fin compactacion");
-
-                    //list_add_all(cola_ready,procesos_desalojados_por_compactacion);
-
+                } else {
+                    log_info(contexto->logger, "## Inicio compactacion");
+                    //recv_fin_compactacion_kernel_memory(); // TODO: KM
+                    log_info(contexto->logger, "## Fin compactacion");
+                    //list_add_all(cola_ready, procesos_desalojados_por_compactacion);
+                    continue;
                 }
-
             }
-               
-                log_info(contexto->logger,"Esperando un cpu libre");
-                sem_wait(&sem_cpus_libres); //Esperamos a que haya una cpu libre
-                
-                int socket_cpu = (intptr_t) list_remove(cpus_libres,0);
 
+            sem_wait(&sem_cpus_libres);
+            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+            cambiar_estado(pcb, EXEC);
+            //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) // TODO: CPU
 
-                cambiar_estado(pcb,EXEC);
-               //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) TODO: Que lo implemente CPU
-                
-                log_info(contexto->logger, "Proceso enviado a ejecutar en la cpu");
-
-
-                op_code codp;
-
-                //recv(socket_cpu, &codp, sizeof(op_code),0);  //TODO: RECIBIMOS EL OP CODE DEL CPU DESPUES DE EJECUTAR LAS INSTRUCCIONES
-                
-                codp = INIT_PROC;
-            
-                resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
-
-
-            vueltas++;
-
+            op_code codp;
+            recv(socket_cpu, &codp, sizeof(op_code), 0);
+            resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
         }
-        
-    
+        break;
 
-    }else if (strcmp(planificador,"RR") == 0){
+    case ALGORITMO_RR:
+        while (1) {
+            sem_wait(&sem_procesos_ready);
 
-    }else if(strcmp(planificador,"CMN") == 0){
+            pthread_mutex_lock(&mutex_colas);
+            t_pcb* pcb = list_remove(cola_ready, 0);
+            pthread_mutex_unlock(&mutex_colas);
 
-    }else{
-        log_error(contexto->logger,"Planificacion no reconocida");
+            log_info(contexto->logger, "(%d) [RR] Llego el proceso a la cola de listos", pcb->pid);
+
+            if (!pcb->ya_esta_inicializado) {
+                //send_init_proc(socket_kernel_memory, pcb->pid, pcb->path) // TODO: KM
+                int resultado_segmento = 1;
+                if (resultado_segmento == RESULTADO_EXITOSO) {
+                    pcb->ya_esta_inicializado = true;
+                } else {
+                    log_info(contexto->logger, "## Inicio compactacion");
+                    log_info(contexto->logger, "## Fin compactacion");
+                    continue;
+                }
+            }
+
+            sem_wait(&sem_cpus_libres);
+            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+            cambiar_estado(pcb, EXEC);
+            //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) // TODO: CPU
+
+            t_args_quantum* qa = malloc(sizeof(t_args_quantum));
+            qa->pid    = pcb->pid;
+            qa->cpu_fd = socket_cpu;
+            pthread_t tid_quantum;
+            pthread_create(&tid_quantum, NULL, thread_quantum, qa);
+            pthread_detach(tid_quantum);
+
+            op_code codp;
+            recv(socket_cpu, &codp, sizeof(op_code), 0);
+
+            if (codp == INTERRUPCION) {
+                log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+                cambiar_estado(pcb, READY);
+                sem_post(&sem_procesos_ready);
+                list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+                sem_post(&sem_cpus_libres);
+            } else {
+                resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
+            }
+        }
+        break;
+
+    case ALGORITMO_CMN:
+        break;
+
+    default:
+        log_error(contexto->logger, "Algoritmo de planificacion no reconocido");
+        break;
+    }
+
+    return NULL;
+}
+
+
+void* thread_quantum(void* args) {
+    t_args_quantum* qa = (t_args_quantum*) args;
+    int pid    = qa->pid;
+    int cpu_fd = qa->cpu_fd;
+    free(qa);
+
+    usleep(obtener_rr_quantum() * 1000);
+
+    pthread_mutex_lock(&mutex_colas);
+    bool sigue_en_exec = (find_by_pid(cola_exec, pid) != NULL);
+    pthread_mutex_unlock(&mutex_colas);
+
+    if (sigue_en_exec) {
+        log_info(logger, "## (%d) - Desalojado por fin de quantum", pid);
+        op_code interrupcion = INTERRUPCION;
+        send(cpu_fd, &interrupcion, sizeof(op_code), 0);
     }
 
     return NULL;
@@ -464,12 +501,52 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
             }
 
-            vueltas++;
-
         }
         break;
 
     case ALGORITMO_RR:
+        while (1) {
+            log_info(contexto->logger,"[RR] Esperando proceso en cola de ready");
+            sem_wait(&sem_procesos_ready);
+
+            pthread_mutex_lock(&mutex_colas);
+            t_pcb* pcb = list_remove(cola_ready, 0);
+            pthread_mutex_unlock(&mutex_colas);
+
+            int resultado_segmento = 1;
+            //recv_proceso_creado(socket_kernel_memory, &resultado_segmento) // TODO: KM
+
+            if (resultado_segmento == RESULTADO_EXITOSO) {
+                log_info(contexto->logger,"[RR] Esperando CPU libre");
+                sem_wait(&sem_cpus_libres);
+
+                int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+                cambiar_estado(pcb, EXEC);
+                //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) // TODO: CPU
+
+                t_args_quantum* qa = malloc(sizeof(t_args_quantum));
+                qa->pid    = pcb->pid;
+                qa->cpu_fd = socket_cpu;
+                pthread_t tid_quantum;
+                pthread_create(&tid_quantum, NULL, thread_quantum, qa);
+                pthread_detach(tid_quantum);
+
+                op_code codp;
+                recv(socket_cpu, &codp, sizeof(op_code), 0);
+
+                if (codp == INTERRUPCION) {
+                    log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+                    cambiar_estado(pcb, READY);
+                    sem_post(&sem_procesos_ready);
+                    list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
+                    sem_post(&sem_cpus_libres);
+                } else {
+                    resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
+                }
+            }
+
+            vueltas++;
+        }
         break;
 
     case ALGORITMO_CMN:
@@ -483,6 +560,27 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
     return NULL;
 }
 
+
+void* thread_quantum(void* args) {
+    t_args_quantum* qa = (t_args_quantum*) args;
+    int pid    = qa->pid;
+    int cpu_fd = qa->cpu_fd;
+    free(qa);
+
+    usleep(obtener_rr_quantum() * 1000);
+
+    pthread_mutex_lock(&mutex_colas);
+    bool sigue_en_exec = (find_by_pid(cola_exec, pid) != NULL);
+    pthread_mutex_unlock(&mutex_colas);
+
+    if (sigue_en_exec) {
+        log_info(logger, "## (%d) - Desalojado por fin de quantum", pid);
+        op_code interrupcion = INTERRUPCION;
+        send(cpu_fd, &interrupcion, sizeof(op_code), 0);
+    }
+
+    return NULL;
+}
 
 void *contador_de_tiempo_en_block(void* args){
     

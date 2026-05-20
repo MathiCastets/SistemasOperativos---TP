@@ -23,6 +23,7 @@ void crear_config(char* archivo_config){
     else                                   config.algoritmo_planificacion = ALGORITMO_DESCONOCIDO;
 
     config.suspension_timeout = config_get_int_value(config_temporal, "SUSPENSION_TIMEOUT");
+    config.rr_quantum = config_get_int_value(config_temporal, "RR_QUANTUM");
 
     config_destroy(config_temporal);
     return;
@@ -50,6 +51,10 @@ char* obtener_log_level(){
 
 t_algoritmo_planificacion obtener_algoritmo_planificacion(){
     return config.algoritmo_planificacion;
+}
+
+int obtener_rr_quantum(){
+    return config.rr_quantum;
 }
 
 
