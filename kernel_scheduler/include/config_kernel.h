@@ -6,6 +6,13 @@
 #include <string.h>
 #include <commons/config.h>
 
+typedef enum {
+    ALGORITMO_FIFO,
+    ALGORITMO_RR,
+    ALGORITMO_CMN,
+    ALGORITMO_DESCONOCIDO
+} t_algoritmo_planificacion;
+
 typedef struct
 {
     char *ip_kernel_memory;
@@ -13,7 +20,7 @@ typedef struct
     char *puerto_kernel_scheduler;
     char *ip_kernel_scheduler;
     char *log_level;
-    char *planification_algorithm;
+    t_algoritmo_planificacion algoritmo_planificacion;
 
 }t_config_kernel_scheduler;
 
@@ -26,7 +33,7 @@ char*  obtener_puerto_kernel_memory();
 char*  obtener_log_level();
 char* obtener_puerto_kernel_scheduler();
 char* obtener_ip_kernel_scheduler();
-char *obtener_algoritmo_planificacion();
+t_algoritmo_planificacion obtener_algoritmo_planificacion();
 
 
 #endif

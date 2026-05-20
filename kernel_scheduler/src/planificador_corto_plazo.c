@@ -4,16 +4,10 @@ void *planificador_corto_plazo(void *args){
     
     args_planificador_corto_plazo *contexto = (args_planificador_corto_plazo*) args;
 
-    log_info(contexto->logger,"GOla desde corto plazo");
+    switch (obtener_algoritmo_planificacion()) {
 
-    
-
-    char* planificador = obtener_algoritmo_planificacion();
-
-    if(strcmp(planificador,"FIFO") == 0){
-        while (1)
-
-        {
+    case ALGORITMO_FIFO:
+        while (1) {
             log_info(contexto->logger,"Esperando para entrar a la cola de ready");
             sem_wait(&sem_procesos_ready);
 
@@ -160,15 +154,17 @@ void *planificador_corto_plazo(void *args){
             }
 
         }
-        
-    
+        break;
 
-    }else if (strcmp(planificador,"RR") == 0){
+    case ALGORITMO_RR:
+        break;
 
-    }else if(strcmp(planificador,"CMN") == 0){
+    case ALGORITMO_CMN:
+        break;
 
-    }else{
-        log_error(contexto->logger,"Planificacion no reconocida");
+    default:
+        log_error(contexto->logger, "Algoritmo de planificacion no reconocido");
+        break;
     }
 
     return NULL;
