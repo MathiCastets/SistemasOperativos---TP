@@ -23,30 +23,39 @@ void *planificador_corto_plazo(void *args){
             
             log_info(contexto->logger,"(%d) Llego el proceso a la cola de listos",pcb->pid);
 
-            //send_init_proc(socket_kernel_memory,pcb->pid, pcb->path)  //TODO: Que lo implemente memmoria
+            if(!pcb->ya_esta_inicializado){
+                //send_init_proc(socket_kernel_memory,pcb->pid, pcb->path)  //TODO: Que lo implemente memmoria
 
-            int resultado_segmento = 1;
+                int resultado_segmento = 1;
 
+                if(resultado_segmento == RESULTADO_EXITOSO){
+                    pcb->ya_esta_inicializado = true;
+                }else{
+                    log_info(contexto->logger,"## Inicio compactacion");
 
-            //recv_proceso_creado(socket_kernel_memory,&resultado_segmento) TODO: Que lo implemente memmoria
+                    //Aca notifico a las cpu del desalojo
 
-          
-            
-            if(resultado_segmento == RESULTADO_EXITOSO){
+                    //recorro las listas de cpu y aviso a cada una que tiene que desalojar, entonces manda un mensaje de fin de ejecucion por desaolojo
+
+                    //Tendria que haber una lista con los procesos desalojados de las distintas cpus 
+
+                    //recv_fin_compactacion_kernel_memory();
+
+                    log_info(contexto->logger,"## Fin compactacion");
+
+                    //list_add_all(cola_ready,procesos_desalojados_por_compactacion);
+
+                }
+
+            }
                
                 log_info(contexto->logger,"Esperando un cpu libre");
-
                 sem_wait(&sem_cpus_libres); //Esperamos a que haya una cpu libre
-
-
-                log_warning(contexto->logger, "DEBUG: Antes de sacar de cpus_libres");
+                
                 int socket_cpu = (intptr_t) list_remove(cpus_libres,0);
 
 
-                log_warning(contexto->logger, "DEBUG: Antes de cambiar estado a EXEC del PID %d", pcb->pid);
-
                 cambiar_estado(pcb,EXEC);
-                
                //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) TODO: Que lo implemente CPU
                 
                 log_info(contexto->logger, "Proceso enviado a ejecutar en la cpu");
@@ -54,44 +63,59 @@ void *planificador_corto_plazo(void *args){
 
                 op_code codp;
 
-                recv(socket_cpu, &codp, sizeof(op_code),0);  //TODO: RECIBIMOS EL OP CODE DEL CPU DESPUES DE EJECUTAR LAS INSTRUCCIONES
-                //codp = SLEEP;
+                //recv(socket_cpu, &codp, sizeof(op_code),0);  //TODO: RECIBIMOS EL OP CODE DEL CPU DESPUES DE EJECUTAR LAS INSTRUCCIONES
+                
+                codp = INIT_PROC;
             
+                resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
 
 
-                switch (codp)
+            vueltas++;
+
+        }
+        
+    
+
+    }else if (strcmp(planificador,"RR") == 0){
+
+    }else if(strcmp(planificador,"CMN") == 0){
+
+    }else{
+        log_error(contexto->logger,"Planificacion no reconocida");
+    }
+
+    return NULL;
+}
+
+
+void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
+    
+ switch (codp)
                 {
                     case SLEEP:{
                         int tiempo_durmiendo;
                         int pid;
-                        //t_registros registros;
-
-
+                       
                         //recv_sleep_cpu(socket_cpu,&pid , &tiempo_durmiendo); //TODO : Que lo implemente CPU
 
-
-                        //pcb->registros = registros;
                         cambiar_estado(pcb,BLOCK);
 
 
                         //Controlo el tiempo que el proceso se encuentra bloqueado, dado por archivo
                         //Si lo supero se suspende el proceso
-
                         pthread_t tid_proceso;
-                    
                         pthread_create(&tid_proceso, NULL, contador_de_tiempo_en_block, (void*)(intptr_t)pcb->pid); 
                         pthread_detach(tid_proceso);            
 
-                        //pthread_mutex_lock(&mutex_io_sleep);
 
-                        //send_sleep(socket_io_sleep,pcb->pid,tiempo_durmiendo); // le mando a la io lo qque tiene que hacer
-                       
-                       
+                        pthread_mutex_lock(&mutex_io_sleep);
+
+                        send_sleep(socket_io_sleep,pcb->pid,tiempo_durmiendo); // le mando a la io lo qque tiene que hacer
                         //send_sleep(socket_io_sleep,pcb->pid,500);
-                        //pthread_mutex_unlock(&mutex_io_sleep);
+
+                        pthread_mutex_unlock(&mutex_io_sleep);
 
                         list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
                         sem_post(&sem_cpus_libres);
 
                         //El recv de fin_io esta en el serverEscucha.c
@@ -101,15 +125,11 @@ void *planificador_corto_plazo(void *args){
                
                     case STDIN:{
                         int pid;
-                        //t_registros registros;
                         int tamanio_a_leer;
                         int direccion_logica;
 
                         recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
-                        //Quizas tenga que guardar el pc?
 
-
-                        //pcb->registros = registros;
                         pcb->direccion_logica = direccion_logica;
 
                         cambiar_estado(pcb,BLOCK);
@@ -120,14 +140,14 @@ void *planificador_corto_plazo(void *args){
                         pthread_detach(tid_proceso);   
 
                     
-                        //pthread_mutex_lock(&mutex_io_stdin);
+                        pthread_mutex_lock(&mutex_io_stdin);
 
                         send_stdin(socket_io_stdin,pcb->pid,tamanio_a_leer);
+                        //send_stdin(socket_io_stdin,pcb->pid,sizeof(char)*4);
                         
-                        //pthread_mutex_unlock(&mutex_io_stdin);
+                        pthread_mutex_unlock(&mutex_io_stdin);
 
                         list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
                         sem_post(&sem_cpus_libres);
 
                         //EL recv del mensaje de la io esta en el serverEscucha.c
@@ -156,16 +176,16 @@ void *planificador_corto_plazo(void *args){
 
                         char * datos_de_memoria = pedir_datos(socket_kernel_memory,pcb->pid,direccion_logica, tamanio_a_leer);
 
-                        //pthread_mutex_lock(&mutex_io_stdout);
+                        pthread_mutex_lock(&mutex_io_stdout);
 
                         send_stdout(socket_io_stdout,pcb->pid,datos_de_memoria);
+                       // send_stdout(socket_io_stdout,pcb->pid,"datos_de_memoria");
 
-                        //pthread_mutex_unlock(&mutex_io_stdout);
+                        pthread_mutex_unlock(&mutex_io_stdout);
 
                         free(datos_de_memoria);
 
                         list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                        
                         sem_post(&sem_cpus_libres);
 
                         break;
@@ -197,6 +217,7 @@ void *planificador_corto_plazo(void *args){
                         
                         int pid;
                         char*nombre_mutex;
+                        //char*nombre_mutex = strdup("mutex-1");
                         t_mutex_scheduler* mutex;
 
                         //recv_mutex_create_cpu(socket_cpu, &pid, &nombre_mutex); TODO, por lado de cpu
@@ -209,9 +230,7 @@ void *planificador_corto_plazo(void *args){
                             log_info(logger,"##El mutex con nombre %s ya se encuentra creado",nombre_mutex);
                             pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                        }else{
-
-                            
+                        }else{                            
                             mutex = crear_mutex(nombre_mutex);                            
                             list_add(mutexs_scheduler,mutex);
                             pthread_mutex_unlock(&mutexs_mutex_scheduler);
@@ -309,10 +328,13 @@ void *planificador_corto_plazo(void *args){
 
                                     t_pcb *pcb_a_despertar = list_remove(mutex->cola_de_procesos_bloqueados,0);
                                     mutex->pid_duenio_del_mutex = pcb_a_despertar->pid;
-                                    
-                                    //TODO : CHEQUEAR QUE NO ESTE EN DISCO ANTES
-                                    cambiar_estado(pcb_a_despertar,READY);
+                           
 
+                                    if(pcb_a_despertar->estado == BLOCK){
+                                        cambiar_estado(pcb_a_despertar,READY);
+                                    }else{
+                                        cambiar_estado(pcb_a_despertar,SUSP_READY);
+                                    }
                                     sem_post(&sem_procesos_ready);
 
                                 }else{
@@ -385,7 +407,7 @@ void *planificador_corto_plazo(void *args){
 
                     case INIT_PROC:{
                         int nuevo_pid;
-                        char* path;
+                        char* path = strdup("hola.txt");
                         int prioridad;
                         t_pcb* nuevo_pcb;
 
@@ -417,15 +439,14 @@ void *planificador_corto_plazo(void *args){
                     }
 
                 default:{
+
+                    log_info(logger,"Operacion no valida");
+
                     break;
                 }
 
                 }
-            
 
-            
-            }else{
-                log_info(contexto->logger,"## Inicio compactacion");
 
                 //Aca notifico a las cpu del desalojo
 

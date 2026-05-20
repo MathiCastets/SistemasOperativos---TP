@@ -28,5 +28,5 @@ void *planificador_largo_plazo(void *args){
         
     }
 
-    
 }
+

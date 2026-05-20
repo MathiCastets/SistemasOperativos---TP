@@ -44,7 +44,9 @@ typedef enum{
     MUTEX_LOCK,
     MUTEX_UNLOCK,
     MEM_ALLOC,
+    MEM_ALLOC_OK,
     MEM_FREE,
+    EXIT_PROC,
 
     STRUCT
 
@@ -142,7 +144,25 @@ bool recv_sleep_cpu(int socket, int *pid, int *tiempo_durmiendo);
 bool send_sleep_cpu(int socket, int pid, int tiempo_durmiendo);
 bool recv_stdin_cpu(int socket, int *pid, int *tamanio_a_leer, int *direccion_logica);
 bool recv_stdin_o_stdout_cpu(int socket, int *pid, int *tamanio_a_leer, int *direccion_logica);
-bool send_stdin_cpu(int socket, int pid, int tamanio_a_leer, int direccion_logica);
+bool send_stdin_o_stdout_cpu(int socket, op_code handshake, int pid, int tamanio_a_leer, int direccion_logica);
+bool recv_exit_cpu(int socket, int *pid);
+bool send_exit_cpu(int socket, int pid);
+bool recv_mutex_create_cpu(int socket, int *pid, char **nombre_mutex);
+bool recv_mutex_lock_cpu(int socket, int *pid, char **nombre_mutex);
+bool recv_mutex_unlock_cpu(int socket, int *pid, char **nombre_mutex);
+bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
+bool recv_new_process_cpu(int socket, char** path, int *prioridad);
+bool send_new_process_cpu(int socket, char *path, int prioridad);
+bool recv_mem_alloc_cpu(int socket, int *pid, int *tamanio_registro);
+bool send_mem_alloqueada_cpu(int socket, int pid, int direccion_logica_nuevo_registro);
+bool recv_mem_free_cpu(int socket, int *pid, int *direccion_logica_a_liberar);
+
+// Kernel Scheduler <-> Kernel Memory
+int solicitar_memoria(int socket, int pid, int tamanio_registro);
+bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
+bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro);
+bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);
+bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica_a_liberar);
 
 // Misc
 bool send_struct(int socket, prueba x);
