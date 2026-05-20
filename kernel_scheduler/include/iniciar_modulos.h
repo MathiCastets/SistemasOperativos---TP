@@ -13,7 +13,9 @@ extern int socket_io_stdin;
 extern int socket_io_stdout;
 
 
+
 void cpus_inicializar();
+
 
 
 #endif

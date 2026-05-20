@@ -13,6 +13,17 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
         switch(cop){
 
+            case STRUCT:{
+                
+                prueba x;
+
+                recv_struct(socket_cliente, &x);
+
+                log_info(logger, "me llego %s y %d",x.b,x.a);
+
+                break;
+            }
+
             case MENSAJE:{
                 char* mensaje;
                 if(!recv_mensajeConexion(socket_cliente, &mensaje)){
@@ -23,30 +34,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 }
                 break;
             }
-
-            /*----------------------------------------PROCESOS---------------------------------*/
-
-            /*
-            case NEW_PROCESS:{
-                int pid;
-                char* path;
-                int prioridad;
-                t_pcb* pcb;
-
-                recv_new_process(socket_cliente, pid, path, prioridad);
-                log_info(logger,"Llego un proceso con un pid: %d \n", pcb->pid);
-
-                pcb = pcb_crear(pid, path, prioridad);
-               
-                pthread_mutex_lock(&mutex_colas);
-                list_add(cola_new,pcb0);
-                pthread_mutex_unlock(&mutex_colas);
-                
-                sem_post(&sem_procesos_new);
-                
-                break;
-            }
-             */
 
             /*-----------------------------------------------CPU--------------------------------*/
 
@@ -71,11 +58,14 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
 
             case HANDSHAKE_IO:{
-                int dato;
-                //TODO: HACER UN HANDSHAKE PARA EL IOcd 
-                
-                recv_mensaje_handshake(socket_cliente,&dato);
-                log_info(logger, "## IO Conectada al Kernel Scheduler");
+                char* dato;
+   
+                recv_mensaje_handshake_io(socket_cliente,&dato);
+                log_info(logger, "## IO Conectada al Kernel Scheduler %s",dato);
+
+                guardar_socket_io(dato, socket_cliente);
+
+                free(dato);
                 break;
             }
             
@@ -165,3 +155,13 @@ void* servidor_escucha(void* args){
     return NULL;
 }
 
+void guardar_socket_io(char * tipo_io, int socket_cliente){
+
+    if(strcmp(tipo_io,"SLEEP") == 0){
+        socket_io_sleep =  socket_cliente;
+    }else if(strcmp(tipo_io,"STDOUT") == 0){
+        socket_io_stdout =  socket_cliente;
+    }else if(strcmp(tipo_io, "STDIN") == 0){
+        socket_io_stdin =  socket_cliente;
+    }
+}

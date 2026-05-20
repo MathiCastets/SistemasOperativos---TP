@@ -22,6 +22,8 @@ int main(int argc, char* argv[]) {
 
     colas_inicializar();
     cpus_inicializar();
+    mutexs_iniciar();
+
 
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
     socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
@@ -86,8 +88,16 @@ int main(int argc, char* argv[]) {
     /*---------------------PROCESO INICIAL PID 0---------------------------*/
     t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
 
+    t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
+
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_new,pcb0);
+    pthread_mutex_unlock(&mutex_colas);
+
+    sem_post(&sem_procesos_new);
+
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_new,pcb1);
     pthread_mutex_unlock(&mutex_colas);
 
     sem_post(&sem_procesos_new);

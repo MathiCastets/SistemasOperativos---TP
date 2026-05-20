@@ -22,6 +22,8 @@ void crear_config(char* archivo_config){
     else if (strcmp(alg_str, "CMN")  == 0) config.algoritmo_planificacion = ALGORITMO_CMN;
     else                                   config.algoritmo_planificacion = ALGORITMO_DESCONOCIDO;
 
+    config.suspension_timeout = config_get_int_value(config_temporal, "SUSPENSION_TIMEOUT");
+
     config_destroy(config_temporal);
     return;
 };
@@ -51,3 +53,6 @@ t_algoritmo_planificacion obtener_algoritmo_planificacion(){
 }
 
 
+int obtener_suspension_timeout(){
+    return config.suspension_timeout;
+}

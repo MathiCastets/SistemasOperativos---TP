@@ -5,8 +5,11 @@
 #include "config_kernel.h"
 #include "colas_estado.h"
 #include "iniciar_modulos.h"
+#include "mutexs.h"
 #include <utils/protocolos.h>
+
 #include <stdint.h>
+#include <unistd.h>
 
 #define RESULTADO_EXITOSO 1
 
@@ -19,6 +22,7 @@ typedef struct
 
 
 void* planificador_corto_plazo(void *args);
+void *contador_de_tiempo_en_block(void* args);
 
 
 #endif

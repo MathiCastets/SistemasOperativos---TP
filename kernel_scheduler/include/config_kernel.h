@@ -21,6 +21,7 @@ typedef struct
     char *ip_kernel_scheduler;
     char *log_level;
     t_algoritmo_planificacion algoritmo_planificacion;
+    int suspension_timeout;
 
 }t_config_kernel_scheduler;
 
@@ -34,6 +35,6 @@ char*  obtener_log_level();
 char* obtener_puerto_kernel_scheduler();
 char* obtener_ip_kernel_scheduler();
 t_algoritmo_planificacion obtener_algoritmo_planificacion();
-
+int obtener_suspension_timeout();
 
 #endif
