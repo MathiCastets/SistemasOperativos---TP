@@ -23,6 +23,7 @@ typedef struct
 
 void* planificador_corto_plazo(void *args);
 void *contador_de_tiempo_en_block(void* args);
+void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger);
 
 
 #endif
