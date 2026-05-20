@@ -227,6 +227,7 @@ void *planificador_corto_plazo(void *args){
                         list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
                         sem_post(&sem_cpus_libres);
 
+                        break;
                     }
 
                     case MUTEX_LOCK:{
