@@ -31,6 +31,13 @@ typedef enum{
     INTERRUPCION,
     PROCESS_EXIT,
 
+    //Mensaje entre largo plazo y kernel memory
+    BLUE_SCREEN,
+
+    //Interrupcion
+    DESALOJO_COMPACTACION,
+    DESALOJO_FINALIZAR,
+
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
     PROC_INIT,
@@ -88,7 +95,8 @@ int obtener_un_entero(void* payload, int* offset);
 char* obtener_un_string(void *payload, int* offset);
 void* obtener_un_void(void* payload, int* offset);
 
-
+bool recv_blue_screen(int socket, int *valor_fin);
+bool send_blue_screen(int socket, int valor_fin);
 
 bool send_mensajeConexion(int socket_cliente, char* mensaje);
 bool recv_mensajeConexion(int socket_cliente, char**mensaje);
@@ -167,5 +175,24 @@ bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica
 // Misc
 bool send_struct(int socket, prueba x);
 bool recv_struct(int socket, prueba *x);
+bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logica,char **dato_memoria);
+bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica,char *dato_memoria);
+
+bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar);
+bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a_liberar);
+
+bool send_liberar_estructuras(int socket, int pid);
+bool recv_liberar_estructuras(int socket, int *pid);
+
+bool recv_mem_alloc_cpu(int socket,int *pid,int *tamanio_registro);
+bool send_mem_alloc_cpu(int socket, int pid, int tamanio_registro);
+
+bool send_mem_alloqueada_cpu(int socket, int pid,int direccion_logica_nuevo_registro);
+bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_logica_nuevo_registro);
+
+bool send_mem_free_cpu(int socket,int pid,int direccion_logica_a_liberar);
+bool recv_mem_free_cpu(int socket,int *pid,int *direccion_logica_a_liberar);
+
+
 
 #endif

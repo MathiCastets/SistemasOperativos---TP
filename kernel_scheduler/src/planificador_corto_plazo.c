@@ -7,40 +7,59 @@ void *planificador_corto_plazo(void *args){
     switch (obtener_algoritmo_planificacion()) {
 
     case ALGORITMO_FIFO:
-        while (1) {
-            sem_wait(&sem_procesos_ready);
+       while (1) {
+    sem_wait(&sem_procesos_ready);
 
-            pthread_mutex_lock(&mutex_colas);
-            t_pcb* pcb = list_remove(cola_ready, 0);
-            pthread_mutex_unlock(&mutex_colas);
+    pthread_mutex_lock(&mutex_colas);
+    t_pcb* pcb = list_remove(cola_ready, 0);
+    pthread_mutex_unlock(&mutex_colas);
 
-            log_info(contexto->logger, "(%d) Llego el proceso a la cola de listos", pcb->pid);
+    log_info(contexto->logger,"(%d) Llego el proceso a la cola de listos",pcb->pid);
 
-            if (!pcb->ya_esta_inicializado) {
-                //send_init_proc(socket_kernel_memory, pcb->pid, pcb->path) // TODO: KM
-                int resultado_segmento = 1;
-                //recv_proceso_creado(socket_kernel_memory, &resultado_segmento) // TODO: KM
-                if (resultado_segmento == RESULTADO_EXITOSO) {
-                    pcb->ya_esta_inicializado = true;
-                } else {
-                    log_info(contexto->logger, "## Inicio compactacion");
-                    //recv_fin_compactacion_kernel_memory(); // TODO: KM
-                    log_info(contexto->logger, "## Fin compactacion");
-                    //list_add_all(cola_ready, procesos_desalojados_por_compactacion);
-                    continue;
+    if (!pcb->ya_esta_inicializado) {
+        // send_init_proc(socket_kernel_memory, pcb->pid, pcb->path); // TODO: KM
+        int resultado_segmento = 1;
+        // recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
+
+        if (resultado_segmento == RESULTADO_EXITOSO) {
+            pcb->ya_esta_inicializado = true;
+        } else {
+            log_info(contexto->logger, "## Inicio compactacion");
+
+            if (!list_is_empty(cpus_usadas)) {
+                pthread_mutex_lock(&mutex_cpus);
+                for (int i = 0; i < list_size(cpus_usadas); i++) {
+                    t_cpu_usadas* info = list_get(cpus_usadas, i);
+                    // send_desalojo_cpu(info->socket, DESALOJO_COMPACTACION);
                 }
+
+                while (!list_is_empty(cpus_usadas)) {
+                    pthread_mutex_unlock(&mutex_cpus);
+                    usleep(10000);
+                    pthread_mutex_lock(&mutex_cpus);
+                }
+                pthread_mutex_unlock(&mutex_cpus);
             }
-
-            sem_wait(&sem_cpus_libres);
-            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-            cambiar_estado(pcb, EXEC);
-            //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) // TODO: CPU
-
-            op_code codp;
-            recv(socket_cpu, &codp, sizeof(op_code), 0);
-            resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
         }
-        break;
+    }
+
+    log_info(contexto->logger, "Esperando un cpu libre");
+    sem_wait(&sem_cpus_libres); // Esperamos a que haya una cpu libre
+
+    int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+    t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
+    info->socket = socket_cpu;
+    info->pid = pcb->pid;
+    list_add(cpus_usadas, info);
+
+    cambiar_estado(pcb, EXEC);
+
+    // send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: Que lo implemente CPU
+
+    log_info(contexto->logger,"Proceso enviado a ejecutar en la cpu");
+
+    break;
+}
 
     case ALGORITMO_RR:
         while (1) {
@@ -52,17 +71,33 @@ void *planificador_corto_plazo(void *args){
 
             log_info(contexto->logger, "(%d) [RR] Llego el proceso a la cola de listos", pcb->pid);
 
-            if (!pcb->ya_esta_inicializado) {
-                //send_init_proc(socket_kernel_memory, pcb->pid, pcb->path) // TODO: KM
-                int resultado_segmento = 1;
-                if (resultado_segmento == RESULTADO_EXITOSO) {
-                    pcb->ya_esta_inicializado = true;
-                } else {
-                    log_info(contexto->logger, "## Inicio compactacion");
-                    log_info(contexto->logger, "## Fin compactacion");
-                    continue;
+           if (!pcb->ya_esta_inicializado) {
+            // send_init_proc(socket_kernel_memory, pcb->pid, pcb->path); // TODO: KM
+             int resultado_segmento = 1;
+            // recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
+
+           if (resultado_segmento == RESULTADO_EXITOSO) {
+            pcb->ya_esta_inicializado = true;
+           } else {
+            log_info(contexto->logger, "## Inicio compactacion");
+
+           if (!list_is_empty(cpus_usadas)) {
+                pthread_mutex_lock(&mutex_cpus);
+                for (int i = 0; i < list_size(cpus_usadas); i++) {
+                    t_cpu_usadas* info = list_get(cpus_usadas, i);
+                    // send_desalojo_cpu(info->socket, DESALOJO_COMPACTACION);
                 }
+
+                while (!list_is_empty(cpus_usadas)) {
+                    pthread_mutex_unlock(&mutex_cpus);
+                    usleep(10000);
+                    pthread_mutex_lock(&mutex_cpus);
+                }
+                pthread_mutex_unlock(&mutex_cpus);
             }
+        }
+    }
+             
 
             sem_wait(&sem_cpus_libres);
             int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
@@ -152,8 +187,9 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         pthread_mutex_unlock(&mutex_io_sleep);
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                        sem_post(&sem_cpus_libres);
+                        liberar_cpu(socket_cpu);
+
+                   
 
                         //El recv de fin_io esta en el serverEscucha.c
 
@@ -183,9 +219,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         //send_stdin(socket_io_stdin,pcb->pid,sizeof(char)*4);
                         
                         pthread_mutex_unlock(&mutex_io_stdin);
-
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                        sem_post(&sem_cpus_libres);
+                        
+                        liberar_cpu(socket_cpu);
 
                         //EL recv del mensaje de la io esta en el serverEscucha.c
                         //El recv de fin_io esta en el serverEscucha.c
@@ -222,8 +257,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         free(datos_de_memoria);
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                        sem_post(&sem_cpus_libres);
+                        liberar_cpu(socket_cpu);
 
                         break;
 
@@ -240,9 +274,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         //send_liberar_estructuras(socket_kernel_memory, pcb->pid); TODO Por lado de memoria
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
-                        sem_post(&sem_cpus_libres);
+                        liberar_cpu(socket_cpu);
 
                         pcb_destruir(pcb);
 
@@ -280,8 +312,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         cambiar_estado(pcb,READY);
                         sem_post(&sem_procesos_ready);
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                        sem_post(&sem_cpus_libres);
+                        liberar_cpu(socket_cpu);
 
                         break;
                     }
@@ -331,9 +362,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         }   
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
-                        sem_post(&sem_cpus_libres);
+                        liberar_cpu(socket_cpu);
 
                         free(nombre_mutex);
 
@@ -389,8 +418,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                        sem_post(&sem_cpus_libres);
+                        liberar_cpu(socket_cpu);
 
                         free(nombre_mutex);
 
@@ -414,9 +442,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         cambiar_estado(pcb,READY);
                         sem_post(&sem_procesos_ready);
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
-                        sem_post(&sem_cpus_libres);               
+                        liberar_cpu(socket_cpu);              
 
                         break;
                     }
@@ -467,9 +493,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         cambiar_estado(pcb,READY);
                         sem_post(&sem_procesos_ready);
 
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
-                        sem_post(&sem_cpus_libres);                    
+                        liberar_cpu(socket_cpu);                  
                     
                         break;
                         
@@ -485,81 +509,11 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                 }
 
 
-                //Aca notifico a las cpu del desalojo
-
-    
-
-                //recorro las listas de cpu y aviso a cada una que tiene que desalojar, entonces manda un mensaje de fin de ejecucion por desaolojo
-
-                //Tendria que haber una lista con los procesos desalojados de las distintas cpus 
-
-                //recv_fin_compactacion_kernel_memory();
-
-                log_info(contexto->logger,"## Fin compactacion");
-
-                //list_add_all(cola_ready,procesos_desalojados_por_compactacion);
+  
 
             }
 
-        }
-        break;
-
-    case ALGORITMO_RR:
-        while (1) {
-            log_info(contexto->logger,"[RR] Esperando proceso en cola de ready");
-            sem_wait(&sem_procesos_ready);
-
-            pthread_mutex_lock(&mutex_colas);
-            t_pcb* pcb = list_remove(cola_ready, 0);
-            pthread_mutex_unlock(&mutex_colas);
-
-            int resultado_segmento = 1;
-            //recv_proceso_creado(socket_kernel_memory, &resultado_segmento) // TODO: KM
-
-            if (resultado_segmento == RESULTADO_EXITOSO) {
-                log_info(contexto->logger,"[RR] Esperando CPU libre");
-                sem_wait(&sem_cpus_libres);
-
-                int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-                cambiar_estado(pcb, EXEC);
-                //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) // TODO: CPU
-
-                t_args_quantum* qa = malloc(sizeof(t_args_quantum));
-                qa->pid    = pcb->pid;
-                qa->cpu_fd = socket_cpu;
-                pthread_t tid_quantum;
-                pthread_create(&tid_quantum, NULL, thread_quantum, qa);
-                pthread_detach(tid_quantum);
-
-                op_code codp;
-                recv(socket_cpu, &codp, sizeof(op_code), 0);
-
-                if (codp == INTERRUPCION) {
-                    log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
-                    cambiar_estado(pcb, READY);
-                    sem_post(&sem_procesos_ready);
-                    list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                    sem_post(&sem_cpus_libres);
-                } else {
-                    resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
-                }
-            }
-
-            vueltas++;
-        }
-        break;
-
-    case ALGORITMO_CMN:
-        break;
-
-    default:
-        log_error(contexto->logger, "Algoritmo de planificacion no reconocido");
-        break;
-    }
-
-    return NULL;
-}
-
+     
 
 void* thread_quantum(void* args) {
     t_args_quantum* qa = (t_args_quantum*) args;
@@ -603,3 +557,27 @@ void *contador_de_tiempo_en_block(void* args){
     return NULL;
 
 }
+
+void liberar_cpu(int socket){
+
+    pthread_mutex_lock(&mutex_cpus);
+    list_add(cpus_libres, (void*)(intptr_t)socket);
+    buscar_cpu_usada(socket);
+    pthread_mutex_unlock(&mutex_cpus);
+
+    sem_post(&sem_cpus_libres);
+
+}
+
+
+void buscar_cpu_usada(int socket){
+    for(int i = 0; i < list_size(cpus_usadas); i++){
+        t_cpu_usadas* info = list_get(cpus_usadas, i);
+        if(info->socket == socket) {
+            list_remove(cpus_usadas, i);
+            free(info);
+            return;
+        }
+    }
+}
+

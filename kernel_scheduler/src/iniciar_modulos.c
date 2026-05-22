@@ -3,6 +3,11 @@
 t_list* cpus_libres;
 sem_t sem_cpus_libres;
 
+t_list* cpus_usadas;
+sem_t sem_cpus_usadas;
+
+pthread_mutex_t mutex_cpus;
+
 pthread_mutex_t mutex_io_sleep;
 pthread_mutex_t mutex_io_stdin;
 pthread_mutex_t mutex_io_stdout;
@@ -15,6 +20,10 @@ int socket_io_stdout;
 
 void cpus_inicializar(){
     cpus_libres = list_create();
+    cpus_usadas = list_create();
+
+
+    pthread_mutex_init(&mutex_cpus, NULL);
 
     sem_init(&sem_cpus_libres,0,0);
 }

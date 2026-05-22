@@ -54,6 +54,25 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
      
+            case DESALOJO_COMPACTACION:{
+
+                int pid;
+                //recv_desalojo_cpu(socket_cliente, &pid);
+
+                pthread_mutex_lock(&mutex_colas);
+                t_pcb* pcb = find_by_pid(cola_exec,pid);
+                pthread_mutex_unlock(&mutex_colas);
+
+                cambiar_estado(pcb,READY);
+
+                sem_post(&sem_procesos_ready);
+
+                liberar_cpu(socket_cliente);
+
+                break;
+
+            }
+
             /*----------------------------------------IO------------------------------------------*/
 
 
