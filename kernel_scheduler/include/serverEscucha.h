@@ -8,6 +8,7 @@
 #include "pcb.h"
 #include "colas_estado.h"
 #include "iniciar_modulos.h"
+#include "planificador_corto_plazo.h"
 
 typedef struct {
     t_log *logger;

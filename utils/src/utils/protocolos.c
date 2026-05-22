@@ -402,6 +402,34 @@ bool send_fin_io(int socket, int pid){
 }
 
 
+/*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
+bool recv_blue_screen(int socket, int *valor_fin){
+    
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != BLUE_SCREEN) return false;
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *valor_fin = obtener_un_entero(payload,&offset);
+
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+
+bool send_blue_screen(int socket, int valor_fin){
+    t_paquete *paquete = crear_paquete(BLUE_SCREEN);
+
+    agregar_a_paquete(paquete,&valor_fin,sizeof(int));
+
+    return enviar_paquete(paquete,socket);
+}
 
 
 /*---------------------------MENSAJES ENTRE CORTO PLAZO Y KERNEL MEMORY-------------*/
@@ -577,7 +605,7 @@ bool recv_liberar_estructuras(int socket, int *pid){
 }
 
 
-bool send_liberar_estructuras(int socket, int *pid){
+bool send_liberar_estructuras(int socket, int pid){
 
     t_paquete *paquete = crear_paquete(EXIT_PROC);
 
@@ -698,6 +726,8 @@ bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_l
 
     return enviar_paquete(paquete,socket);    
 }
+
+
 
 
 
