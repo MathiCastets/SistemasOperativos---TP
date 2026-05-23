@@ -33,23 +33,32 @@ int main(int argc, char* argv[]) {
     }
 
     /*---------------------LOGICA PRINCIPAL---------------------------*/
+    
+    char* scripts_Basepath = obtener_scripts_basepath();
+    log_info(logger, "Ruta de scripts basepath: %s", scripts_Basepath);
+    
+    int segment_max_size = obtener_segment_max_size();
+    log_info(logger, "Tamaño maximo de segmento: %d", segment_max_size);
+    
+    char* allocation_strategy = obtener_allocation_strategy();
+    log_info(logger, "Algoritmo de asignación de memoria: %s", allocation_strategy);
+
+    int instruction_delay = obtener_instruction_delay();
+    log_info(logger, "Delay de instruccion: %d ms", instruction_delay);
+
+    int compaction_delay = obtener_compaction_delay();
+    log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
+
+
+
+
+
+
+    
+
+    
+    
     pthread_join(tid_servidor, NULL);
-
-
-    
-
-
-
-
-
-
-
-
-
-
-
-    
-
     int sockets_a_cerrar[] = {socket_kernel_memory};
     terminar_programa(logger, sockets_a_cerrar, 1);
 
