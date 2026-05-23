@@ -90,18 +90,12 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     log_info(logger, "CPU listo para recibir procesos del Kernel.");
     
 
-    while (1)
-    {
-        /* code */
-    };
-    
-
     while(1){
         op_code cop = obtener_op_code(socket_ks);
 
-        if(cop == DISPATCH){
+        if(cop == EXECUTE_PROC){
             int pid;
-            recv_dispatch(socket_ks, &pid); //Recibo el PID desde el scheduler
+            recv_executar_proceso_en_cpu(socket_ks, &pid); //Recibo el PID desde el scheduler
 
             //Pide y recibe el contexto del KMemory
             send_pedir_contexto(socket_km,pid); 

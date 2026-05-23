@@ -440,12 +440,12 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                     case MEM_FREE:{
 
-                        int direccion_logica_a_liberar;
+                        int id_segmento;
                         int pid;
 
-                        recv_mem_free_cpu(socket_cpu,&pid,&direccion_logica_a_liberar);
+                        recv_mem_free_cpu(socket_cpu,&pid,&id_segmento);
 
-                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_logica_a_liberar);
+                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, id_segmento);
 
                         //send_mem_free_realizado(socket_cpu); //TODO HABLAR CON MATHI
 
