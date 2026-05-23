@@ -2,7 +2,6 @@
 #define MAIN_H_
 
 #include <commons/log.h>
-#include "../include/main.h"
 #include "serverEscucha.h"
 #include <utils/hello.h>
 #include <pthread.h>
