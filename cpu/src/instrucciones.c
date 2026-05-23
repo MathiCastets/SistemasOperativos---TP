@@ -93,13 +93,14 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
                 return false;
             }
 
-            uint32_t valor_reg = leer_registro(contexto, registro_datos);
+            uint32_t valor_a_enviar = leer_registro(contexto, registro_datos);
             char valor_str[12];
-            sprintf(valor_str, "%u", valor_reg);
+            sprintf(valor_str, "%u", valor_a_enviar);
 
             log_info(logger, "EXECUTE: Ejecutando MOV_OUT - Dir. Fisica: %u | Valor: %s", dir_fisica, valor_str);
             send_datos_guardar_en_kernel_memory(socket_km, contexto->pid, dir_fisica, valor_str);
             
+            obtener_op_code(socket_km); //Consumo el OPCODE
             char* confirmacion= NULL;
             recv_mensajeConexion(socket_km, &confirmacion);
             if(confirmacion!=NULL) free(confirmacion);
@@ -118,8 +119,10 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             bool mmu_origen = traducir_direccion(dir_logica_origen, tamanio, contexto, logger, &dir_fisica_origen);
             bool mmu_destino= traducir_direccion(dir_logica_destino, tamanio, contexto, logger, &dir_fisica_destino);
 
-            if(!mmu_origen || !mmu_destino) return false;
-
+            if(!mmu_origen || !mmu_destino) {
+                send_exit_proceso(socket_ks, contexto->pid);
+                return false;
+            }
             log_info(logger, "EXECUTE: Ejecutando COPY_MEM - De Dir.F: %u a Dir.F: %u | Tam: %u", dir_fisica_origen, dir_fisica_destino, tamanio);
             send_pedir_dato_memoria(socket_km, contexto->pid, dir_fisica_origen, tamanio);
             char* dato_recibido = NULL;
@@ -127,6 +130,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
 
             send_datos_guardar_en_kernel_memory(socket_km, contexto->pid, dir_fisica_destino, dato_recibido ? dato_recibido : "OK_MOCK");
 
+            obtener_op_code(socket_km); //Consumo el OPCODE
             char* confirmacion = NULL;
             recv_mensajeConexion(socket_km, &confirmacion);
 
@@ -179,7 +183,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             // SLEEP (Tiempo) 
             int tiempo= atoi(instruccion_separada[1]);
            
-            send_sleep(socket_ks, contexto->pid, tiempo);
+            send_sleep_cpu(socket_ks, contexto->pid, tiempo);
 
             log_info(logger, "EXECUTE: Ejecutando SLEEP | Tiempo: %d", tiempo);
             return finalizar_por_syscall(contexto, socket_km);

@@ -704,7 +704,7 @@ bool recv_dato_memoria_encontrado(int socket, char** dato_memoria){
     
     *dato_memoria = obtener_un_string(payload,&offset);
 
-
+    destruir_payload(payload);
     return true;
 
 }
@@ -730,6 +730,7 @@ bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logi
     *direccion_logica = obtener_un_entero(payload, &offset);
     *dato_memoria = obtener_un_string(payload,&offset);
 
+    destruir_payload(payload);
     return true;
 }
 
