@@ -5,9 +5,9 @@ void *planificador_largo_plazo(void *args){
 
     args_planificador_largo_plazo *contexto = (args_planificador_largo_plazo*) args;
 
-    pthread_t tid_atencion_blue_screen;
-    pthread_create(&tid_atencion_blue_screen, NULL, atencion_blue_screen, &args); 
-    pthread_detach(tid_atencion_blue_screen); 
+    //pthread_t tid_atencion_blue_screen;
+    //pthread_create(&tid_atencion_blue_screen, NULL, atencion_blue_screen, args); 
+    //pthread_detach(tid_atencion_blue_screen); 
 
 
     while(1){
