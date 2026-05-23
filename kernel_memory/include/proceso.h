@@ -7,6 +7,7 @@
 #include <commons/config.h>
 #include <stdint.h>
 #include <utils/contexto.h>
+#include <string.h>
 
 // PROCESO
 typedef struct {
