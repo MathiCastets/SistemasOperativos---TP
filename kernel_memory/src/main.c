@@ -55,11 +55,35 @@ int main(int argc, char* argv[]) {
     //TODO: 
     * lograr recibir la del scheduler la llamada a la funcion crear_proceso
     enviarle el PCB completo e inicializado
-    * recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
+    *   responder OK a lecturas de memoria
 
+    * 1) recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
+        se llama send init proc
+    * 
+    * 
+    * 
+    * 2) send guardar datos en kernel memory (esta en server escucha de kernel scheduler, fijarse ahi)
+    * 3) send liberar estrcuturas
+    * 
+    * 4) send pedir dato memoria 
+    * 
+    * 5) send_allocar_memoria
+    *   --> lo que yo le mando: o la direccion del registro, o -1
+    * 
+    * 6) send_liberar_espacio_en_memoria(socket, PID , IDsegmento a borrar) OJO en el planif.corto plazo esta mal
+    * 
+    * 
+    * 
+    * 
     */
 
+/*
 
+    * poner en server escuchar case SEND_INIT_PROC
+    * crear bool prot_inic PROC_INIT returnee 1 o -1 si lo creó o no
+
+
+*/
 
 
 
