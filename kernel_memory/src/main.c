@@ -1,8 +1,4 @@
-#include <utils/hello.h>
 #include "../include/main.h"
-#include "../include/serverEscucha.h"
-#include <pthread.h>
-
 
 int main(int argc, char* argv[]) {
     saludar("kernel_memory");
@@ -37,8 +33,38 @@ int main(int argc, char* argv[]) {
     }
 
     /*---------------------LOGICA PRINCIPAL---------------------------*/
-    pthread_join(tid_servidor, NULL);
+    
 
+    //inicializacion de estructuras basicas
+    char* scripts_Basepath = obtener_scripts_basepath();
+    int segment_max_size = obtener_segment_max_size();
+    char* allocation_strategy = obtener_allocation_strategy();
+    int instruction_delay = obtener_instruction_delay();
+    int compaction_delay = obtener_compaction_delay();
+    
+    log_info(logger, "Ruta de scripts basepath: %s", scripts_Basepath);
+    log_info(logger, "Tamaño maximo de segmento: %d", segment_max_size);
+    log_info(logger, "Algoritmo de asignación de memoria: %s", allocation_strategy);
+    log_info(logger, "Delay de instruccion: %d ms", instruction_delay);
+    log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
+
+
+    //t_list* lista_procesos = list_create();
+    
+    /*
+    //TODO: 
+    * lograr recibir la del scheduler la llamada a la funcion crear_proceso
+    enviarle el PCB completo e inicializado
+    * recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
+
+    */
+
+
+
+
+
+    
+    pthread_join(tid_servidor, NULL);
     int sockets_a_cerrar[] = {socket_kernel_memory};
     terminar_programa(logger, sockets_a_cerrar, 1);
 
