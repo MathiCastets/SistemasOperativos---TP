@@ -78,9 +78,6 @@ typedef struct
 }prueba;
 
 
-
-
-
 t_paquete* crear_paquete(op_code codp);
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
 void eliminar_paquete(t_paquete* paquete);

@@ -41,13 +41,16 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
 
         // --- Cheackear Interrupciones --- //
         if(seguir_ejecutando){
-            op_code codigo_interrupcion;
+            op_code cop;
 
-            int bytes_recibidos = recv(socket_ks, &codigo_interrupcion, sizeof(op_code), MSG_DONTWAIT); //Leemos el socket del scheduler SIN bloquear la ejecucion
+            int bytes_recibidos = recv(socket_ks, &cop, sizeof(op_code), MSG_DONTWAIT | MSG_PEEK ); //Miramos si hay algo sin sacarlo del buffer del socket
             
-            if (bytes_recibidos > 0 && codigo_interrupcion == INTERRUPCION) { //Si hay una interrupcion
+            if (bytes_recibidos > 0 && cop == INTERRUPCION) { //Si hay una interrupcion
+                obtener_op_code(socket_ks);
+                void* payload = obtener_payload(socket_ks);
+                if(payload) free(payload);
+
                 log_info(logger, "## Interrupción recibida");
-                
                 // Mismo flujo que la syscall: guardamos contexto y devolvemos PID
                 enviar_contexto_a_memoria(socket_km, contexto_actual);
                 send_desalojo_por_interrupcion(socket_ks, contexto_actual->pid);

@@ -77,9 +77,14 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         send_mensaje_handshake(socket_km, handshake_cpu, id_cpu_int);
         
         
-        recv(socket_km, &tam_max_segmento_global, sizeof(int), 0);
+        size_t bytes = recv(socket_km, &tam_max_segmento_global, sizeof(int), 0);
         log_info(logger, "Tam. max. de segmento recibido: %d", tam_max_segmento_global);
-        //tam_max_segmento_global=256; //Valor de prueba
+        if(bytes <= 0 || tam_max_segmento_global <= 0) { //Verificacion de seguridad 
+            log_error(logger, "Fallo al recibir el tam_max_segmento_global. Abortando.");
+            int sockets_a_cerrar[] = {socket_km, socket_ks, socket_ms};
+            terminar_programa(logger, sockets_a_cerrar, 3);
+            return EXIT_FAILURE;
+        }
 
         log_info(logger, "Conectado a Kernel Memory. Tam. Max. Seg: %d", tam_max_segmento_global);
     } else {
