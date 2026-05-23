@@ -19,4 +19,14 @@ typedef struct {
 
 
 
+
+
+
+
+t_proceso* crear_proceso(uint32_t pid, t_contexto contexto, char* path_instrucciones);
+
+
+
+
+
 #endif

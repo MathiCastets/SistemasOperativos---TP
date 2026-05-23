@@ -49,7 +49,8 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
 
 
-    t_list* lista_procesos = list_create();
+    //t_list* lista_procesos = list_create();
+    
     /*
     //TODO: 
     * lograr recibir la del scheduler la llamada a la funcion crear_proceso
