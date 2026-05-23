@@ -50,6 +50,15 @@ int main(int argc, char* argv[]) {
 
 
     t_list* lista_procesos = list_create();
+    /*
+    //TODO: 
+    * lograr recibir la del scheduler la llamada a la funcion crear_proceso
+    enviarle el PCB completo e inicializado
+    * recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
+
+    */
+
+
 
 
 
