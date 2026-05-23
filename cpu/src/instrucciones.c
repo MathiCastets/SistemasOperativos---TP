@@ -61,41 +61,48 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             bool resultado_mmu = traducir_direccion(dir_logica, bytes_a_leer, contexto, logger, &dir_fisica); 
 
             if(!resultado_mmu){
-                //TODO: Para entrega 3. Notificar Seg. Fault al KS y mandarle el contexto
+                send_exit_proceso(socket_ks, contexto->pid); 
                 return false;
             }
 
-            log_info(logger, "EXECUTE: MOV_IN - Dir fisica a pedir: %d", dir_fisica);
+            log_info(logger, "EXECUTE: MOV_IN - Dir fisica: %d", dir_fisica);
             send_pedir_dato_memoria(socket_km, contexto->pid, dir_fisica, bytes_a_leer);
 
             char* dato_recibido = NULL;
-            recv_dato_memoria_encontrado(socket_km, &dato_recibido);
-
-            if(dato_recibido != NULL){
+            
+            if (recv_dato_memoria_encontrado(socket_km, &dato_recibido)) {
+                uint32_t valor = (uint32_t)atoi(dato_recibido); 
+                escribir_registro(contexto, registro_datos, valor);
+                log_info(logger, "EXECUTE: MOV_IN | Reg: %s <- Valor: %u", registro_datos, valor);
+                
                 free(dato_recibido);
-                //TODO: Para entrega 3. Guardar en memoria
             }
+
         }
         else if (strcmp(operacion, "MOV_OUT") == 0) {
             // MOV_OUT (Registro Datos) - Lee Registro Datos y lo escribe en la dir. fisica de memoria obtenida a partir de la Dir. Logica almacenada en DI
             char* registro_datos = instruccion_separada[1];
             uint32_t dir_logica = leer_registro(contexto, "DI");
-
+            
             int bytes_a_escribir = obtener_tam_registro(registro_datos);
             uint32_t dir_fisica;
             bool resultado_mmu = traducir_direccion(dir_logica, bytes_a_escribir, contexto, logger, &dir_fisica);
 
-            if (!resultado_mmu) return false; 
+            if (!resultado_mmu){
+                send_exit_proceso(socket_ks, contexto->pid);
+                return false;
+            }
 
-            char* valor = strdup("MOCK_VALUE"); //TODO: Para entrega 3. Leer el valor real del registro
+            uint32_t valor_reg = leer_registro(contexto, registro_datos);
+            char valor_str[12];
+            sprintf(valor_str, "%u", valor_reg);
 
-            log_info(logger, "EXECUTE: Ejecutando MOV_OUT - Dir. Fisica: %u | Valor: %s", dir_fisica, valor);
-            send_datos_guardar_en_kernel_memory(socket_km, contexto->pid, dir_fisica, valor);
+            log_info(logger, "EXECUTE: Ejecutando MOV_OUT - Dir. Fisica: %u | Valor: %s", dir_fisica, valor_str);
+            send_datos_guardar_en_kernel_memory(socket_km, contexto->pid, dir_fisica, valor_str);
+            
             char* confirmacion= NULL;
             recv_mensajeConexion(socket_km, &confirmacion);
-
             if(confirmacion!=NULL) free(confirmacion);
-            free(valor);
         }
         else if (strcmp(operacion, "COPY_MEM") == 0) {
             // COPY_MEM (Registro Tamaño) - Copia un bloque de datos desde SI hacia DI, frenando al alcanzar el valor de Registro Tamaño
@@ -131,34 +138,27 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         else if (strcmp(operacion, "MUTEX_CREATE") == 0) {
             // MUTEX_CREATE (Nombre Mutex)
             char* nombre_mutex = instruccion_separada[1];
-
-            //TODO: crear en los protocolos-> send_syscall_mutex(socket_ks, MUTEX_CREATE, contexto->pid, nombre_mutex)
-
+            send_mutex_create_cpu(socket_ks, contexto->pid, nombre_mutex);
             log_info(logger, "EXECUTE: Ejecutando MUTEX_CREATE | Mutex: %s", nombre_mutex);
-
             return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "MUTEX_LOCK") == 0) {
             // MUTEX_LOCK (Nombre Mutex)
             char* nombre_mutex = instruccion_separada[1];
-
-            //TODO: lo mismo que para Mutex_create
-
+            send_mutex_lock_cpu(socket_ks, contexto->pid, nombre_mutex);
             log_info(logger, "EXECUTE: Ejecutando MUTEX_LOCK | Mutex: %s", nombre_mutex);
             return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "MUTEX_UNLOCK") == 0) {
             // MUTEX_UNLOCK (Nombre Mutex)
             char* nombre_mutex = instruccion_separada[1];
-
-            //TODO: lo mismo que para Mutex_create
-
+            send_mutex_unlock_cpu(socket_ks, contexto->pid, nombre_mutex);
             log_info(logger, "EXECUTE: Ejecutando MUTEX_UNLOCK | Mutex: %s", nombre_mutex);
             return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "MEM_ALLOC") == 0) { //TODO
             // MEM_ALLOC (Id del Segmento, Tamaño)
-            //int id_segmento = atoi(instruccion_separada[1]);  No hace falta?
+            //int id_segmento = atoi(instruccion_separada[1]); 
             int tam = atoi(instruccion_separada[2]);
 
             log_info(logger, "EXECUTE: Ejecutando MEM_ALLOC | Tamaño: %d", tam);

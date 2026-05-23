@@ -54,6 +54,7 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
                 
                 seguir_ejecutando = false; // Rompemos el bucle
             }
+            //Meterlo en un hilo
         }
     }
 }
