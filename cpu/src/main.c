@@ -89,6 +89,13 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     /*---------------------LOGICA DEL CPU---------------------------*/
     log_info(logger, "CPU listo para recibir procesos del Kernel.");
     
+
+    while (1)
+    {
+        /* code */
+    };
+    
+
     while(1){
         op_code cop = obtener_op_code(socket_ks);
 

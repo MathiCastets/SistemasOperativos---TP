@@ -31,13 +31,13 @@ int main(int argc, char* argv[]) {
 
     log_info(logger, "IO: %s intentando conectar a IP: %s, puerto_ks: %s", tipo_io, ip_ks = obtener_ip_kernel_scheduler(), puerto_ks= obtener_puerto_kernel_scheduler());
 
-    //Creo una conexion con el servidor, para eso paso el nombre del servidor,
-    //la ip donde esta el servidor y el puerto de escucha del servidor.
     socket= crear_conexion(logger,"Kernel Scheduler",obtener_ip_kernel_scheduler(),obtener_puerto_kernel_scheduler());
 
     if(socket != -1){
         op_code handshake_kernel_io = HANDSHAKE_IO;
-        send_mensaje_handshake(socket,handshake_kernel_io, 30);
+        send_mensaje_handshake_io(socket,handshake_kernel_io, tipo_io);
+
+
         log_info(logger, "Conectado a Kernel Scheduler");
 
         manejar_ios(socket,tipo_io,logger);

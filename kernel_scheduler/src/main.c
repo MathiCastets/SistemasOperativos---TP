@@ -22,6 +22,8 @@ int main(int argc, char* argv[]) {
 
     colas_inicializar();
     cpus_inicializar();
+    mutexs_iniciar();
+    iniciar_ios();
 
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
     socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
@@ -73,7 +75,7 @@ int main(int argc, char* argv[]) {
 
     socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
 
-    
+    socket_kernel_memory = socket_km;
 
     if(socket_km != -1){
         op_code handshake_kernel = HANDSHAKE_KERNEL_SCHEDULER;
@@ -84,7 +86,14 @@ int main(int argc, char* argv[]) {
     }
 
     /*---------------------PROCESO INICIAL PID 0---------------------------*/
+    
+    
+    /*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
     t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
+
+   // t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
+
+
 
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_new,pcb0);
@@ -92,11 +101,24 @@ int main(int argc, char* argv[]) {
 
     sem_post(&sem_procesos_new);
 
+   /* pthread_mutex_lock(&mutex_colas);
+    list_add(cola_new,pcb1);
+    pthread_mutex_unlock(&mutex_colas);
+
+    sem_post(&sem_procesos_new);*/
+
+    /*
+    list_add(cpus_libres, (void*)(intptr_t) 10);
+    sem_post(&sem_cpus_libres);
+    */
 
     // TODO: send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso)
     // avisarle al KM que existe este proceso para que guarde su contexto inicial
 
-  
+    
+/*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
+
+
 
     // TODO: sem_post(sem_hay_trabajo) para despertar al dispatcher
 
