@@ -152,6 +152,8 @@ bool recv_stdin_o_stdout_cpu(int socket, int *pid, int *tamanio_a_leer, int *dir
 bool send_stdin_o_stdout_cpu(int socket, op_code handshake, int pid, int tamanio_a_leer, int direccion_logica);
 bool recv_exit_cpu(int socket, int *pid);
 bool send_exit_cpu(int socket, int pid);
+bool recv_mutex_cpu(int socket, int *pid, char **nombre_mutex);
+bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
 bool recv_mutex_create_cpu(int socket, int *pid, char **nombre_mutex);
 bool recv_mutex_lock_cpu(int socket, int *pid, char **nombre_mutex);
 bool recv_mutex_unlock_cpu(int socket, int *pid, char **nombre_mutex);
