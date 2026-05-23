@@ -19,14 +19,22 @@ int inciarServidor(t_log* logger,const char* server_name, char* ip, char* puerto
 	socket_servidor = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
 
 	// Permitimos reutilizar el puerto después de cerrar la conexión
-	//int reuse = 1;
-	//setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+	int reuse = 1;
+	setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
 
 	// Asociamos el socket a un puerto
-	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
+	if (bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen) == -1) {
+        log_error(logger, "Error en bind()");
+        freeaddrinfo(servinfo);
+        return -1;
+    }
 
 	// Escuchamos las conexiones entrantes
-	listen(socket_servidor, SOMAXCONN);
+	if (listen(socket_servidor, SOMAXCONN) == -1) {
+        log_error(logger, "Error en listen()");
+        freeaddrinfo(servinfo);
+        return -1;
+    }
 
 	freeaddrinfo(servinfo);
 	log_info(logger, "Escuchando en %s %s %s \n", ip,puerto,server_name);

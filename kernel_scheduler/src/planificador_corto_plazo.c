@@ -56,14 +56,14 @@ void *planificador_corto_plazo(void *args){
     cambiar_estado(pcb, EXEC);
 
 
-    // send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: Que lo implemente CPU
+    send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
 
     log_info(contexto->logger,"Proceso enviado a ejecutar en la cpu");
 
     op_code codp;
-    //recv(socket_cpu, &codp, sizeof(op_code), 0);
+    recv(socket_cpu, &codp, sizeof(op_code), 0);
 
-    codp = STDIN;
+    // codp = STDIN;
 
 
     resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
@@ -157,9 +157,9 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                 {
                     case SLEEP:{
                         int tiempo_durmiendo;
-                        int pid;
+                        int pid_cpu;
                        
-                        //recv_sleep_cpu(socket_cpu,&pid , &tiempo_durmiendo); //TODO : Que lo implemente CPU
+                        recv_sleep(socket_cpu, &pid_cpu, &tiempo_durmiendo); 
 
                         cambiar_estado(pcb,BLOCK);
 
@@ -255,11 +255,11 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         //El recv de fin_io esta en el serverEscucha.c
                     }
                    
-                    case EXIT_PROC:{
+                    case PROCESS_EXIT:{
 
-                        int pid;
+                        int pid_cpu;
 
-                        //recv_exit_cpu(socket_cpu, &pid); TODO Por lado del cpu
+                        recv_exit_cpu(socket_cpu, &pid_cpu); 
 
                         cambiar_estado(pcb,EXIT);
 
@@ -440,12 +440,12 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                     case MEM_FREE:{
 
-                        int id_segmento;
+                        int direccion_logica_a_liberar;
                         int pid;
 
-                        recv_mem_free_cpu(socket_cpu,&pid,&id_segmento);
+                        recv_mem_free_cpu(socket_cpu,&pid,&direccion_logica_a_liberar);
 
-                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, id_segmento);
+                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_logica_a_liberar);
 
                         //send_mem_free_realizado(socket_cpu); //TODO HABLAR CON MATHI
 

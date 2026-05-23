@@ -162,8 +162,8 @@ bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
 bool recv_new_process_cpu(int socket, char** path, int *prioridad);
 bool send_new_process_cpu(int socket, char *path, int prioridad);
 bool recv_mem_alloc_cpu(int socket, int *pid, int *tamanio_registro);
-bool send_mem_alloqueada_cpu(int socket, int pid, int id_segmento);
-bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
+bool send_mem_alloqueada_cpu(int socket, int pid, int direccion_logica_nuevo_registro);
+bool recv_mem_free_cpu(int socket, int *pid, int *direccion_logica_a_liberar);
 
 // Kernel Scheduler <-> Kernel Memory
 int solicitar_memoria(int socket, int pid, int tamanio_registro);
