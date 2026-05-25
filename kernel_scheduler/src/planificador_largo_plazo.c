@@ -20,7 +20,6 @@ void *planificador_largo_plazo(void *args){
         sem_wait(&sem_procesos_new); //si el sem == 0, hace wait. Sino decrementa y ejecuta
       
 
-        log_warning(contexto->logger,"Esperando al mutexx libre");
         pthread_mutex_lock(&mutex_colas); //Bloqueo para que ningun otro hilo puede modificarlo
         t_pcb* pcb= list_remove(cola_new,0);
         pthread_mutex_unlock(&mutex_colas); //Desbloqueo para que otro hilo lo pueda usar
