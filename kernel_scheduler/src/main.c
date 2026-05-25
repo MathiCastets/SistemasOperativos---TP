@@ -90,13 +90,22 @@ int main(int argc, char* argv[]) {
     
     /*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
     
+    //Mock para desalojo
+    //pthread_t tid_mock;
+    //pthread_create(&tid_mock, NULL, mock_liberador_cpu, NULL);
     
-    /*
     t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
     t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
-    t_pcb* pcb2 = pcb_crear(2, argv[2], 3);
-    t_pcb* pcb6 = pcb_crear(5, argv[2], 6);
-    t_pcb* pcb7 = pcb_crear(110, argv[2], 6);
+    //t_pcb* pcb2 = pcb_crear(2, argv[2], 3);
+    //t_pcb* pcb6 = pcb_crear(5, argv[2], 6);
+    //t_pcb* pcb7 = pcb_crear(110, argv[2], 6);
+
+    //Mock para desalojo
+    //t_cpu_usadas* fake_cpu = malloc(sizeof(t_cpu_usadas));
+    //fake_cpu->socket = 99;
+    //fake_cpu->pid = 0;
+    //list_add(cpus_usadas, fake_cpu);
+
 
 
     pthread_mutex_lock(&mutex_colas);
@@ -110,7 +119,7 @@ int main(int argc, char* argv[]) {
     pthread_mutex_unlock(&mutex_colas);
 
     sem_post(&sem_procesos_new);
-
+/*
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_block,pcb2);
     pthread_mutex_unlock(&mutex_colas);
@@ -122,6 +131,7 @@ int main(int argc, char* argv[]) {
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_susp_ready,pcb7);
     pthread_mutex_unlock(&mutex_colas);
+
 
     list_add(cpus_libres, (void*)(intptr_t) 10);
     sem_post(&sem_cpus_libres);
@@ -141,9 +151,23 @@ int main(int argc, char* argv[]) {
     pthread_join(tid_servidor, NULL);
     pthread_join(tid_planificador_largo_plazo, NULL);
     pthread_join(tid_planificador_corto_plazo, NULL);
+    
+    //Mock para desalojo
+    //pthread_join(tid_mock, NULL);
 
-    //liberar_conexiones(socket_servidor,socket_km,logger);
+   
     int sockets_a_cerrar[] = {socket_km, socket_servidor};
     terminar_programa(logger, sockets_a_cerrar, 2);
     return 0;
 }
+
+
+ void* mock_liberador_cpu(void* args) {
+           sleep(5); // Esperamos a que el Kernel empiece a pedir compactación
+            pthread_mutex_lock(&mutex_cpus);
+            while(!list_is_empty(cpus_usadas)) {
+             free(list_remove(cpus_usadas, 0));
+            }
+        pthread_mutex_unlock(&mutex_cpus);
+           return NULL;
+        }

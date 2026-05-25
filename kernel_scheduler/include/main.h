@@ -19,6 +19,6 @@
 #include "planificador_corto_plazo.h"
 #include "mutexs.h"
 
-
+void* mock_liberador_cpu(void* args);
 
 #endif 

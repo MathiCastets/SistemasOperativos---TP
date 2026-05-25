@@ -38,8 +38,6 @@ void* thread_quantum(void* args);
 void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger);
 void buscar_cpu_usada(int socket);
 void liberar_cpu(int socket);
-t_pcb* preparar_proceso(t_pcb *pcb, t_log *logger, int socket);
-void ejecutar_compactacion(t_log *logger,int socket);
-void *hilo_asincrono_stdout(void *args);
+t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger);
 
 #endif
