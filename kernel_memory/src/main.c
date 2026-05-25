@@ -9,14 +9,34 @@ int main(int argc, char* argv[]) {
     // y puerto que tiene asociado.
 
     if(argc!=2){
-        printf("Cantidad de parametros incorrecta");
+        printf("Cantidad de parametros incorrecta. Terminando el programa...");
     
         return EXIT_FAILURE;
     }
 
-
     crear_config(argv[1]);
     logger = log_create("kernel_memory.log","kernelMemory",1,log_level_from_string(obtener_log_level()));
+
+    char* scripts_basepath = obtener_scripts_basepath();
+    DIR* dir = opendir(scripts_basepath);
+    if (dir) {
+        closedir(dir);
+    } else {
+        log_error(logger, "La ruta de SCRIPTS_BASEPATH ('%s') no es un directorio válido. Terminando el programa...", scripts_basepath);
+        log_destroy(logger);
+        return EXIT_FAILURE;
+    }
+    int segment_max_size = obtener_segment_max_size();
+    char* allocation_strategy = obtener_allocation_strategy();
+    int instruction_delay = obtener_instruction_delay();
+    int compaction_delay = obtener_compaction_delay();
+    
+    log_info(logger, "Ruta de scripts basepath: %s", scripts_basepath);
+    log_info(logger, "Tamaño maximo de segmento: %d", segment_max_size);
+    log_info(logger, "Algoritmo de asignación de memoria: %s", allocation_strategy);
+    log_info(logger, "Delay de instruccion: %d ms", instruction_delay);
+    log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
+
 
     int socket_kernel_memory = inciarServidor(logger,"Kernel Memory",  obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
   
@@ -33,21 +53,8 @@ int main(int argc, char* argv[]) {
     }
 
     /*---------------------LOGICA PRINCIPAL---------------------------*/
-    
 
-    //inicializacion de estructuras basicas
-    char* scripts_Basepath = obtener_scripts_basepath();
-    int segment_max_size = obtener_segment_max_size();
-    char* allocation_strategy = obtener_allocation_strategy();
-    int instruction_delay = obtener_instruction_delay();
-    int compaction_delay = obtener_compaction_delay();
     
-    log_info(logger, "Ruta de scripts basepath: %s", scripts_Basepath);
-    log_info(logger, "Tamaño maximo de segmento: %d", segment_max_size);
-    log_info(logger, "Algoritmo de asignación de memoria: %s", allocation_strategy);
-    log_info(logger, "Delay de instruccion: %d ms", instruction_delay);
-    log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
-
 
     //t_list* lista_procesos = list_create();
     
