@@ -1179,3 +1179,47 @@ bool recv_mem_free_cpu(int socket,int *pid,int *id_segmento){
 
     return true;
 }
+
+bool send_compactacion_kernel_memory(int socket){
+    t_paquete *paquete = crear_paquete(COMPACTACION);    
+
+    return enviar_paquete(paquete,socket);
+
+}
+
+bool recv_compactacion_kernel_memory(int socket){
+    
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != COMPACTACION) return false;
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+
+    destruir_payload(payload);
+    
+    return true;
+
+}
+
+bool send_fin_kernel_memory(int socket){
+    t_paquete *paquete = crear_paquete(FIN_COMPACTACION);    
+
+    return enviar_paquete(paquete,socket);
+
+}
+
+bool recv_fin_compactacion_kernel_memory(int socket){
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != FIN_COMPACTACION) return false;
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+
+    destruir_payload(payload);
+    
+    return true;
+}

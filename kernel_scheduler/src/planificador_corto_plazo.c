@@ -20,9 +20,6 @@ void *planificador_corto_plazo(void *args){
 
         pcb = iniciarPcb(pcb, contexto->logger);
 
-        /*
-        
-        */
         log_info(contexto->logger, "Esperando un cpu libre");
         sem_wait(&sem_cpus_libres); // Esperamos a que haya una cpu libre
 
@@ -65,35 +62,7 @@ void *planificador_corto_plazo(void *args){
 
             log_info(contexto->logger, "(%d) [RR] Llego el proceso a la cola de listos", pcb->pid);
 
-           /*
-            if (!pcb->ya_esta_inicializado) {
-                // send_init_proc(socket_kernel_memory, pcb->pid, pcb->path); // TODO: KM
-                int resultado_segmento = 1;
-                // recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
-
-                if (resultado_segmento == RESULTADO_EXITOSO) {
-                    pcb->ya_esta_inicializado = true;
-                } else {
-                    log_info(contexto->logger, "## Inicio compactacion");
-
-                    if (!list_is_empty(cpus_usadas)) {
-                        pthread_mutex_lock(&mutex_cpus);
-                        for (int i = 0; i < list_size(cpus_usadas); i++) {
-                            t_cpu_usadas* info = list_get(cpus_usadas, i);
-                            // send_desalojo_cpu(info->socket, DESALOJO_COMPACTACION);
-                        }
-
-                        while (!list_is_empty(cpus_usadas)) {
-                            pthread_mutex_unlock(&mutex_cpus);
-                            usleep(10000);
-                            pthread_mutex_lock(&mutex_cpus);
-                        }
-                        pthread_mutex_unlock(&mutex_cpus);
-                    }
-                }
-            }
-           */
-             
+            pcb = iniciarPcb(pcb, contexto->logger);     
 
             sem_wait(&sem_cpus_libres);
             int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
@@ -532,8 +501,8 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
                     
                 }
 
-                //send_desalojo_por_compactacion_kernel_memory(socket_kernel_memory);
-                //recv_fin_compactacion(socket_kernel_memory);
+                send_compactacion_kernel_memory(socket_kernel_memory);
+                recv_fin_compactacion_kernel_memory(socket_kernel_memory);
                 
                 //sleep(3);
                 //compactacion_realizada = 1;

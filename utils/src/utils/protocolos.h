@@ -38,6 +38,7 @@ typedef enum{
     //Interrupcion
     DESALOJO_COMPACTACION,
     DESALOJO_FINALIZAR,
+    FIN_COMPACTACION,
 
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
@@ -45,6 +46,8 @@ typedef enum{
     PEDIR_DATOS,
     DATO_ENVIADO,
     GUARDAR_DATOS,
+    COMPACTACION,
+    
 
     //Mensajes entre corto plazo y cpu
     EXECUTE_PROC,
@@ -126,75 +129,103 @@ bool enviar_contexto_a_memoria(int socket, t_contexto* contexto);
 t_contexto* recibir_contexto(int socket);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
-bool recv_dispatch(int socket, int *pid);
+
+bool recv_dispatch(int socket, int *pid); //DEPRECADO, USA "send_executar_proceso_en_cpu"
+
+//TODO CORREGIRLO
 bool send_desalojo_por_interrupcion(int socket, uint32_t pid);
 bool send_exit_proceso(int socket, uint32_t pid);
 
-// Kernel Scheduler <-> Kernel Memory
+
+// ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
+bool recv_blue_screen(int socket);
+bool send_blue_screen(int socket);
+// ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
+
+
+
+
+// ==============================Kernel Scheduler(CORTO PLAZO) <-> Kernel Memory================================
 bool send_init_proc(int socket, int pid, char* path);
 bool recv_init_proc(int socket, int *pid, char**path);
+
 bool recv_proceso_creado(int socket, int *resultado_segmento);
 bool send_proceso_creado(int socket, int resultado_segmento);
+
 char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer);
 bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *tamanio_a_leer);
 bool send_pedir_dato_memoria(int socket, int pid, int direccion_logica, int tamanio_a_leer);
 bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
 bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
+
 bool recv_datos_guardar_en_kernel_memory(int socket, int *pid, int *direccion_logica, char **dato_memoria);
 bool send_datos_guardar_en_kernel_memory(int socket, int pid, int direccion_logica, char *dato_memoria);
 bool recv_liberar_todas_las_estructuras(int socket);
 bool send_liberar_todas_las_estructuras(int socket);
 
-// Kernel Scheduler <-> CPU
-bool send_executar_proceso_en_cpu(int socket, int pid);
-bool recv_executar_proceso_en_cpu(int socket, int* pid);
-bool recv_sleep_cpu(int socket, int *pid, int *tiempo_durmiendo);
-bool send_sleep_cpu(int socket, int pid, int tiempo_durmiendo);
-bool recv_stdin_cpu(int socket, int *pid, int *tamanio_a_leer, int *direccion_logica);
-bool recv_stdin_o_stdout_cpu(int socket, int *pid, int *tamanio_a_leer, int *direccion_logica);
-bool send_stdin_o_stdout_cpu(int socket, op_code handshake, int pid, int tamanio_a_leer, int direccion_logica);
-bool recv_exit_cpu(int socket, int *pid);
-bool send_exit_cpu(int socket, int pid);
-bool recv_mutex_cpu(int socket, int *pid, char **nombre_mutex);
-bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
-bool recv_mutex_create_cpu(int socket, int *pid, char **nombre_mutex);
-bool recv_mutex_lock_cpu(int socket, int *pid, char **nombre_mutex);
-bool recv_mutex_unlock_cpu(int socket, int *pid, char **nombre_mutex);
-bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
-bool recv_new_process_cpu(int socket, char** path, int *prioridad);
-bool send_new_process_cpu(int socket, char *path, int prioridad);
-bool recv_mem_alloc_cpu(int socket, int *pid, int *tamanio_registro);
-bool send_mem_alloqueada_cpu(int socket, int pid, int id_segmento);
-bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
+bool send_liberar_estructuras(int socket, int pid);
+bool recv_liberar_estructuras(int socket, int *pid);
 
-// Kernel Scheduler <-> Kernel Memory
 int solicitar_memoria(int socket, int pid, int tamanio_registro);
 bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
+bool recv_allocar_memoria(int socket, int *pid, int *tamanio_registro);
+bool send_registro_alloqueado_en_memoria(int socket, int pid ,int direccion_registro);
 bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro);
+
 bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);
 bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica_a_liberar);
+
+bool send_compactacion_kernel_memory(int socket);
+bool recv_compactacion_kernel_memory(int socket);
+
+bool send_fin_kernel_memory(int socket);
+bool recv_fin_compactacion_kernel_memory(int socket);
+// ==============================Kernel Scheduler(CORTO PLAZO) <-> Kernel Memory================================
+
+
+
+// ==============================Kernel Scheduler(CORTO PLAZO) <-> CPU============================================
+bool send_executar_proceso_en_cpu(int socket, int pid);
+bool recv_executar_proceso_en_cpu(int socket, int* pid);
+
+bool recv_sleep_cpu(int socket, int *pid, int *tiempo_durmiendo);
+bool send_sleep_cpu(int socket, int pid, int tiempo_durmiendo);
+
+bool recv_stdin_cpu(int socket, int *pid, int *tamanio_a_leer, int *direccion_logica);
+
+bool recv_stdin_o_stdout_cpu(int socket, int *pid, int *tamanio_a_leer, int *direccion_logica);
+bool send_stdin_o_stdout_cpu(int socket, op_code handshake, int pid, int tamanio_a_leer, int direccion_logica);
+
+bool recv_exit_cpu(int socket, int *pid);
+bool send_exit_cpu(int socket, int pid);
+
+bool recv_mutex_cpu(int socket, int *pid, char **nombre_mutex);
+bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
+
+bool recv_mutex_create_cpu(int socket, int *pid, char **nombre_mutex);
+bool send_mutex_create_cpu(int socket, int pid, char *nombre_mutex);
+
+bool recv_mutex_lock_cpu(int socket, int *pid, char **nombre_mutex);
+bool recv_mutex_unlock_cpu(int socket, int *pid, char **nombre_mutex);
+
+bool recv_new_process_cpu(int socket, char** path, int *prioridad);
+bool send_new_process_cpu(int socket, char *path, int prioridad);
+
+bool recv_mem_alloc_cpu(int socket, int *pid, int *tamanio_registro);
+bool send_mem_alloc_cpu(int socket, int pid, int tamanio_registro);
+
+bool send_mem_alloqueada_cpu(int socket, int pid, int id_segmento);
+bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_logica_nuevo_registro);
+
+bool send_mem_free_cpu(int socket,int pid,int direccion_logica_a_liberar);
+bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
+// ==============================Kernel Scheduler(CORTO PLAZO) <-> CPU============================================
+
+
 
 // Misc
 bool send_struct(int socket, prueba x);
 bool recv_struct(int socket, prueba *x);
-bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logica,char **dato_memoria);
-bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica,char *dato_memoria);
-
-bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar);
-bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a_liberar);
-
-bool send_liberar_estructuras(int socket, int pid);
-bool recv_liberar_estructuras(int socket, int *pid);
-
-bool recv_mem_alloc_cpu(int socket,int *pid,int *tamanio_registro);
-bool send_mem_alloc_cpu(int socket, int pid, int tamanio_registro);
-
-bool send_mem_alloqueada_cpu(int socket, int pid,int direccion_logica_nuevo_registro);
-bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_logica_nuevo_registro);
-
-bool send_mem_free_cpu(int socket,int pid,int direccion_logica_a_liberar);
-bool recv_mem_free_cpu(int socket,int *pid,int *direccion_logica_a_liberar);
-
 
 
 #endif
