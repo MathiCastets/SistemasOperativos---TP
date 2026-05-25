@@ -1,13 +1,12 @@
 #include "../include/planificador_largo_plazo.h"
 
-
 void *planificador_largo_plazo(void *args){
 
     args_planificador_largo_plazo *contexto = (args_planificador_largo_plazo*) args;
 
-    //pthread_t tid_atencion_blue_screen;
-    //pthread_create(&tid_atencion_blue_screen, NULL, atencion_blue_screen, args); 
-    //pthread_detach(tid_atencion_blue_screen); 
+    pthread_t tid_atencion_blue_screen;
+    pthread_create(&tid_atencion_blue_screen, NULL, atencion_blue_screen, args); 
+    pthread_detach(tid_atencion_blue_screen); 
 
 
     while(1){
@@ -19,8 +18,8 @@ void *planificador_largo_plazo(void *args){
         */
         sem_wait(&sem_procesos_new); //si el sem == 0, hace wait. Sino decrementa y ejecuta
       
+        if(kernel_apagado) break; 
 
-        log_warning(contexto->logger,"Esperando al mutexx libre");
         pthread_mutex_lock(&mutex_colas); //Bloqueo para que ningun otro hilo puede modificarlo
         t_pcb* pcb= list_remove(cola_new,0);
         pthread_mutex_unlock(&mutex_colas); //Desbloqueo para que otro hilo lo pueda usar
@@ -33,21 +32,29 @@ void *planificador_largo_plazo(void *args){
         
     }
 
+    log_info(contexto->logger, "Planificador de largo plazo finalizado");
+    return NULL;
+
 }
 
 void *atencion_blue_screen(void *args){
     args_planificador_largo_plazo *contexto = (args_planificador_largo_plazo*) args;
 
-    int valor_fin;
+    recv_blue_screen(socket_kernel_memory);
 
-    recv_blue_screen(socket_kernel_memory,&valor_fin);
+    log_warning(contexto->logger,"Bluee screen, el kernel_scheduler va a finalizar su ejecuccion");
 
-    log_info(contexto->logger,"FIN DE TODO");
+    kernel_apagado = true;
+
+    sem_post(&sem_procesos_new);
+    sem_post(&sem_procesos_ready);
+    sem_post(&sem_cpus_libres);
 
     finalizar_procesos();
 
-    exit(0);
+    recv_liberar_todas_las_estructuras(socket_kernel_memory);
 
+    exit(0);
 }
 
 
@@ -66,9 +73,11 @@ void finalizar_procesos(){
     vaciar_y_finalizar_cola(cola_new);
     vaciar_y_finalizar_cola(cola_ready);
     vaciar_y_finalizar_cola(cola_block);
+    vaciar_y_finalizar_cola(cola_susp_ready);
+    vaciar_y_finalizar_cola(cola_susp_block);
 
-   // 3. Un pequeño sleep para que los mensajes salgan por el socket
-    usleep(500000); // 0.5 segundos
+    send_liberar_todas_las_estructuras(socket_kernel_memory);
+   
 }
 
 void vaciar_y_finalizar_cola(t_list* cola){
@@ -81,6 +90,8 @@ void vaciar_y_finalizar_cola(t_list* cola){
         }
 
         sin_mutex_cambiar_estado(pcb, EXIT);
+
+        log_info(logger, "## (%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
     }
     pthread_mutex_unlock(&mutex_colas);
 }

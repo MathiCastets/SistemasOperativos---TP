@@ -7,67 +7,69 @@ void *planificador_corto_plazo(void *args){
     switch (obtener_algoritmo_planificacion()) {
 
     case ALGORITMO_FIFO:
-       while (1) {
-    sem_wait(&sem_procesos_ready);
+        while (1) {
+        sem_wait(&sem_procesos_ready);
 
-    pthread_mutex_lock(&mutex_colas);
-    t_pcb* pcb = list_remove(cola_ready, 0);
-    pthread_mutex_unlock(&mutex_colas);
+        if(kernel_apagado) break; 
 
-    log_info(contexto->logger,"(%d) Llego el proceso a la cola de listos",pcb->pid);
+        pthread_mutex_lock(&mutex_colas);
+        t_pcb* pcb = list_remove(cola_ready, 0);
+        pthread_mutex_unlock(&mutex_colas);
 
-    /*
-    if (!pcb->ya_esta_inicializado) {
-        // send_init_proc(socket_kernel_memory, pcb->pid, pcb->path); // TODO: KM
-        int resultado_segmento = 1;
-        // recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
+        log_info(contexto->logger,"(%d) Llego el proceso a la cola de listos",pcb->pid);
 
-        if (resultado_segmento == RESULTADO_EXITOSO) {
-            pcb->ya_esta_inicializado = true;
-        } else {
-            log_info(contexto->logger, "## Inicio compactacion");
+        /*
+        if (!pcb->ya_esta_inicializado) {
+            // send_init_proc(socket_kernel_memory, pcb->pid, pcb->path); // TODO: KM
+            int resultado_segmento = 1;
+            // recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
 
-            if (!list_is_empty(cpus_usadas)) {
-                pthread_mutex_lock(&mutex_cpus);
-                for (int i = 0; i < list_size(cpus_usadas); i++) {
-                    t_cpu_usadas* info = list_get(cpus_usadas, i);
-                    // send_desalojo_cpu(info->socket, DESALOJO_COMPACTACION);
-                }
+            if (resultado_segmento == RESULTADO_EXITOSO) {
+                pcb->ya_esta_inicializado = true;
+            } else {
+                log_info(contexto->logger, "## Inicio compactacion");
 
-                while (!list_is_empty(cpus_usadas)) {
-                    pthread_mutex_unlock(&mutex_cpus);
-                    usleep(10000);
+                if (!list_is_empty(cpus_usadas)) {
                     pthread_mutex_lock(&mutex_cpus);
+                    for (int i = 0; i < list_size(cpus_usadas); i++) {
+                        t_cpu_usadas* info = list_get(cpus_usadas, i);
+                        // send_desalojo_cpu(info->socket, DESALOJO_COMPACTACION);
+                    }
+
+                    while (!list_is_empty(cpus_usadas)) {
+                        pthread_mutex_unlock(&mutex_cpus);
+                        usleep(10000);
+                        pthread_mutex_lock(&mutex_cpus);
+                    }
+                    pthread_mutex_unlock(&mutex_cpus);
                 }
-                pthread_mutex_unlock(&mutex_cpus);
             }
         }
-    }
-    */
-    log_info(contexto->logger, "Esperando un cpu libre");
-    sem_wait(&sem_cpus_libres); // Esperamos a que haya una cpu libre
+        */
+        log_info(contexto->logger, "Esperando un cpu libre");
+        sem_wait(&sem_cpus_libres); // Esperamos a que haya una cpu libre
 
-    int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-    t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
-    info->socket = socket_cpu;
-    info->pid = pcb->pid;
-    list_add(cpus_usadas, info);
+        int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+        t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
+        info->socket = socket_cpu;
+        info->pid = pcb->pid;
+        list_add(cpus_usadas, info);
 
-    cambiar_estado(pcb, EXEC);
-
-
-    // send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: Que lo implemente CPU
-
-    log_info(contexto->logger,"Proceso enviado a ejecutar en la cpu");
-
-    op_code codp;
-    //recv(socket_cpu, &codp, sizeof(op_code), 0);
-
-    codp = STDIN;
+        cambiar_estado(pcb, EXEC);
 
 
-    resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
-    
+        // send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: Que lo implemente CPU
+
+        log_info(contexto->logger,"Proceso enviado a ejecutar en la cpu");
+
+        op_code codp;
+        //recv(socket_cpu, &codp, sizeof(op_code), 0);
+
+        codp = STDIN;
+
+
+        resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
+        
     
     }   
     break;
@@ -75,6 +77,8 @@ void *planificador_corto_plazo(void *args){
     case ALGORITMO_RR:
         while (1) {
             sem_wait(&sem_procesos_ready);
+
+            if(kernel_apagado) break;
 
             pthread_mutex_lock(&mutex_colas);
             t_pcb* pcb = list_remove(cola_ready, 0);
