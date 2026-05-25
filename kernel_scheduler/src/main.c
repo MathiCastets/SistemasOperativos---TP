@@ -7,7 +7,7 @@ int main(int argc, char* argv[]) {
     saludar("kernel_scheduler");
 
     int socket_km = -1;
-    int socket_servidor = -1;
+    socket_servidor = -1;
     char* puerto_km;
     char* ip_km;
 
@@ -89,10 +89,14 @@ int main(int argc, char* argv[]) {
     
     
     /*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
+    
+    
+    /*
     t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
-
-   // t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
-
+    t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
+    t_pcb* pcb2 = pcb_crear(2, argv[2], 3);
+    t_pcb* pcb6 = pcb_crear(5, argv[2], 6);
+    t_pcb* pcb7 = pcb_crear(110, argv[2], 6);
 
 
     pthread_mutex_lock(&mutex_colas);
@@ -101,13 +105,24 @@ int main(int argc, char* argv[]) {
 
     sem_post(&sem_procesos_new);
 
-   /* pthread_mutex_lock(&mutex_colas);
+    pthread_mutex_lock(&mutex_colas);
     list_add(cola_new,pcb1);
     pthread_mutex_unlock(&mutex_colas);
 
-    sem_post(&sem_procesos_new);*/
+    sem_post(&sem_procesos_new);
 
-    /*
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_block,pcb2);
+    pthread_mutex_unlock(&mutex_colas);
+
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_susp_block,pcb6);
+    pthread_mutex_unlock(&mutex_colas);
+
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_susp_ready,pcb7);
+    pthread_mutex_unlock(&mutex_colas);
+
     list_add(cpus_libres, (void*)(intptr_t) 10);
     sem_post(&sem_cpus_libres);
     */

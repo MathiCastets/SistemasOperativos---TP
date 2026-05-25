@@ -152,8 +152,12 @@ void* servidor_escucha(void* args){
 
     log_info(contexto->logger, "Servidor %s listo para recibir clientes", contexto->server_name);
 
-    while(1){
+    
+    
+    while(!kernel_apagado){
         int cliente_fd = esperar_cliente(contexto->logger, contexto->server_name, contexto->socket_servidor);
+
+        if(kernel_apagado) break;
 
         // Crear thread para cada cliente
         pthread_t tid_cliente;

@@ -49,6 +49,8 @@ void *planificador_corto_plazo(void *args){
         log_info(contexto->logger, "Esperando un cpu libre");
         sem_wait(&sem_cpus_libres); // Esperamos a que haya una cpu libre
 
+        if(kernel_apagado) break; 
+
         int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
         t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
         info->socket = socket_cpu;
@@ -151,6 +153,7 @@ void *planificador_corto_plazo(void *args){
         break;
     }
 
+    log_warning(contexto->logger, "Planificador de corto plazo finalizado");
     return NULL;
 }
 

@@ -32,7 +32,7 @@ void *planificador_largo_plazo(void *args){
         
     }
 
-    log_info(contexto->logger, "Planificador de largo plazo finalizado");
+    log_warning(contexto->logger, "Planificador de largo plazo finalizado");
     return NULL;
 
 }
@@ -40,21 +40,39 @@ void *planificador_largo_plazo(void *args){
 void *atencion_blue_screen(void *args){
     args_planificador_largo_plazo *contexto = (args_planificador_largo_plazo*) args;
 
+    //log_info(contexto->logger, "MODO MOCK: Esperando 10 segundos para lanzar Blue Screen...");
+    //sleep(10);
+
+
     recv_blue_screen(socket_kernel_memory);
 
     log_warning(contexto->logger,"Bluee screen, el kernel_scheduler va a finalizar su ejecuccion");
 
     kernel_apagado = true;
 
+    pthread_mutex_lock(&mutex_cpus);
+    while(!list_is_empty(cpus_usadas)){
+        t_cpu_usadas* info = list_remove(cpus_usadas, 0);
+        close(info->socket);
+        free(info);
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+
+    close(socket_servidor);
+
+    finalizar_procesos();
+
     sem_post(&sem_procesos_new);
     sem_post(&sem_procesos_ready);
     sem_post(&sem_cpus_libres);
 
-    finalizar_procesos();
-
     recv_liberar_todas_las_estructuras(socket_kernel_memory);
 
-    exit(0);
+    log_info(contexto->logger, "## Sistema apagado");
+
+
+    return NULL;
 }
 
 
@@ -69,7 +87,7 @@ void finalizar_procesos(){
     }
     pthread_mutex_unlock(&mutex_cpus);
  
-   // 2. Limpiamos todas las colas de a una (New, Ready, Block, etc.)
+   
     vaciar_y_finalizar_cola(cola_new);
     vaciar_y_finalizar_cola(cola_ready);
     vaciar_y_finalizar_cola(cola_block);
