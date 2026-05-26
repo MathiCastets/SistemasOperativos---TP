@@ -63,7 +63,7 @@ void *planificador_corto_plazo(void *args){
     op_code codp;
     //recv(socket_cpu, &codp, sizeof(op_code), 0);
 
-    codp = STDIN;
+    codp = STDOUT;
 
 
     resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
@@ -236,17 +236,16 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         pthread_create(&tid_proceso, NULL, contador_de_tiempo_en_block, (void*)(intptr_t)pcb->pid); 
                         pthread_detach(tid_proceso);   
 
+                        args_io_stdout *args_stdout = malloc(sizeof(args_io_stdout));
+                        args_stdout->pid = pcb->pid;
+                        args_stdout->direccion = direccion_logica;
+                        args_stdout->tamanio = tamanio_a_leer;
+                        args_stdout->logger = logger;
 
-                        char * datos_de_memoria = pedir_datos(socket_kernel_memory,pcb->pid,direccion_logica, tamanio_a_leer);
 
-                        pthread_mutex_lock(&mutex_io_stdout);
-
-                        send_stdout(socket_io_stdout,pcb->pid,datos_de_memoria);
-                       // send_stdout(socket_io_stdout,pcb->pid,"datos_de_memoria");
-
-                        pthread_mutex_unlock(&mutex_io_stdout);
-
-                        free(datos_de_memoria);
+                        pthread_t tid_stdout;
+                        pthread_create(&tid_stdout, NULL, hilo_asincrono_stdout, args_stdout);
+                        pthread_detach(tid_stdout);
 
                         liberar_cpu(socket_cpu);
 
@@ -266,8 +265,6 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         //send_liberar_estructuras(socket_kernel_memory, pcb->pid); TODO Por lado de memoria
 
                         liberar_cpu(socket_cpu);
-
-                        pcb_destruir(pcb);
 
 
                         break;
@@ -502,9 +499,37 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
   
 
-            }
+}
 
-     
+void *hilo_asincrono_stdout(void *args){
+    args_io_stdout* args_stdout = (args_io_stdout*) args;
+    int pid = args_stdout->pid;
+    t_log* logger = args_stdout->logger;
+    int direccion = args_stdout->direccion;
+    int tamanio = args_stdout->tamanio;
+    free(args_stdout);
+
+    
+    char * datos_de_memoria = pedir_datos(socket_kernel_memory,pid ,direccion, tamanio);
+
+    if(datos_de_memoria == NULL) {
+        log_warning(logger, "## (%d) STDOUT cancelado: memoria no respondio", pid);
+        return NULL;
+    }
+
+    pthread_mutex_lock(&mutex_io_stdout);
+
+    send_stdout(socket_io_stdout,pid,datos_de_memoria);
+    //send_stdout(socket_io_stdout,pid,"datos_de_memoria");
+
+    pthread_mutex_unlock(&mutex_io_stdout);
+
+    free(datos_de_memoria);
+
+    return NULL;
+}
+
+
 
 void* thread_quantum(void* args) {
     t_args_quantum* qa = (t_args_quantum*) args;
