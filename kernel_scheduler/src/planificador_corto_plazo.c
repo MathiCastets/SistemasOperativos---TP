@@ -226,7 +226,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         liberar_cpu(socket_cpu);
 
-                        pcb_destruir(pcb);
+                        //pcb_destruir(pcb);
 
 
                         break;

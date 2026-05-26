@@ -222,7 +222,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         else if (strcmp(operacion, "EXIT") == 0) {
             // EXIT - Finaliza el proceso
 
-            send_exit_proceso(socket_ks, contexto->pid); //Se avisa al ks que el proceso termino. Tiene que ser destruido.
+            send_exit_cpu(socket_ks, contexto->pid); //Se avisa al ks que el proceso termino. Tiene que ser destruido.
 
             log_info(logger, "EXECUTE: Ejecutando EXIT para el PID: %d", contexto->pid);
 

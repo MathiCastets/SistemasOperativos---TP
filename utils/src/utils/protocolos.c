@@ -1013,7 +1013,7 @@ bool recv_exit_cpu(int socket, int *pid){
 
 bool send_exit_cpu(int socket, int pid){
     
-    t_paquete *paquete = crear_paquete(EXIT_PROC);
+    t_paquete *paquete = crear_paquete(PROCESS_EXIT);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
 
