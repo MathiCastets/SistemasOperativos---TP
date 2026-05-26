@@ -89,11 +89,14 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             if (nuevoProceso == NULL)
             {
                 log_error(logger, "## PID: %d - Error al crear proceso", pid);
+                int result = -1;
+                send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             } else
             {
                 log_info(logger, "## PID: %d - Proceso creado e inicializado exitosamente", nuevoProceso->pid);
+                int result = 0;
+                send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             }
-            send(socket_cliente, 0, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             free(path);
             agregar_proceso_a_lista(nuevoProceso);
 

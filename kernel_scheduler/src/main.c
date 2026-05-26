@@ -112,8 +112,8 @@ int main(int argc, char* argv[]) {
     sem_post(&sem_cpus_libres);
     */
 
-    // TODO:
-    send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso);
+   
+    send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso); //Facu soy leo, te descomenté estoy le agregué unos ifs y logs abajo para seguir codeando mi parte y viendo que este bien
     // avisarle al KM que existe este proceso para que guarde su contexto inicial
     int resultadoCrearProceso;
     recv(socket_km, &resultadoCrearProceso, sizeof(int), 0);
