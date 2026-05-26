@@ -409,8 +409,8 @@ bool send_pedir_contexto(int socket, int pid){ //Manda el opcode y el PID
     return enviar_paquete(paquete, socket);
 }
 
-bool enviar_contexto_a_memoria(int socket, t_contexto* contexto){
-    t_paquete* paquete = crear_paquete(ACTUALIZAR_CONTEXTO);
+bool send_contexto(int socket, t_contexto* contexto){
+    t_paquete* paquete = crear_paquete(CONTEXTO);
 
     //Empaquetacion del PID y el PC
     agregar_a_paquete(paquete, &(contexto->pid), sizeof(uint32_t));
@@ -442,7 +442,12 @@ bool enviar_contexto_a_memoria(int socket, t_contexto* contexto){
     return enviar_paquete(paquete, socket);
 }
 
-t_contexto* recibir_contexto(int socket){
+t_contexto* recv_contexto(int socket){
+    op_code cop = obtener_op_code(socket);
+    if(cop != CONTEXTO){
+        // log_error(logger, "Se esperaba CONTEXTO pero se recibio %d", cop);
+        // return NULL;
+    }
     void* payload = obtener_payload(socket);
     int offset = 0;
     int size;
@@ -755,7 +760,6 @@ bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica
     agregar_a_paquete(paquete, &pid, sizeof(int));
     agregar_a_paquete(paquete, &direccion_logica, sizeof(int));
     agregar_a_paquete(paquete,dato_memoria,strlen(dato_memoria)+1);
-    
 
     return enviar_paquete(paquete,socket);
 }
@@ -1153,19 +1157,19 @@ bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_logica_nuevo_reg
 
 
 
-bool send_mem_free_cpu(int socket,int pid,int id_segmento){
+bool send_mem_free_cpu(int socket,int pid,int direccion_logica_a_liberar){
 
     t_paquete *paquete = crear_paquete(MEM_FREE);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&id_segmento,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_logica_a_liberar,sizeof(int));
     
 
     return enviar_paquete(paquete,socket);
 }
 
 
-bool recv_mem_free_cpu(int socket,int *pid,int *id_segmento){
+bool recv_mem_free_cpu(int socket,int *pid,int *direccion_logica_a_liberar){
 
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
@@ -1173,7 +1177,7 @@ bool recv_mem_free_cpu(int socket,int *pid,int *id_segmento){
     int offset = 0;
 
     *pid = obtener_un_entero(payload,&offset);
-    *id_segmento = obtener_un_entero(payload,&offset);
+    *direccion_logica_a_liberar = obtener_un_entero(payload,&offset);
 
     destruir_payload(payload);
 
