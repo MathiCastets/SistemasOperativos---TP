@@ -33,6 +33,7 @@ typedef enum{
 
     //Mensaje entre largo plazo y kernel memory
     BLUE_SCREEN,
+    ESTRUCTURAS_LIBERADAS,
 
     //Interrupcion
     DESALOJO_COMPACTACION,
@@ -92,6 +93,8 @@ int obtener_un_entero(void* payload, int* offset);
 char* obtener_un_string(void *payload, int* offset);
 void* obtener_un_void(void* payload, int* offset);
 
+
+
 bool send_mensajeConexion(int socket_cliente, char* mensaje);
 bool recv_mensajeConexion(int socket_cliente, char**mensaje);
 
@@ -131,8 +134,8 @@ bool send_exit_proceso(int socket, uint32_t pid);
 
 
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
-bool recv_blue_screen(int socket, int *valor_fin);
-bool send_blue_screen(int socket, int valor_fin);
+bool recv_blue_screen(int socket);
+bool send_blue_screen(int socket);
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
 
 
@@ -153,6 +156,8 @@ bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
 
 bool recv_datos_guardar_en_kernel_memory(int socket, int *pid, int *direccion_logica, char **dato_memoria);
 bool send_datos_guardar_en_kernel_memory(int socket, int pid, int direccion_logica, char *dato_memoria);
+bool recv_liberar_todas_las_estructuras(int socket);
+bool send_liberar_todas_las_estructuras(int socket);
 
 bool send_liberar_estructuras(int socket, int pid);
 bool recv_liberar_estructuras(int socket, int *pid);

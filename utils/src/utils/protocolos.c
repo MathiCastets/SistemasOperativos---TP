@@ -557,7 +557,7 @@ bool send_exit_proceso(int socket, uint32_t pid){
 }
 
 /*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
-bool recv_blue_screen(int socket, int *valor_fin){
+bool recv_blue_screen(int socket){
     
     op_code codp = obtener_op_code(socket);
 
@@ -566,21 +566,35 @@ bool recv_blue_screen(int socket, int *valor_fin){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
-    int offset = 0;
-
-    *valor_fin = obtener_un_entero(payload,&offset);
-
-
     destruir_payload(payload);
 
     return true;
 }
 
 
-bool send_blue_screen(int socket, int valor_fin){
+bool send_blue_screen(int socket){
     t_paquete *paquete = crear_paquete(BLUE_SCREEN);
 
-    agregar_a_paquete(paquete,&valor_fin,sizeof(int));
+    return enviar_paquete(paquete,socket);
+}
+
+
+bool recv_liberar_todas_las_estructuras(int socket){
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != ESTRUCTURAS_LIBERADAS) return false;
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    destruir_payload(payload);
+
+    return true;
+
+}
+
+bool send_liberar_todas_las_estructuras(int socket){
+    t_paquete *paquete = crear_paquete(ESTRUCTURAS_LIBERADAS);
 
     return enviar_paquete(paquete,socket);
 }
