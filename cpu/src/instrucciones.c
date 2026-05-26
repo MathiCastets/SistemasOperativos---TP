@@ -212,6 +212,6 @@ int obtener_tam_registro(char* nombre_registro){//Funcion aux. para obtener el t
 //Funcion auxiliar que agrupa comportamiento comun para finalizar la ejecución de CPU por una syscalls
 bool finalizar_por_syscall(t_contexto* contexto, int socket_km){
     contexto->pc++; //Para que cuando el proceso vuelva a ejecutarse, continue con la siguiente instruccion.
-    enviar_contexto_a_memoria(socket_km, contexto);
+    send_contexto(socket_km, contexto);
     return false;
 }

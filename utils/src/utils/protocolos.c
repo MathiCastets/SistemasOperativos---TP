@@ -409,8 +409,8 @@ bool send_pedir_contexto(int socket, int pid){ //Manda el opcode y el PID
     return enviar_paquete(paquete, socket);
 }
 
-bool enviar_contexto_a_memoria(int socket, t_contexto* contexto){
-    t_paquete* paquete = crear_paquete(ACTUALIZAR_CONTEXTO);
+bool send_contexto(int socket, t_contexto* contexto){
+    t_paquete* paquete = crear_paquete(CONTEXTO);
 
     //Empaquetacion del PID y el PC
     agregar_a_paquete(paquete, &(contexto->pid), sizeof(uint32_t));
@@ -442,10 +442,10 @@ bool enviar_contexto_a_memoria(int socket, t_contexto* contexto){
     return enviar_paquete(paquete, socket);
 }
 
-t_contexto* recibir_contexto(int socket){
+t_contexto* recv_contexto(int socket){
     op_code cop = obtener_op_code(socket);
-    if(cop != ACTUALIZAR_CONTEXTO){
-        // log_error(logger, "Se esperaba ACTUALIZAR_CONTEXTO pero se recibio %d", cop);
+    if(cop != CONTEXTO){
+        // log_error(logger, "Se esperaba CONTEXTO pero se recibio %d", cop);
         // return NULL;
     }
     void* payload = obtener_payload(socket);

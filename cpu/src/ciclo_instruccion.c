@@ -49,7 +49,7 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
                 log_info(logger, "## Interrupción recibida");
                 
                 // Mismo flujo que la syscall: guardamos contexto y devolvemos PID
-                enviar_contexto_a_memoria(socket_km, contexto_actual);
+                send_contexto(socket_km, contexto_actual);
                 send_desalojo_por_interrupcion(socket_ks, contexto_actual->pid);
                 
                 seguir_ejecutando = false; // Rompemos el bucle

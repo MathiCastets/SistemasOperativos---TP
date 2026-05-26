@@ -25,7 +25,7 @@ typedef enum{
     
     // Operaciones de contexto y ejecucion
     PEDIR_CONTEXTO,
-    ACTUALIZAR_CONTEXTO,
+    CONTEXTO,
     DISPATCH,
     FETCH_INSTRUCCION,
     INTERRUPCION,
@@ -124,8 +124,8 @@ bool send_fin_io(int socket, int pid);
 
 // CPU <-> Kernel Memory / Kernel Scheduler
 bool send_pedir_contexto(int socket, int pid);
-bool enviar_contexto_a_memoria(int socket, t_contexto* contexto);
-t_contexto* recibir_contexto(int socket);
+bool send_contexto(int socket, t_contexto* contexto);
+t_contexto* recv_contexto(int socket);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
 bool recv_dispatch(int socket, int *pid);

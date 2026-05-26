@@ -25,6 +25,23 @@ void agregar_proceso_a_lista(t_proceso* nuevo_proceso) {
     pthread_mutex_unlock(&mutex_lista_procesos);  // SIGNAL(mutex_lista_procesos);
 }
 
+void eliminar_proceso_de_lista(uint32_t pid) {
+    bool pid_valido(void* p) {
+        return ((t_proceso*)p)->pid == pid;
+    }
+
+    pthread_mutex_lock(&mutex_lista_procesos);
+    t_proceso* proceso = list_remove_by_condition(lista_procesos, pid_valido);
+    pthread_mutex_unlock(&mutex_lista_procesos);
+
+    if (proceso != NULL) {
+        list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
+        free(proceso->path_instrucciones);
+        free(proceso);
+        log_info(logger, "## PID: %d - Estructuras del proceso liberadas", pid);
+    }
+}
+
 t_proceso* crear_proceso(int pid, char* path_instrucciones) {
     t_proceso* proceso = malloc(sizeof(t_proceso));
     if (proceso == NULL) return NULL;
@@ -60,7 +77,7 @@ t_contexto* crear_contexto(int pid) {
 }
 
 
-char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
+t_proceso* obtener_proceso_por_pid(uint32_t pid) {
     bool pid_valido(void* p) {
         return ((t_proceso*)p)->pid == pid;
     }
@@ -69,6 +86,11 @@ char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
     t_proceso* proceso = list_find(lista_procesos, pid_valido);
     pthread_mutex_unlock(&mutex_lista_procesos);
 
+    return proceso;
+}
+
+char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
+    t_proceso* proceso = obtener_proceso_por_pid(pid);
     if (proceso == NULL) {
         log_error(logger, "Error: No se encontró el proceso con PID %d", pid);
         return strdup("EXIT");

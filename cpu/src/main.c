@@ -103,7 +103,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
             //Pide y recibe el contexto del KMemory
             send_pedir_contexto(socket_km,pid); 
             log_info(logger, "Pedido contexto para PID: %d", pid);
-            t_contexto* contexto_actual = recibir_contexto(socket_km);
+            t_contexto* contexto_actual = recv_contexto(socket_km);
             log_info(logger, "Contexto recibido para PID: %d", pid);
 
             //Iniciamos el ciclo de instruccion

@@ -86,19 +86,13 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
             log_info(logger, "## PID: %d - Pedir Contexto", pid);
             
-            t_contexto* contexto_mock = malloc(sizeof(t_contexto));
-            contexto_mock->pid = pid;
-            contexto_mock->pc = 0;
-            contexto_mock->ax = contexto_mock->bx = contexto_mock->cx = contexto_mock->dx = 0;
-            contexto_mock->eax = contexto_mock->ebx = contexto_mock->ecx = contexto_mock->edx = 0;
-            contexto_mock->si = contexto_mock->di = 0;
-            contexto_mock->tabla_segmentos = list_create();
-            
-            enviar_contexto_a_memoria(socket_cliente, contexto_mock);
-            log_info(logger, "## PID: %d - Contexto Enviado", pid);
-            
-            list_destroy(contexto_mock->tabla_segmentos);
-            free(contexto_mock);
+            t_proceso* proceso = obtener_proceso_por_pid(pid);
+            if (proceso != NULL) {
+                send_contexto(socket_cliente, &(proceso->contexto));
+                log_info(logger, "## PID: %d - Contexto Enviado", pid);
+            } else {
+                log_error(logger, "## PID: %d - Proceso no encontrado al pedir contexto", pid);
+            }
             break;
         }
         case FETCH_INSTRUCCION:{
@@ -116,9 +110,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             free(instruccion);
             break;
         }
-        case ACTUALIZAR_CONTEXTO:{
-            // No podemos usar recibir_contexto porque ya consumimos el opcode 'cop'
-            // Necesitamos una version que no consuma el opcode
+        case CONTEXTO:{
             void* payload = obtener_payload(socket_cliente);
             int offset = 0;
             int size;
@@ -126,18 +118,80 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             t_contexto* contexto_actualizado = malloc(sizeof(t_contexto));
             contexto_actualizado->tabla_segmentos = list_create();
             
+            //Desempaquetacion de PID y PC
             size = obtener_size(payload, &offset);
             memcpy(&(contexto_actualizado->pid), payload + offset, sizeof(uint32_t)); offset += size;
             size = obtener_size(payload, &offset);
             memcpy(&(contexto_actualizado->pc), payload + offset, sizeof(uint32_t)); offset += size;
 
-            // Desempaquetar el resto... (simplificado para el mock)
+            //Desmpaquetacion de registros de 1byte
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->ax), payload + offset, sizeof(uint8_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->bx), payload + offset, sizeof(uint8_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->cx), payload + offset, sizeof(uint8_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->dx), payload + offset, sizeof(uint8_t)); offset += size;
+
+            //Desmpaquetacion de registros de 4 bytes
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->eax), payload + offset, sizeof(uint32_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->ebx), payload + offset, sizeof(uint32_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->ecx), payload + offset, sizeof(uint32_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->edx), payload + offset, sizeof(uint32_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->si), payload + offset, sizeof(uint32_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->di), payload + offset, sizeof(uint32_t)); offset += size;
+
+            //Desempaquetacion y reconstruccion de la TS
+            int cant_segmentos;
+            size = obtener_size(payload, &offset);
+            memcpy(&cant_segmentos, payload + offset, sizeof(int)); offset += size;
+
+            for(int i=0; i<cant_segmentos;i++){
+                t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
+                size = obtener_size(payload, &offset);
+                memcpy(nuevo_segmento, payload + offset, sizeof(t_segmento)); offset += size;
+                list_add(contexto_actualizado->tabla_segmentos, nuevo_segmento);
+            }
             destruir_payload(payload);
 
             log_info(logger, "## PID: %d - Actualizar Contexto Recibido (PC: %d)", contexto_actualizado->pid, contexto_actualizado->pc);
             
-            list_destroy_and_destroy_elements(contexto_actualizado->tabla_segmentos, free);
-            free(contexto_actualizado);
+            t_proceso* proceso = obtener_proceso_por_pid(contexto_actualizado->pid);
+            if (proceso != NULL) {
+                // Liberar la tabla de segmentos vieja
+                list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
+                // Actualizar contexto
+                proceso->contexto = *contexto_actualizado;
+                
+                log_info(logger, "## PID: %d - Contexto Actualizado. Registros: AX:%d, BX:%d, CX:%d, DX:%d, EAX:%d, EBX:%d, ECX:%d, EDX:%d, SI:%d, DI:%d, PC:%d", 
+                         proceso->pid, proceso->contexto.ax, proceso->contexto.bx, proceso->contexto.cx, proceso->contexto.dx,
+                         proceso->contexto.eax, proceso->contexto.ebx, proceso->contexto.ecx, proceso->contexto.edx,
+                         proceso->contexto.si, proceso->contexto.di, proceso->contexto.pc);
+
+                // Nota: no liberamos el contexto_actualizado->tabla_segmentos porque ahora es propiedad del proceso
+                free(contexto_actualizado);
+            } else {
+                log_error(logger, "## PID: %d - Proceso no encontrado al actualizar contexto", contexto_actualizado->pid);
+                list_destroy_and_destroy_elements(contexto_actualizado->tabla_segmentos, free);
+                free(contexto_actualizado);
+            }
+            break;
+        }
+        case PROCESS_EXIT:{
+            void* payload = obtener_payload(socket_cliente);
+            int offset = 0;
+            uint32_t pid = obtener_un_entero(payload, &offset);
+            destruir_payload(payload);
+
+            log_info(logger, "## PID: %d - Finalizando proceso", pid);
+            eliminar_proceso_de_lista(pid);
             break;
         }
         default:

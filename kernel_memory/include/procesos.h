@@ -23,9 +23,11 @@ typedef struct {
 
 void inicializar_lista_procesos();
 void agregar_proceso_a_lista(t_proceso* nuevo_proceso);
+void eliminar_proceso_de_lista(uint32_t pid);
 t_proceso* crear_proceso(int pid, char* path_instrucciones);
 t_contexto* crear_contexto(int pid);
 char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc);
+t_proceso* obtener_proceso_por_pid(uint32_t pid);
 
 
 
