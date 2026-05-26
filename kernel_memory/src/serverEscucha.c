@@ -1,11 +1,9 @@
 #include "../include/serverEscucha.h"
-#include "../include/config_kernel_memory.h"
-#include <stdio.h>
-#include <commons/string.h>
+
 
 static char* mock_obtener_instruccion(uint32_t pid, uint32_t pc) {
     char* basepath = obtener_scripts_basepath();
-    char* path = string_from_format("%s/prueba_gemini.txt", basepath);
+    char* path = string_from_format("%s/pid%d.txt", basepath, pid);
     FILE* f = fopen(path, "r");
     free(path);
     if (!f) {
