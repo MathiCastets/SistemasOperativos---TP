@@ -1,5 +1,31 @@
 #include "../include/serverEscucha.h"
 
+
+static char* mock_obtener_instruccion(uint32_t pid, uint32_t pc) {
+    char* basepath = obtener_scripts_basepath();
+    char* path = string_from_format("%s/pid%d.txt", basepath, pid);
+    FILE* f = fopen(path, "r");
+    free(path);
+    if (!f) {
+        return strdup("EXIT");
+    }
+
+    char* line = NULL;
+    size_t len = 0;
+    uint32_t current_pc = 0;
+    while (getline(&line, &len, f) != -1) {
+        if (current_pc == pc) {
+            line[strcspn(line, "\r\n")] = 0;
+            fclose(f);
+            return line;
+        }
+        current_pc++;
+    }
+    fclose(f);
+    if (line) free(line);
+    return strdup("EXIT");
+}
+
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
 
@@ -43,12 +69,77 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             int id_cpu;
             recv_mensaje_handshake(socket_cliente,&id_cpu);
             log_info(logger,"## CPU %d Conectada",id_cpu);
+            int tam_max_segmento = obtener_segment_max_size();
+            send(socket_cliente, &tam_max_segmento, sizeof(int), 0);
             break;
         }
         case HANDSHAKE_SWAP:{
             int dato;
             recv_mensaje_handshake(socket_cliente,&dato);
             log_info(logger,"## SWAP Conectada");
+            break;
+        }
+        case PEDIR_CONTEXTO:{
+            void* payload = obtener_payload(socket_cliente);
+            int offset = 0;
+            uint32_t pid = obtener_un_entero(payload, &offset);
+            destruir_payload(payload);
+            
+            log_info(logger, "## PID: %d - Pedir Contexto", pid);
+            
+            t_contexto* contexto_mock = malloc(sizeof(t_contexto));
+            contexto_mock->pid = pid;
+            contexto_mock->pc = 0;
+            contexto_mock->ax = contexto_mock->bx = contexto_mock->cx = contexto_mock->dx = 0;
+            contexto_mock->eax = contexto_mock->ebx = contexto_mock->ecx = contexto_mock->edx = 0;
+            contexto_mock->si = contexto_mock->di = 0;
+            contexto_mock->tabla_segmentos = list_create();
+            
+            enviar_contexto_a_memoria(socket_cliente, contexto_mock);
+            log_info(logger, "## PID: %d - Contexto Enviado", pid);
+            
+            list_destroy(contexto_mock->tabla_segmentos);
+            free(contexto_mock);
+            break;
+        }
+        case FETCH_INSTRUCCION:{
+            void* payload = obtener_payload(socket_cliente);
+            int offset = 0;
+            uint32_t pid = obtener_un_entero(payload, &offset);
+            uint32_t pc = obtener_un_entero(payload, &offset);
+            destruir_payload(payload);
+            
+            log_info(logger, "## PID: %d - Pedir Instruccion: %d", pid, pc);
+            char* instruccion = mock_obtener_instruccion(pid, pc);
+            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+            
+            send_mensajeConexion(socket_cliente, instruccion);
+            free(instruccion);
+            break;
+        }
+        case ACTUALIZAR_CONTEXTO:{
+            // No podemos usar recibir_contexto porque ya consumimos el opcode 'cop'
+            // Necesitamos una version que no consuma el opcode
+            void* payload = obtener_payload(socket_cliente);
+            int offset = 0;
+            int size;
+
+            t_contexto* contexto_actualizado = malloc(sizeof(t_contexto));
+            contexto_actualizado->tabla_segmentos = list_create();
+            
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->pid), payload + offset, sizeof(uint32_t)); offset += size;
+            size = obtener_size(payload, &offset);
+            memcpy(&(contexto_actualizado->pc), payload + offset, sizeof(uint32_t)); offset += size;
+
+            // Desempaquetar el resto... (simplificado para el mock)
+            destruir_payload(payload);
+
+            log_info(logger, "## PID: %d - Actualizar Contexto Recibido (PC: %d)", contexto_actualizado->pid, contexto_actualizado->pc);
+            
+            list_destroy_and_destroy_elements(contexto_actualizado->tabla_segmentos, free);
+            free(contexto_actualizado);
+            break;
         }
         default:
             break;

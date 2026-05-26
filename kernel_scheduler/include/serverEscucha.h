@@ -8,6 +8,7 @@
 #include "pcb.h"
 #include "colas_estado.h"
 #include "iniciar_modulos.h"
+#include "planificador_corto_plazo.h"
 
 typedef struct {
     t_log *logger;
@@ -22,5 +23,7 @@ typedef struct {
 } args_cliente;
 
 void* servidor_escucha(void* args);
+
+void guardar_socket_io(char * tipo_io, int  socket_cliente);
 
 #endif

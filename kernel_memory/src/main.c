@@ -56,13 +56,24 @@ int main(int argc, char* argv[]) {
 
     
 
-    //t_list* lista_procesos = list_create();
+    t_list* lista_procesos = list_create();
     
+
+
+
+
+
     /*
     //TODO: 
     * lograr recibir la del scheduler la llamada a la funcion crear_proceso
     enviarle el PCB completo e inicializado
-    *   responder OK a lecturas de memoria
+    * recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
+    //AHORA: con el mock, cada vez que la CPU me pide una instruccion, le mando la misma (pid0.txt) y le hago un log de lo que me pidio
+     * luego, cuando reciba el actualizar contexto, hago un log del PID y el PC que me mandan
+     * por ultimo, destruir el contexto recibido para evitar memory leaks
+     * LO QUE TENGO QUE HACER:
+     * al recibir el pid JUNTO CON SU PATH desde KS, crear el PCB con su tabla de segmentos vacia, y agregarlo a la lista de procesos
+     * luego, al recibir el pedido de instruccion desde CPU, buscar el path correspondiente al pid, y enviarle la instruccion correspondiente a su PC
 
     * 1) recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
         se llama send init proc

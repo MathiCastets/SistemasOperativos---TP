@@ -89,23 +89,29 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     /*---------------------LOGICA DEL CPU---------------------------*/
     log_info(logger, "CPU listo para recibir procesos del Kernel.");
     
+
+
+
     while(1){
         op_code cop = obtener_op_code(socket_ks);
 
-        if(cop == DISPATCH){
+        if(cop == EXECUTE_PROC){
             int pid;
             recv_dispatch(socket_ks, &pid); //Recibo el PID desde el scheduler
+            log_info(logger, "PID recibido del Scheduler: %d", pid);
 
             //Pide y recibe el contexto del KMemory
             send_pedir_contexto(socket_km,pid); 
+            log_info(logger, "Pedido contexto para PID: %d", pid);
             t_contexto* contexto_actual = recibir_contexto(socket_km);
+            log_info(logger, "Contexto recibido para PID: %d", pid);
 
             //Iniciamos el ciclo de instruccion
             iniciar_ciclo_instruccion(socket_ks, socket_km, logger, contexto_actual); //Termina si hubo una syscall o interrupcion
 
             destruir_contexto(contexto_actual);//Libero el contexto local, para esperar otro proceso
         } else {
-            log_error(logger,"Se recibio un codigo inesperado del Scheduler");
+            log_error(logger,"Se recibio un codigo inesperado del Scheduler: %d", cop);
             break;
         }
     }
