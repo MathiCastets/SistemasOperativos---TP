@@ -2,30 +2,6 @@
 
 
 extern char* scripts_basepath;
-static char* mock_obtener_instruccion(uint32_t pid, uint32_t pc) {
-    log_info(logger, "Obteniendo instrucción para PID: %d, PC: %d desde basepath: %s", pid, pc, scripts_basepath);
-    char* path = string_from_format("%s/pid%d.txt", scripts_basepath, pid);
-    FILE* f = fopen(path, "r");
-    free(path);
-    if (!f) {
-        return strdup("EXIT");
-    }
- 
-    char* line = NULL;
-    size_t len = 0;
-    uint32_t current_pc = 0;
-    while (getline(&line, &len, f) != -1) {
-        if (current_pc == pc) {
-            line[strcspn(line, "\r\n")] = 0;
-            fclose(f);
-            return line;
-        }
-        current_pc++;
-    }
-    fclose(f);
-    if (line) free(line);
-    return strdup("EXIT");
-}
 
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
@@ -132,9 +108,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             uint32_t pc = obtener_un_entero(payload, &offset);
             destruir_payload(payload);
             
-            log_info(logger, "## PID: %d - Pedir Instruccion: %d", pid, pc);
-            char* instruccion = mock_obtener_instruccion(pid, pc);
-            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+            log_info(logger, "## PID: %d - Se recibio un pedido de Instruccion co el PC: %d", pid, pc);
+            char* instruccion = obtener_siguiente_instruccion(pid, pc);
+            log_info(logger, "## PID: %d -  instrucción del PC: %d obtenida - Instrucción: %s", pid, pc, instruccion);
             
             send_mensajeConexion(socket_cliente, instruccion);
             free(instruccion);

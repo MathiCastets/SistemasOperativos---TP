@@ -25,6 +25,7 @@ void inicializar_lista_procesos();
 void agregar_proceso_a_lista(t_proceso* nuevo_proceso);
 t_proceso* crear_proceso(int pid, char* path_instrucciones);
 t_contexto* crear_contexto(int pid);
+char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc);
 
 
 

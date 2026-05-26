@@ -1,4 +1,6 @@
 #include "../include/procesos.h"
+#include <commons/string.h>
+#include "../include/config_kernel_memory.h"
 
  // Al ponerle 'static', la variable se vuelve PRIVADA de este archivo.
 // Nadie desde afuera puede tocar la lista directamente.
@@ -57,3 +59,42 @@ t_contexto* crear_contexto(int pid) {
     return contexto;
 }
 
+
+char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
+    bool pid_valido(void* p) {
+        return ((t_proceso*)p)->pid == pid;
+    }
+
+    pthread_mutex_lock(&mutex_lista_procesos);
+    t_proceso* proceso = list_find(lista_procesos, pid_valido);
+    pthread_mutex_unlock(&mutex_lista_procesos);
+
+    if (proceso == NULL) {
+        log_error(logger, "Error: No se encontró el proceso con PID %d", pid);
+        return strdup("EXIT");
+    }
+
+    char* path = string_from_format("%s/%s", obtener_scripts_basepath(), proceso->path_instrucciones);
+    FILE* f = fopen(path, "r");
+    if (!f) {
+        log_error(logger, "Error: No se pudo abrir el archivo de pseudocodigo en la ruta %s", path);
+        free(path);
+        return strdup("EXIT");
+    }
+    free(path);
+ 
+    char* line = NULL;
+    size_t len = 0;
+    uint32_t current_pc = 0;
+    while (getline(&line, &len, f) != -1) {
+        if (current_pc == pc) {
+            line[strcspn(line, "\r\n")] = 0;
+            fclose(f);
+            return line;
+        }
+        current_pc++;
+    }
+    fclose(f);
+    if (line) free(line);
+    return strdup("EXIT");
+}
