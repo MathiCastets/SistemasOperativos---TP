@@ -1,5 +1,6 @@
 #include "../include/serverEscucha.h"
 
+extern t_list* lista_procesos;
 extern t_log* logger;
 extern char* scripts_basepath;
 static char* mock_obtener_instruccion(uint32_t pid, uint32_t pc) {
@@ -85,17 +86,18 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             char* path;
             recv_init_proc(socket_cliente, &pid, &path);
             log_info(logger,"## PID: %d - Pedido de creación de proceso con path: %s", pid, path);
-            int resultadoCrearProceso = crear_proceso(pid, path);
-            if (resultadoCrearProceso == -1)
+            t_proceso* nuevoProceso = crear_proceso(pid, path);
+            if (nuevoProceso == NULL)
             {
                 log_error(logger, "## PID: %d - Error al crear proceso", pid);
             } else
             {
-                log_info(logger, "## PID: %d - Proceso creado e inicializado exitosamente", pid);
+                log_info(logger, "## PID: %d - Proceso creado e inicializado exitosamente", nuevoProceso->pid);
             }
-            send(socket_cliente, &resultadoCrearProceso, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
+            send(socket_cliente, 0, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             free(path);
-            //añadir_proces_a_lista(pid, path);
+            agregar_proceso_a_lista(nuevoProceso);
+
             break;
         }
         case PEDIR_CONTEXTO:{
