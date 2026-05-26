@@ -1,7 +1,6 @@
 #include "../include/serverEscucha.h"
 
-extern t_list* lista_procesos;
-extern t_log* logger;
+
 extern char* scripts_basepath;
 static char* mock_obtener_instruccion(uint32_t pid, uint32_t pc) {
     log_info(logger, "Obteniendo instrucción para PID: %d, PC: %d desde basepath: %s", pid, pc, scripts_basepath);

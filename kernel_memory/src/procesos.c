@@ -12,19 +12,15 @@ void inicializar_lista_procesos() {
     // Inicializamos el mutex. El segundo parámetro (NULL) es para atributos por defecto.
     pthread_mutex_init(&mutex_lista_procesos, NULL);
     
-    //log_info(logger, "Lista de procesos inicializada");
-    //TODO: pedirle a GEMINI CLI que me cree un logger_kernel_memory.c y logger_kernel_memory.h, y mueva todo lo relacionado con el logger ahi, asi puedo usar loggera en cualquier modulo sin prolema solo incluyendo logger.h (de la misma forma que ya está config_kernel_memory.h)
+    log_info(logger, "Lista de procesos inicializada");
 }
 
 void agregar_proceso_a_lista(t_proceso* nuevo_proceso) {
-    // Tomamos el mutex (wait). Si otro hilo lo tiene, este hilo se bloquea acá hasta que se libere.
-    pthread_mutex_lock(&mutex_lista_procesos);
     
-    // ZONA CRÍTICA: solo un hilo a la vez puede ejecutar esta línea.
+    pthread_mutex_lock(&mutex_lista_procesos); // WAIT(mutex_lista_procesos);
     list_add(lista_procesos, nuevo_proceso);
-    
-    // Liberamos el mutex (signal), dejando que otro hilo pueda entrar a la zona crítica.
-    pthread_mutex_unlock(&mutex_lista_procesos);
+    log_info(logger, "Proceso con PID %d agregado a la lista de procesos", nuevo_proceso->pid);
+    pthread_mutex_unlock(&mutex_lista_procesos);  // SIGNAL(mutex_lista_procesos);
 }
 
 t_proceso* crear_proceso(int pid, char* path_instrucciones) {
@@ -46,7 +42,7 @@ t_proceso* crear_proceso(int pid, char* path_instrucciones) {
     }
 
     proceso->contexto = *contexto; 
-    free(contexto); // Liberamos el puntero auxiliar para evitar fugas de memoria, ya que la estructura se copió por valor
+    free(contexto); 
     return proceso;
 }
 

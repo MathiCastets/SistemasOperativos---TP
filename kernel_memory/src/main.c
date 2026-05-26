@@ -1,6 +1,5 @@
 #include "../include/main.h"
 
-t_log *logger = NULL;
 char* scripts_basepath = NULL;
 
 int main(int argc, char* argv[]) {
@@ -16,7 +15,7 @@ int main(int argc, char* argv[]) {
     }
 
     crear_config(argv[1]);
-    logger = log_create("kernel_memory.log","kernelMemory",1,log_level_from_string(obtener_log_level()));
+    crear_logger();
 
     scripts_basepath = obtener_scripts_basepath();
     DIR* dir = opendir(scripts_basepath);
@@ -24,7 +23,7 @@ int main(int argc, char* argv[]) {
         closedir(dir);
     } else {
         log_error(logger, "La ruta de SCRIPTS_BASEPATH ('%s') no es un directorio válido. Terminando el programa...", scripts_basepath);
-        log_destroy(logger);
+        destruir_logger();
         return EXIT_FAILURE;
     }
     int segment_max_size = obtener_segment_max_size();
@@ -106,7 +105,8 @@ int main(int argc, char* argv[]) {
     
     pthread_join(tid_servidor, NULL);
     int sockets_a_cerrar[] = {socket_kernel_memory};
-    terminar_programa(logger, sockets_a_cerrar, 1);
+    terminar_programa(NULL, sockets_a_cerrar, 1);
+    destruir_logger();
 
     return 0;
 }
