@@ -4,7 +4,6 @@ char* scripts_basepath = NULL;
 
 int main(int argc, char* argv[]) {
     saludar("kernel_memory");
-
     //iniciamos con el servidor con el nombre del mismo y la ip 
     // y puerto que tiene asociado.
 
