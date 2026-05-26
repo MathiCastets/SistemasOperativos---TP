@@ -1,9 +1,10 @@
 #include "../include/main.h"
 
+t_log *logger = NULL;
+char* scripts_basepath = NULL;
+
 int main(int argc, char* argv[]) {
     saludar("kernel_memory");
-
-    t_log *logger;
 
     //iniciamos con el servidor con el nombre del mismo y la ip 
     // y puerto que tiene asociado.
@@ -17,7 +18,7 @@ int main(int argc, char* argv[]) {
     crear_config(argv[1]);
     logger = log_create("kernel_memory.log","kernelMemory",1,log_level_from_string(obtener_log_level()));
 
-    char* scripts_basepath = obtener_scripts_basepath();
+    scripts_basepath = obtener_scripts_basepath();
     DIR* dir = opendir(scripts_basepath);
     if (dir) {
         closedir(dir);

@@ -1,15 +1,16 @@
 #include "../include/serverEscucha.h"
 
-
+extern t_log* logger;
+extern char* scripts_basepath;
 static char* mock_obtener_instruccion(uint32_t pid, uint32_t pc) {
-    char* basepath = obtener_scripts_basepath();
-    char* path = string_from_format("%s/pid%d.txt", basepath, pid);
+    log_info(logger, "Obteniendo instrucción para PID: %d, PC: %d desde basepath: %s", pid, pc, scripts_basepath);
+    char* path = string_from_format("%s/pid%d.txt", scripts_basepath, pid);
     FILE* f = fopen(path, "r");
     free(path);
     if (!f) {
         return strdup("EXIT");
     }
-
+ 
     char* line = NULL;
     size_t len = 0;
     uint32_t current_pc = 0;
