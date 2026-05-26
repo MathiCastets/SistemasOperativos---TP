@@ -66,7 +66,13 @@ void *planificador_corto_plazo(void *args){
 
             sem_wait(&sem_cpus_libres);
             int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+            t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
+            info->socket = socket_cpu;
+            info->pid = pcb->pid;
+            list_add(cpus_usadas, info);
+            
             cambiar_estado(pcb, EXEC);
+
             //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) // TODO: CPU
 
             t_args_quantum* qa = malloc(sizeof(t_args_quantum));
@@ -380,13 +386,57 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, tamanio_registro);
 
-                        send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
+                        if (direccion_logica_nuevo_registro >= 0){
+                            
+                            send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
+
+                            cambiar_estado(pcb,READY);
+                            sem_post(&sem_procesos_ready);
+
+                            liberar_cpu(socket_cpu); 
+
+                        } else if(direccion_logica_nuevo_registro == SIN_ESPACIO){
+                            log_info(logger, "## Inicio compactacion");
+
+                            if(!list_is_empty(cpus_usadas)) {
+                                pthread_mutex_lock(&mutex_cpus);
+                                for (int i = 0; i < list_size(cpus_usadas); i++) {
+                                    t_cpu_usadas* info = list_get(cpus_usadas, i);
+                                    if(info->socket != socket_cpu){
+                                        //send_desalojo_cpu(info->socket, INTERRUPCION);
+                                    }
+                                    
+                                    }
+                                    while (list_size(cpus_usadas) > 1) {
+                                        pthread_mutex_unlock(&mutex_cpus);
+                                        usleep(10000);
+                                        pthread_mutex_lock(&mutex_cpus);
+                                    }
+                                    pthread_mutex_unlock(&mutex_cpus);
+                                
+                                }
+
+                            send_compactacion_kernel_memory(socket_kernel_memory);
+                            recv_fin_compactacion_kernel_memory(socket_kernel_memory);
+                                            
+                                //sleep(3);
+                                //compactacion_realizada = 1;
+
+                            log_info(logger, "## Fin compactacion");
+                            
+                            pthread_mutex_lock(&mutex_colas);
+                            list_add_in_index(cola_ready, 0, pcb);
+                            pthread_mutex_unlock(&mutex_colas);
+                            cambiar_estado(pcb,READY);
+                            sem_post(&sem_procesos_ready);
+
+                            liberar_cpu(socket_cpu);
+                        }
+
+                        
 
 
-                        cambiar_estado(pcb,READY);
-                        sem_post(&sem_procesos_ready);
-
-                        liberar_cpu(socket_cpu);              
+                                    
 
                         break;
                     }
@@ -481,37 +531,39 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
                 pcb->ya_esta_inicializado = true;
                 log_warning(logger, "## (%d) Inicializado con éxito", pcb->pid);
             } else {
-                log_info(logger, "## Inicio compactacion");
-
-                if (!list_is_empty(cpus_usadas)) {
-                    pthread_mutex_lock(&mutex_cpus);
-                    for (int i = 0; i < list_size(cpus_usadas); i++) {
-                        t_cpu_usadas* info = list_get(cpus_usadas, i);
-                        // send_desalojo_cpu(info->socket, DESALOJO_COMPACTACION);
-                    }
-
-
-                    while (!list_is_empty(cpus_usadas)) {
-                        pthread_mutex_unlock(&mutex_cpus);
-                        usleep(10000);
-                        pthread_mutex_lock(&mutex_cpus);
-                    }
-                    pthread_mutex_unlock(&mutex_cpus);
-
-                    
-                }
-
-                send_compactacion_kernel_memory(socket_kernel_memory);
-                recv_fin_compactacion_kernel_memory(socket_kernel_memory);
-                
-                //sleep(3);
-                //compactacion_realizada = 1;
-
-                log_info(logger, "## Fin compactacion");
+                ejecutar_compactacion(logger);
             }
         }
 
     return pcb;
+}
+
+void ejecutar_compactacion(t_log *logger){
+    log_info(logger, "## Inicio compactacion");
+
+    if(!list_is_empty(cpus_usadas)) {
+        pthread_mutex_lock(&mutex_cpus);
+        for (int i = 0; i < list_size(cpus_usadas); i++) {
+            t_cpu_usadas* info = list_get(cpus_usadas, i);
+            // send_desalojo_cpu(info->socket, INTERRUPCION);
+            }
+            while (!list_is_empty(cpus_usadas)) {
+                pthread_mutex_unlock(&mutex_cpus);
+                usleep(10000);
+                pthread_mutex_lock(&mutex_cpus);
+            }
+            pthread_mutex_unlock(&mutex_cpus);
+        
+        }
+
+        send_compactacion_kernel_memory(socket_kernel_memory);
+        recv_fin_compactacion_kernel_memory(socket_kernel_memory);
+                    
+        //sleep(3);
+        //compactacion_realizada = 1;
+
+        log_info(logger, "## Fin compactacion");
+
 }
 
 
