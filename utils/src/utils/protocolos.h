@@ -25,7 +25,7 @@ typedef enum{
     
     // Operaciones de contexto y ejecucion
     PEDIR_CONTEXTO,
-    ACTUALIZAR_CONTEXTO,
+    CONTEXTO,
     DISPATCH,
     FETCH_INSTRUCCION,
     INTERRUPCION,
@@ -121,8 +121,8 @@ bool send_fin_io(int socket, int pid);
 
 // CPU <-> Kernel Memory / Kernel Scheduler
 bool send_pedir_contexto(int socket, int pid);
-bool enviar_contexto_a_memoria(int socket, t_contexto* contexto);
-t_contexto* recibir_contexto(int socket);
+bool send_contexto(int socket, t_contexto* contexto);
+t_contexto* recv_contexto(int socket);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
 bool recv_dispatch(int socket, int *pid);
@@ -161,8 +161,8 @@ bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
 bool recv_new_process_cpu(int socket, char** path, int *prioridad);
 bool send_new_process_cpu(int socket, char *path, int prioridad);
 bool recv_mem_alloc_cpu(int socket, int *pid, int *tamanio_registro);
-bool send_mem_alloqueada_cpu(int socket, int pid, int id_segmento);
-bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
+bool send_mem_alloqueada_cpu(int socket, int pid, int direccion_logica_nuevo_registro);
+bool recv_mem_free_cpu(int socket, int *pid, int *direccion_logica_a_liberar);
 
 // Kernel Scheduler <-> Kernel Memory
 int solicitar_memoria(int socket, int pid, int tamanio_registro);
