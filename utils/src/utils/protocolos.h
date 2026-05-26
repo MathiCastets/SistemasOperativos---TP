@@ -96,8 +96,6 @@ int obtener_un_entero(void* payload, int* offset);
 char* obtener_un_string(void *payload, int* offset);
 void* obtener_un_void(void* payload, int* offset);
 
-bool recv_blue_screen(int socket);
-bool send_blue_screen(int socket);
 
 bool send_mensajeConexion(int socket_cliente, char* mensaje);
 bool recv_mensajeConexion(int socket_cliente, char**mensaje);
