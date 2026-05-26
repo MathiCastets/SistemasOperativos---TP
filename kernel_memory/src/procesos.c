@@ -8,6 +8,11 @@ static t_list* lista_procesos = NULL;
 
 pthread_mutex_t mutex_lista_procesos;
 
+static uint32_t pid_buscado;
+static bool _proceso_tiene_pid(void* p) {
+    return ((t_proceso*)p)->pid == pid_buscado;
+}
+
 void inicializar_lista_procesos() {
     lista_procesos = list_create();
     
@@ -26,12 +31,9 @@ void agregar_proceso_a_lista(t_proceso* nuevo_proceso) {
 }
 
 void eliminar_proceso_de_lista(uint32_t pid) {
-    bool pid_valido(void* p) {
-        return ((t_proceso*)p)->pid == pid;
-    }
-
     pthread_mutex_lock(&mutex_lista_procesos);
-    t_proceso* proceso = list_remove_by_condition(lista_procesos, pid_valido);
+    pid_buscado = pid;
+    t_proceso* proceso = list_remove_by_condition(lista_procesos, _proceso_tiene_pid);
     pthread_mutex_unlock(&mutex_lista_procesos);
 
     if (proceso != NULL) {
@@ -78,12 +80,9 @@ t_contexto* crear_contexto(int pid) {
 
 
 t_proceso* obtener_proceso_por_pid(uint32_t pid) {
-    bool pid_valido(void* p) {
-        return ((t_proceso*)p)->pid == pid;
-    }
-
     pthread_mutex_lock(&mutex_lista_procesos);
-    t_proceso* proceso = list_find(lista_procesos, pid_valido);
+    pid_buscado = pid;
+    t_proceso* proceso = list_find(lista_procesos, _proceso_tiene_pid);
     pthread_mutex_unlock(&mutex_lista_procesos);
 
     return proceso;
