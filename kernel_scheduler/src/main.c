@@ -115,8 +115,13 @@ int main(int argc, char* argv[]) {
     // TODO:
     send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso);
     // avisarle al KM que existe este proceso para que guarde su contexto inicial
-
-    
+    int resultadoCrearProceso;
+    recv(socket_km, &resultadoCrearProceso, sizeof(int), 0);
+        if(resultadoCrearProceso == 0){
+            log_info(logger, "Proceso PID %d creado exitosamente en Kernel Memory", pcb0->pid);
+        } else {
+            log_error(logger, "Error al crear proceso PID %d en Kernel Memory", pcb0->pid);
+        }
 /*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
 
 

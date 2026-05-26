@@ -1,5 +1,5 @@
-#ifndef PROCESO_H_
-#define PROCESO_H_
+#ifndef PROCESOS_H_
+#define PROCESOS_H_
 
 #include <stdlib.h>
 #include <commons/log.h>
@@ -12,20 +12,14 @@
 // PROCESO
 typedef struct {
     uint32_t pid;
-    t_contexto pcb;                 
+    t_contexto contexto;                 
     char* path_instrucciones; 
 } t_proceso;
 
 
 
-
-
-
-
-
-
-t_proceso* crear_proceso(uint32_t pid, t_contexto contexto, char* path_instrucciones);
-
+int crear_proceso(int pid, char* path_instrucciones);
+t_contexto* crear_contexto(int pid);
 
 
 

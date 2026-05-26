@@ -85,7 +85,17 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             char* path;
             recv_init_proc(socket_cliente, &pid, &path);
             log_info(logger,"## PID: %d - Pedido de creación de proceso con path: %s", pid, path);
+            int resultadoCrearProceso = crear_proceso(pid, path);
+            if (resultadoCrearProceso == -1)
+            {
+                log_error(logger, "## PID: %d - Error al crear proceso", pid);
+            } else
+            {
+                log_info(logger, "## PID: %d - Proceso creado e inicializado exitosamente", pid);
+            }
+            send(socket_cliente, &resultadoCrearProceso, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             free(path);
+            //añadir_proces_a_lista(pid, path);
             break;
         }
         case PEDIR_CONTEXTO:{

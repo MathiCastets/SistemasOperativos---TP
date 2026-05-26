@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <commons/string.h>
 #include <pthread.h>
+#include "../include/procesos.h"
 
 typedef struct {
     t_log *logger;

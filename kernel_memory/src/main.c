@@ -55,14 +55,10 @@ int main(int argc, char* argv[]) {
 
     /*---------------------LOGICA PRINCIPAL---------------------------*/
 
-    
 
     t_list* lista_procesos = list_create();
     
-
-
-
-
+    
 
     /*
     //TODO: 
