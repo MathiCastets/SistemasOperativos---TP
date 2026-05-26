@@ -95,7 +95,7 @@ int main(int argc, char* argv[]) {
     //pthread_create(&tid_mock, NULL, mock_liberador_cpu, NULL);
     
     t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
-    t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
+    //t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
     //t_pcb* pcb2 = pcb_crear(2, argv[2], 3);
     //t_pcb* pcb6 = pcb_crear(5, argv[2], 6);
     //t_pcb* pcb7 = pcb_crear(110, argv[2], 6);
@@ -110,15 +110,16 @@ int main(int argc, char* argv[]) {
 
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_new,pcb0);
+    pcb0->ya_esta_inicializado = true;
     pthread_mutex_unlock(&mutex_colas);
 
     sem_post(&sem_procesos_new);
 
-    pthread_mutex_lock(&mutex_colas);
-    list_add(cola_new,pcb1);
-    pthread_mutex_unlock(&mutex_colas);
+    //pthread_mutex_lock(&mutex_colas);
+    //list_add(cola_new,pcb1);
+    //pthread_mutex_unlock(&mutex_colas);
 
-    sem_post(&sem_procesos_new);
+    //sem_post(&sem_procesos_new);
 /*
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_block,pcb2);

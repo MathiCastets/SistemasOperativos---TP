@@ -34,14 +34,14 @@ void *planificador_corto_plazo(void *args){
         cambiar_estado(pcb, EXEC);
 
 
-        // send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: Que lo implemente CPU
+        send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: Que lo implemente CPU
 
         log_info(contexto->logger,"Proceso enviado a ejecutar en la cpu");
 
         op_code codp;
-        //recv(socket_cpu, &codp, sizeof(op_code), 0);
+        recv(socket_cpu, &codp, sizeof(op_code), 0);
 
-        codp = STDIN;
+        //codp = STDIN;
 
 
         resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
@@ -514,10 +514,12 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
 
     while(!pcb->ya_esta_inicializado) {
             
-            // send_init_proc(socket_kernel_memory, pcb->pid, pcb->path); // TODO: KM
-            // recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
+            int resultado_segmento;
 
-            int resultado_segmento = 1;
+            send_init_proc(socket_kernel_memory, pcb->pid, pcb->path_proceso); // TODO: KM
+            recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
+
+            
 
             /*
             if (compactacion_realizada == 0) {
