@@ -20,10 +20,10 @@ typedef struct
 }args_planificador_corto_plazo;
 
 typedef struct {
-    t_pcb* pcb;
-    int socket_cpu;
+    int pid;
     int direccion;
     int tamanio;
+    t_log* logger;
 }args_io_stdout;
 
 
