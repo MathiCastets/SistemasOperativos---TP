@@ -161,6 +161,9 @@ bool send_datos_guardar_en_kernel_memory(int socket, int pid, int direccion_logi
 bool recv_liberar_todas_las_estructuras(int socket);
 bool send_liberar_todas_las_estructuras(int socket);
 
+bool send_liberar_estructuras(int socket, int pid);
+bool recv_liberar_estructuras(int socket, int *pid);
+
 int solicitar_memoria(int socket, int pid, int tamanio_registro);
 bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
 bool recv_allocar_memoria(int socket, int *pid, int *tamanio_registro);
