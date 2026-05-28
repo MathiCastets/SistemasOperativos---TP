@@ -33,11 +33,11 @@ void *planificador_medio_plazo(void *args){
             t_pcb* pcb_candidato = list_iterator_next(cola_susp_ready_it);
             
             // Hablamos con Memoria (sin tener el mutex trabado)
-            // send_desuspender_proceso(socket_kernel_memory, pcb_candidato->pid);
+            send_desuspender_proceso(socket_kernel_memory, pcb_candidato->pid);
 
             int resultado = 0;
             // OJO: Asumimos que esta función la crearás en utils/protocolos.c
-            // recv_resultado_desuspencion(socket_kernel_memory, &resultado); 
+            recv_resultado_desuspencion(socket_kernel_memory, &resultado); 
 
             if(resultado == 1) { // 1 = Entró
                 pthread_mutex_lock(&mutex_colas);
@@ -68,7 +68,7 @@ bool comparador_prioridad_y_tiempo(void* a, void* b){
     if(pcb1->prioridad != pcb2->prioridad){
         // Mayor prioridad primero (suponiendo que 0 es más prioritario, cambiá si es al revés)
         return pcb1->prioridad < pcb2->prioridad; 
-    }else if(pcb1->prioridad == pcb2->prioridad){
+    }else{
         return pcb1->tiempo_en_suspension < pcb2->tiempo_en_suspension;
     }
 }

@@ -60,7 +60,10 @@ typedef enum{
     MEM_FREE,
     EXIT_PROC,
 
-    STRUCT
+    STRUCT,
+
+    //Mensajes entre medio plazo y kernel memory
+    DESUSPENDER_PROCESO
 
 }op_code;
 
@@ -221,6 +224,14 @@ bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
 // ==============================Kernel Scheduler(CORTO PLAZO) <-> CPU============================================
 
 
+
+// ================================Kernel Scheduler (MEDIO PLAZO) y Kernel Memory=================================
+bool send_desuspender_proceso(int socket, int pid);
+bool recv_desuspender_proceso(int socket, int *pid);
+
+bool send_resultado_desuspencion(int socket, int resultado);
+bool recv_resultado_desuspencion(int socket, int *resultado);
+// ================================Kernel Scheduler (MEDIO PLAZO) y Kernel Memory=================================
 
 // Misc
 bool send_struct(int socket, prueba x);

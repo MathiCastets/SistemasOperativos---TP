@@ -1227,3 +1227,53 @@ bool recv_fin_compactacion_kernel_memory(int socket){
     
     return true;
 }
+
+/*--------------------------------------MENSAJES ENTRE MEDIO PLAZO Y KERNEL MEMORY-----------------------------------*/
+bool send_desuspender_proceso(int socket, int pid){
+
+    t_paquete *paquete = crear_paquete(DESUSPENDER_PROCESO);
+
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    
+
+    return enviar_paquete(paquete,socket);
+}
+
+bool recv_desuspender_proceso(int socket, int *pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *pid = obtener_un_entero(payload,&offset);
+    
+    destruir_payload(payload);
+
+    return true;
+}
+
+bool send_resultado_desuspencion(int socket, int resultado){
+    t_paquete *paquete = crear_paquete(DESUSPENDER_PROCESO);
+
+    agregar_a_paquete(paquete,&resultado,sizeof(int));
+    
+
+    return enviar_paquete(paquete,socket);
+}
+
+bool recv_resultado_desuspencion(int socket, int *resultado){
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != DESUSPENDER_PROCESO) return false;
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *resultado = obtener_un_entero(payload,&offset);
+    
+    destruir_payload(payload);
+
+    return true;
+}
