@@ -129,9 +129,11 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                 {
                     case SLEEP:{
                         int tiempo_durmiendo;
-                        int pid_cpu;
-                       
+                        int pid_cpu;                                          
+
                         recv_sleep(socket_cpu, &pid_cpu, &tiempo_durmiendo); 
+
+                        log_info(logger,"## (%d) - Solicitó syscall: SLEEP", pid_cpu); 
 
                         cambiar_estado(pcb,BLOCK);
 
@@ -166,6 +168,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         //recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
 
+                        log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
+
                         pcb->direccion_logica = direccion_logica;
 
                         cambiar_estado(pcb,BLOCK);
@@ -199,6 +203,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         recv_stdin_o_stdout_cpu(socket_cpu,&pid, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
 
+                        log_info(logger,"## (%d) - Solicitó syscall: STDOUT", pid);
+
                         pcb->direccion_logica = direccion_logica;
 
                         cambiar_estado(pcb,BLOCK);
@@ -228,9 +234,12 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                    
                     case PROCESS_EXIT:{
 
-                        int pid_cpu;
+                        int pid;
 
-                        recv_exit_cpu(socket_cpu, &pid_cpu); 
+                        recv_exit_cpu(socket_cpu, &pid); 
+
+                        log_info(logger,"## (%d) - Solicitó syscall: EXIT", pid);
+                        log_info(logger, "## (%d) finalizó su ejecución con motivo de EXIT", pid);
 
                         cambiar_estado(pcb,EXIT);
 
@@ -275,6 +284,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         //recv_mutex_create_cpu(socket_cpu, &pid, &nombre_mutex); TODO, por lado de cpu
 
+                        log_info(logger,"## (%d) - Solicitó syscall: MUTEX_CREATE", pid);
 
                         pthread_mutex_lock(&mutexs_mutex_scheduler);
                         mutex = buscar_mutex(mutexs_scheduler, nombre_mutex);
@@ -308,6 +318,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         t_mutex_scheduler* mutex;
 
                         //recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex); TODO, por lado del cpu
+
+                        log_info(logger,"## (%d) - Solicitó syscall: MUTEX_LOCK", pid);
 
 
                         pthread_mutex_lock(&mutexs_mutex_scheduler);
@@ -362,6 +374,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         //recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex); TODO
 
+                        log_info(logger,"## (%d) - Solicitó syscall: MUTEX_UNLOCK", pid);
 
                         pthread_mutex_lock(&mutexs_mutex_scheduler);
                         mutex = buscar_mutex(mutexs_scheduler, nombre_mutex);
@@ -418,6 +431,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int pid;
 
                         recv_mem_alloc_cpu(socket_cpu, &pid, &tamanio_registro);
+
+                        log_info(logger,"## (%d) - Solicitó syscall: MEM_ALLOC", pid);
 
                         int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, tamanio_registro);
 
@@ -483,6 +498,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         recv_mem_free_cpu(socket_cpu,&pid,&direccion_logica_a_liberar);
 
+                        log_info(logger,"## (%d) - Solicitó syscall: MEM_FREE", pid);
+
                         send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_logica_a_liberar);
 
                         //send_mem_free_realizado(socket_cpu); //TODO HABLAR CON MATHI
@@ -500,12 +517,16 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     }
 
                     case INIT_PROC:{
+                        int pid;
                         int nuevo_pid;
                         char* path = strdup("hola.txt");
                         int prioridad;
                         t_pcb* nuevo_pcb;
 
-                        //recv_new_process_cpu(socket_cpu, path, prioridad); TODO
+                        //recv_new_process_cpu(socket_cpu, pid , path, prioridad); TODO
+
+                        log_info(logger,"## (%d) - Solicitó syscall: MEM_FREE", pid);
+
                         log_info(logger,"##Llego un proceso con una prioridad (%d)\n", prioridad);
                         
                         
@@ -584,9 +605,6 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
 
             send_init_proc(socket_kernel_memory, pcb->pid, pcb->path_proceso); // TODO: KM
             recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
-
-            
-
             /*
             if (compactacion == 0) {
                 resultado_segmento = 0;
@@ -594,7 +612,6 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
                 resultado_segmento = 1;
             }
             */
-
             if (resultado_segmento == RESULTADO_EXITOSO) {
                 pcb->ya_esta_inicializado = true;
                 log_warning(logger, "## (%d) Inicializado con éxito", pcb->pid);

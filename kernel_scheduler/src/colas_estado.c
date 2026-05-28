@@ -20,9 +20,6 @@ t_log* logger;
 
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
-sem_t sem_procesos_susp_ready;
-sem_t sem_procesos_susp_block;
-
 sem_t sem_revisar_desuspension;
 
 pthread_mutex_t pids;
@@ -44,8 +41,6 @@ void colas_inicializar() {
 
     sem_init(&sem_procesos_new, 0, 0);
     sem_init(&sem_procesos_ready, 0, 0);
-    sem_init(&sem_procesos_susp_ready, 0, 0);
-    sem_init(&sem_procesos_susp_block, 0, 0);
     sem_init(&sem_revisar_desuspension, 0, 0);
 
 

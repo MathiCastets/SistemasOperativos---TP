@@ -110,6 +110,7 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
                     pcb = find_by_pid(cola_susp_block,pid);
                     if(pcb) cambiar_estado(pcb,SUSP_READY);
                     pcb->tiempo_en_suspension = time(NULL);
+                    sem_post(&sem_revisar_desuspension);
                     //sem_post(&sem_procesos_susp_ready);
                 }
 

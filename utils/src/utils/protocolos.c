@@ -1072,13 +1072,14 @@ bool send_mutex_unlock_cpu(int socket, int pid, char *nombre_mutex){
 }
 
 
-bool recv_new_process_cpu(int socket, char** path, int *prioridad){
+bool recv_new_process_cpu(int socket, int *pid ,char** path, int *prioridad){
 
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
     int offset = 0;
 
+    *pid = obtener_un_entero(payload,&offset);
     *path = obtener_un_string(payload,&offset);
     *prioridad = obtener_un_entero(payload,&offset);
 
@@ -1089,10 +1090,11 @@ bool recv_new_process_cpu(int socket, char** path, int *prioridad){
 }
 
 
-bool send_new_process_cpu(int socket, char *path, int prioridad){
+bool send_new_process_cpu(int socket, int pid ,char *path, int prioridad){
     
     t_paquete *paquete = crear_paquete(INIT_PROC);
 
+    agregar_a_paquete(paquete,&pid,sizeof(int));
     agregar_a_paquete(paquete,path,strlen(path)+1);
     agregar_a_paquete(paquete,&prioridad,sizeof(int));
     

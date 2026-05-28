@@ -210,8 +210,8 @@ bool send_mutex_create_cpu(int socket, int pid, char *nombre_mutex);
 bool recv_mutex_lock_cpu(int socket, int *pid, char **nombre_mutex);
 bool recv_mutex_unlock_cpu(int socket, int *pid, char **nombre_mutex);
 
-bool recv_new_process_cpu(int socket, char** path, int *prioridad);
-bool send_new_process_cpu(int socket, char *path, int prioridad);
+bool recv_new_process_cpu(int socket, int *pid ,char** path, int *prioridad);
+bool send_new_process_cpu(int socket, int pid ,char *path, int prioridad);
 
 bool recv_mem_alloc_cpu(int socket, int *pid, int *tamanio_registro);
 bool send_mem_alloc_cpu(int socket, int pid, int tamanio_registro);

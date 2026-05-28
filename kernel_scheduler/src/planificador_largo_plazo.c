@@ -66,6 +66,7 @@ void *atencion_blue_screen(void *args){
     sem_post(&sem_procesos_new);
     sem_post(&sem_procesos_ready);
     sem_post(&sem_cpus_libres);
+    sem_post(&sem_revisar_desuspension);
 
     recv_liberar_todas_las_estructuras(socket_kernel_memory);
 
