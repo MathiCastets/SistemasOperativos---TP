@@ -39,10 +39,16 @@ void *planificador_corto_plazo(void *args){
         log_info(contexto->logger,"Proceso enviado a ejecutar en la cpu");
 
         op_code codp;
-        recv(socket_cpu, &codp, sizeof(op_code), 0);
+        int bytes_recv = recv(socket_cpu, &codp, sizeof(op_code), 0);
 
-        //codp = STDIN;
-
+        if (bytes_recv <= 0) {
+            log_warning(contexto->logger, "La CPU (socket %d) se desconectó o hubo un error en la recepción", socket_cpu);
+            liberar_cpu(socket_cpu);
+            // No podemos cambiar estado a EXIT acá sin saber si el proceso terminó bien o mal, 
+            // pero lo mandamos a EXIT para no trabar todo
+            cambiar_estado(pcb, EXIT);
+            continue;
+        }
 
         resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
         
@@ -83,7 +89,14 @@ void *planificador_corto_plazo(void *args){
             pthread_detach(tid_quantum);
 
             op_code codp;
-            recv(socket_cpu, &codp, sizeof(op_code), 0);
+            int bytes_recv = recv(socket_cpu, &codp, sizeof(op_code), 0);
+
+            if (bytes_recv <= 0) {
+                log_warning(contexto->logger, "La CPU (socket %d) se desconectó o hubo un error en la recepción", socket_cpu);
+                liberar_cpu(socket_cpu);
+                cambiar_estado(pcb, EXIT);
+                continue;
+            }
 
             if (codp == INTERRUPCION) {
                 log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
@@ -202,9 +215,9 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         args_stdout->logger = logger;
 
 
-                        pthread_t tid_stdout;
-                        pthread_create(&tid_stdout, NULL, hilo_asincrono_stdout, args_stdout);
-                        pthread_detach(tid_stdout);
+                       // pthread_t tid_stdout;
+                       // pthread_create(&tid_stdout, NULL, hilo_asincrono_stdout, args_stdout);
+                        //pthread_detach(tid_stdout);
 
                         liberar_cpu(socket_cpu);
 
@@ -227,10 +240,32 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         //pcb_destruir(pcb);
 
+                        sem_post(&sem_revisar_desuspension);
 
                         break;
                     }
                   
+                    case DESALOJO_COMPACTACION:{
+
+                    int pid;
+                    
+                    //recv_desalojo_cpu(socket_cpu, &pid);
+
+                    cambiar_estado(pcb,READY);
+
+                    pthread_mutex_lock(&mutex_colas);
+                    list_remove_element(cola_ready, pcb); 
+                    list_add_in_index(cola_ready, 0, pcb);
+                    pthread_mutex_unlock(&mutex_colas);
+
+                    sem_post(&sem_procesos_ready);
+
+                    liberar_cpu(socket_cpu);
+
+                    break;
+
+                    }
+
                     case MUTEX_CREATE:{
                         
                         int pid;
@@ -349,6 +384,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                         cambiar_estado(pcb_a_despertar,READY);
                                     }else{
                                         cambiar_estado(pcb_a_despertar,SUSP_READY);
+                                        pcb_a_despertar->tiempo_en_suspension = time(NULL);
                                     }
                                     sem_post(&sem_procesos_ready);
 
@@ -458,6 +494,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         sem_post(&sem_cpus_libres);      
 
+                        sem_post(&sem_revisar_desuspension);
+
                         break;
                     }
 
@@ -534,11 +572,11 @@ void *hilo_asincrono_stdout(void *args){
     return NULL;
 }
 
-
+//int compactacion;
      
 t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
     
-    //static int compactacion_realizada = 0;
+    //compactacion = 0;
 
     while(!pcb->ya_esta_inicializado) {
             
@@ -550,7 +588,7 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
             
 
             /*
-            if (compactacion_realizada == 0) {
+            if (compactacion == 0) {
                 resultado_segmento = 0;
             }else{
                 resultado_segmento = 1;
@@ -590,7 +628,7 @@ void ejecutar_compactacion(t_log *logger){
         recv_fin_compactacion_kernel_memory(socket_kernel_memory);
                     
         //sleep(3);
-        //compactacion_realizada = 1;
+        //compactacion = 1;
 
         log_info(logger, "## Fin compactacion");
 
@@ -616,28 +654,6 @@ void* thread_quantum(void* args) {
     }
 
     return NULL;
-}
-
-void *contador_de_tiempo_en_block(void* args){
-    
-    int pid = (intptr_t) args;
-
-    usleep(obtener_suspension_timeout()*1000);
-
-    t_pcb *pcb = find_by_pid(cola_block,pid);
-
-    pthread_mutex_lock(&mutex_colas);    
-    if(pcb != NULL){
-        sin_mutex_cambiar_estado(pcb,SUSP_BLOCK); 
-
-        //send_suspender_proceso(socket_kernel_memory,pcb->pid);
-
-        //sem_post(&sem_procesos_susp_block);
-    }
-    pthread_mutex_unlock(&mutex_colas);  
-
-    return NULL;
-
 }
 
 void liberar_cpu(int socket){

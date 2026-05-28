@@ -21,10 +21,9 @@ typedef struct {
     int prioridad;
     int fd_cpu;         // socket de la CPU que lo ejecuta (-1 si no está en EXEC)
     char* path_proceso; // path al archivo de pseudocódigo
-    long tiempo_en_block; // timestamp (ms) de cuando entró a BLOCK, para el mediano plazo
+    long tiempo_en_suspension; // timestamp (ms) de cuando entró a SUSP-BLOCK, para el mediano plazo
     int direccion_logica; //Para la stdin y stdout
     bool ya_esta_inicializado;
-
 } t_pcb;
 
 

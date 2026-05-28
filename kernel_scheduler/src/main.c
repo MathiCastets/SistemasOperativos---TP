@@ -70,6 +70,20 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
+    /*----------------------THREAD PLANIIFICACION MEDIO PLAZO-------*/
+
+    pthread_t tid_planificador_medio_plazo;
+    args_planificador_medio_plazo contexto_planificador_medio_plazo = {
+        .logger = logger
+
+    };
+
+    if(pthread_create(&tid_planificador_medio_plazo, NULL, planificador_corto_plazo, &contexto_planificador_medio_plazo) != 0){
+        log_error(logger, "Error al crear thread planificador_edio_plazo");
+        return EXIT_FAILURE;
+    }
+
+
     /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
     log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
 
@@ -114,13 +128,13 @@ int main(int argc, char* argv[]) {
     pthread_mutex_unlock(&mutex_colas);
 
     sem_post(&sem_procesos_new);
-
-    //pthread_mutex_lock(&mutex_colas);
-    //list_add(cola_new,pcb1);
-    //pthread_mutex_unlock(&mutex_colas);
-
-    //sem_post(&sem_procesos_new);
 /*
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_new,pcb1);
+    pthread_mutex_unlock(&mutex_colas);
+
+    sem_post(&sem_procesos_new);
+
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_block,pcb2);
     pthread_mutex_unlock(&mutex_colas);
@@ -136,18 +150,18 @@ int main(int argc, char* argv[]) {
 
     list_add(cpus_libres, (void*)(intptr_t) 10);
     sem_post(&sem_cpus_libres);
-    */
+   */ 
 
    
     send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso); //Facu soy leo, te descomenté estoy le agregué unos ifs y logs abajo para seguir codeando mi parte y viendo que este bien
     // avisarle al KM que existe este proceso para que guarde su contexto inicial
     int resultadoCrearProceso;
     recv(socket_km, &resultadoCrearProceso, sizeof(int), 0);
-        if(resultadoCrearProceso == 0){
+    if(resultadoCrearProceso == 0){
             log_info(logger, "Proceso PID %d creado exitosamente en Kernel Memory", pcb0->pid);
-        } else {
+    } else {
             log_error(logger, "Error al crear proceso PID %d en Kernel Memory", pcb0->pid);
-        }
+    }
 /*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
 
 
@@ -157,6 +171,7 @@ int main(int argc, char* argv[]) {
     /*---------------------LOGICA PRINCIPAL---------------------------*/
     pthread_join(tid_servidor, NULL);
     pthread_join(tid_planificador_largo_plazo, NULL);
+    pthread_join(tid_planificador_medio_plazo, NULL);
     pthread_join(tid_planificador_corto_plazo, NULL);
     
     //Mock para desalojo

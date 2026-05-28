@@ -28,6 +28,7 @@ extern sem_t sem_procesos_ready;
 extern sem_t sem_procesos_susp_ready;
 extern sem_t sem_procesos_susp_block;
 
+extern sem_t sem_revisar_desuspension;
 
 
 extern int contador_pid;

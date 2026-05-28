@@ -15,6 +15,7 @@ typedef enum{
     HANDSHAKE_CPU,
     HANDSHAKE_IO,
     HANDSHAKE_SWAP,
+    NUEVA_MEMORIA_CONECTADA,
 
     //Operaciones del IO
     SLEEP,
