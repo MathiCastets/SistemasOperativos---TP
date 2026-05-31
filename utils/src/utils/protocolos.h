@@ -25,7 +25,7 @@ typedef enum{
     
     // Operaciones de contexto y ejecucion
     PEDIR_CONTEXTO,
-    ACTUALIZAR_CONTEXTO,
+    CONTEXTO,
     DISPATCH,
     FETCH_INSTRUCCION,
     INTERRUPCION,
@@ -38,6 +38,7 @@ typedef enum{
     //Interrupcion
     DESALOJO_COMPACTACION,
     DESALOJO_FINALIZAR,
+    FIN_COMPACTACION,
 
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
@@ -45,6 +46,8 @@ typedef enum{
     PEDIR_DATOS,
     DATO_ENVIADO,
     GUARDAR_DATOS,
+    COMPACTACION,
+    
 
     //Mensajes entre corto plazo y cpu
     EXECUTE_PROC,
@@ -94,7 +97,6 @@ char* obtener_un_string(void *payload, int* offset);
 void* obtener_un_void(void* payload, int* offset);
 
 
-
 bool send_mensajeConexion(int socket_cliente, char* mensaje);
 bool recv_mensajeConexion(int socket_cliente, char**mensaje);
 
@@ -121,8 +123,8 @@ bool send_fin_io(int socket, int pid);
 
 // CPU <-> Kernel Memory / Kernel Scheduler
 bool send_pedir_contexto(int socket, int pid);
-bool enviar_contexto_a_memoria(int socket, t_contexto* contexto);
-t_contexto* recibir_contexto(int socket);
+bool send_contexto(int socket, t_contexto* contexto);
+t_contexto* recv_contexto(int socket);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
 
@@ -170,6 +172,12 @@ bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro);
 
 bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);
 bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica_a_liberar);
+
+bool send_compactacion_kernel_memory(int socket);
+bool recv_compactacion_kernel_memory(int socket);
+
+bool send_fin_kernel_memory(int socket);
+bool recv_fin_compactacion_kernel_memory(int socket);
 // ==============================Kernel Scheduler(CORTO PLAZO) <-> Kernel Memory================================
 
 
@@ -216,9 +224,6 @@ bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
 // Misc
 bool send_struct(int socket, prueba x);
 bool recv_struct(int socket, prueba *x);
-
-
-
 
 
 #endif

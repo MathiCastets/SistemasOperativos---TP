@@ -46,7 +46,7 @@ void *atencion_blue_screen(void *args){
 
     recv_blue_screen(socket_kernel_memory);
 
-    log_warning(contexto->logger,"Bluee screen, el kernel_scheduler va a finalizar su ejecuccion");
+    log_warning(contexto->logger,"Blue screen, el kernel_scheduler va a finalizar su ejecuccion");
 
     kernel_apagado = true;
 
@@ -72,7 +72,7 @@ void *atencion_blue_screen(void *args){
     log_info(contexto->logger, "## Sistema apagado");
 
 
-    return NULL;
+    exit(0);
 }
 
 
