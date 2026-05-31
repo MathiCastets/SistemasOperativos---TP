@@ -9,6 +9,8 @@
 #include <utils/contexto.h>
 #include <string.h>
 #include <pthread.h>
+#include <unistd.h>
+#include "../include/config_kernel_memory.h"
 #include "../include/logger_kernel_memory.h"
 #include <commons/string.h>
 

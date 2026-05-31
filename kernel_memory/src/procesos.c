@@ -88,20 +88,30 @@ t_proceso* obtener_proceso_por_pid(uint32_t pid) {
 }
 
 char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
+    log_info(logger, "## PID: %d - Buscando instrucción del PC: %d", pid, pc);
+    usleep(obtener_instruction_delay() * 1000); // delay de instruccion
+
     t_proceso* proceso = obtener_proceso_por_pid(pid);
     if (proceso == NULL) {
         log_error(logger, "Error: No se encontró el proceso con PID %d", pid);
         return strdup("EXIT");
     }
 
-    char* path = string_from_format("%s/%s", obtener_scripts_basepath(), proceso->path_instrucciones);
-    FILE* f = fopen(path, "r");
+    char* path_archivo = proceso->path_instrucciones;
+    char* full_path;
+    if (string_ends_with(path_archivo, ".txt")) {
+        full_path = string_from_format("%s/%s", obtener_scripts_basepath(), path_archivo);
+    } else {
+        full_path = string_from_format("%s/%s.txt", obtener_scripts_basepath(), path_archivo);
+    }
+
+    FILE* f = fopen(full_path, "r");
     if (!f) {
-        log_error(logger, "Error: No se pudo abrir el archivo de pseudocodigo en la ruta %s", path);
-        free(path);
+        log_error(logger, "Error: No se pudo abrir el archivo de pseudocodigo en la ruta %s", full_path);
+        free(full_path);
         return strdup("EXIT");
     }
-    free(path);
+    free(full_path);
  
     char* line = NULL;
     size_t len = 0;

@@ -81,6 +81,29 @@ int main(int argc, char* argv[]) {
     * 
     * 6) send_liberar_espacio_en_memoria(socket, PID , IDsegmento a borrar) OJO en el planif.corto plazo esta mal
     *
+    * 
+    * 
+
+    FUNCIONES SEGUN ENUNCIADO QUE TIENEN QUE ESTAR:
+    creacion de proceso OK
+
+    creacion de segmento TODO
+        * algoritmo de seleccion de huecos
+        * compactacion
+    eliminacion de segmento TODO
+    suspender proceso TODO
+    des-suspender proceso TODO
+    finalizar proceso TODO
+
+    lectura de datos TODO
+    escritura de datos TODO
+
+    * devolver un valor fijo de espacio libre (mock) --> SEGMENTOS
+    * contestar OK a lecturas y escrituras de memoria sin implementarlas --> STICK
+
+
+
+    
     */
     
     pthread_join(tid_servidor, NULL);
