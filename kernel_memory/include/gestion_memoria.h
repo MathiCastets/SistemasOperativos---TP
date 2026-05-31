@@ -26,7 +26,7 @@ typedef struct {
 void inicializar_lista_memory_stick();
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
 void eliminar_memory_stick_de_lista(int id_stick);
-t_memory_stick* crear_memory_stick(int id_stick, int tamanio);
+t_memory_stick* crear_memory_stick(int tamanio);
 int obtener_nuevo_id_memory_stick();
 uint32_t obtener_MEMORIA_REAL_TOTAL();
 

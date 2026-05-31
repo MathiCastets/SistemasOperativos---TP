@@ -41,9 +41,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             recv_mensaje_handshake(socket_cliente,&tamanio);
             log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
 
-            //funcion auxilar definida en gestion_memoria.c para asignar ID (empezando del 0) a cada nueva memory stick
-            int nuevo_id = obtener_nuevo_id_memory_stick();
-            t_memory_stick* nuevo_memory_stick = crear_memory_stick(nuevo_id, tamanio);
+            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio);
             agregar_memory_stick_a_lista(nuevo_memory_stick);
 
 
