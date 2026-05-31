@@ -25,6 +25,7 @@ int inciarServidor(t_log* logger,const char* server_name, char* ip, char* puerto
 	// Asociamos el socket a un puerto
 	if (bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen) == -1) {
         log_error(logger, "Error en bind()");
+        close(socket_servidor);
         freeaddrinfo(servinfo);
         return -1;
     }
@@ -32,6 +33,7 @@ int inciarServidor(t_log* logger,const char* server_name, char* ip, char* puerto
 	// Escuchamos las conexiones entrantes
 	if (listen(socket_servidor, SOMAXCONN) == -1) {
         log_error(logger, "Error en listen()");
+        close(socket_servidor);
         freeaddrinfo(servinfo);
         return -1;
     }
