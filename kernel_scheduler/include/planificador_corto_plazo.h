@@ -42,5 +42,6 @@ void buscar_cpu_usada(int socket);
 void liberar_cpu(int socket);
 t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger);
 void ejecutar_compactacion(t_log *logger);
+void *hilo_asincrono_stdout(void *args);
 
 #endif

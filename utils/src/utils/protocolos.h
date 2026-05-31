@@ -48,6 +48,7 @@ typedef enum{
     DATO_ENVIADO,
     GUARDAR_DATOS,
     COMPACTACION,
+    DESALOJO,
     
 
     //Mensajes entre corto plazo y cpu
@@ -63,7 +64,8 @@ typedef enum{
     STRUCT,
 
     //Mensajes entre medio plazo y kernel memory
-    DESUSPENDER_PROCESO
+    DESUSPENDER_PROCESO,
+    SUSPENDER_PROCESO
 
 }op_code;
 
@@ -182,6 +184,9 @@ bool recv_compactacion_kernel_memory(int socket);
 
 bool send_fin_kernel_memory(int socket);
 bool recv_fin_compactacion_kernel_memory(int socket);
+
+bool send_desalojo_cpu(int socket, int pid);
+bool recv_desalojo_cpu(int socket, int *pid);
 // ==============================Kernel Scheduler(CORTO PLAZO) <-> Kernel Memory================================
 
 
@@ -231,6 +236,9 @@ bool recv_desuspender_proceso(int socket, int *pid);
 
 bool send_resultado_desuspencion(int socket, int resultado);
 bool recv_resultado_desuspencion(int socket, int *resultado);
+
+bool send_suspender_proceso(int socket, int pid);
+bool recv_suspender_proceso(int socket, int *pid);
 // ================================Kernel Scheduler (MEDIO PLAZO) y Kernel Memory=================================
 
 // Misc

@@ -4,9 +4,9 @@ void *planificador_largo_plazo(void *args){
 
     args_planificador_largo_plazo *contexto = (args_planificador_largo_plazo*) args;
 
-    pthread_t tid_atencion_blue_screen;
-    pthread_create(&tid_atencion_blue_screen, NULL, atencion_blue_screen, args); 
-    pthread_detach(tid_atencion_blue_screen); 
+    //pthread_t tid_atencion_blue_screen;
+    //pthread_create(&tid_atencion_blue_screen, NULL, atencion_blue_screen, args); 
+    //pthread_detach(tid_atencion_blue_screen); 
 
 
     while(1){
@@ -82,7 +82,7 @@ void finalizar_procesos(){
     pthread_mutex_lock(&mutex_cpus);
     while(!list_is_empty(cpus_usadas)){
         t_cpu_usadas* info = list_remove(cpus_usadas, 0);
-        //send_desalojo_cpu(info->socket, DESALOJO_FINALIZAR); 
+        send_desalojo_cpu(info->socket, info->pid); 
         send_liberar_estructuras(socket_kernel_memory, info->pid);
         free(info);
     }

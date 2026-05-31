@@ -44,15 +44,13 @@ void *planificador_corto_plazo(void *args){
         if (bytes_recv <= 0) {
             log_warning(contexto->logger, "La CPU (socket %d) se desconectó o hubo un error en la recepción", socket_cpu);
             liberar_cpu(socket_cpu);
-            // No podemos cambiar estado a EXIT acá sin saber si el proceso terminó bien o mal, 
-            // pero lo mandamos a EXIT para no trabar todo
             cambiar_estado(pcb, EXIT);
             continue;
         }
 
+
         resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
         
-    
     }   
     break;
 
@@ -79,7 +77,7 @@ void *planificador_corto_plazo(void *args){
             
             cambiar_estado(pcb, EXEC);
 
-            //send_executar_proceso_en_cpu(socket_cpu, pcb->pid) // TODO: CPU
+            send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: CPU
 
             t_args_quantum* qa = malloc(sizeof(t_args_quantum));
             qa->pid    = pcb->pid;
@@ -166,7 +164,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int tamanio_a_leer;
                         int direccion_logica;
 
-                        //recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
+                        recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
 
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
@@ -182,8 +180,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     
                         pthread_mutex_lock(&mutex_io_stdin);
 
-                        //send_stdin(socket_io_stdin,pcb->pid,tamanio_a_leer);
-                        send_stdin(socket_io_stdin,pcb->pid,sizeof(char)*4);
+                        send_stdin(socket_io_stdin,pcb->pid,tamanio_a_leer);
+                        //send_stdin(socket_io_stdin,pcb->pid,sizeof(char)*4);
                         
                         pthread_mutex_unlock(&mutex_io_stdin);
                         
@@ -221,9 +219,9 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         args_stdout->logger = logger;
 
 
-                       // pthread_t tid_stdout;
-                       // pthread_create(&tid_stdout, NULL, hilo_asincrono_stdout, args_stdout);
-                        //pthread_detach(tid_stdout);
+                        pthread_t tid_stdout;
+                        pthread_create(&tid_stdout, NULL, hilo_asincrono_stdout, args_stdout);
+                        pthread_detach(tid_stdout);
 
                         liberar_cpu(socket_cpu);
 
@@ -243,7 +241,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         cambiar_estado(pcb,EXIT);
 
-                        //send_liberar_estructuras(socket_kernel_memory, pcb->pid); TODO Por lado de memoria
+                        send_liberar_estructuras(socket_kernel_memory, pcb->pid); //TODO Por lado de memoria
 
                         liberar_cpu(socket_cpu);
 
@@ -258,7 +256,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                     int pid;
                     
-                    //recv_desalojo_cpu(socket_cpu, &pid);
+                    recv_desalojo_cpu(socket_cpu, &pid);
 
                     cambiar_estado(pcb,READY);
 
@@ -282,7 +280,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         //char*nombre_mutex = strdup("mutex-1");
                         t_mutex_scheduler* mutex;
 
-                        //recv_mutex_create_cpu(socket_cpu, &pid, &nombre_mutex); TODO, por lado de cpu
+                        recv_mutex_create_cpu(socket_cpu, &pid, &nombre_mutex); //TODO, por lado de cpu
 
                         log_info(logger,"## (%d) - Solicitó syscall: MUTEX_CREATE", pid);
 
@@ -317,7 +315,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         char*nombre_mutex;
                         t_mutex_scheduler* mutex;
 
-                        //recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex); TODO, por lado del cpu
+                        recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex); //TODO, por lado del cpu
 
                         log_info(logger,"## (%d) - Solicitó syscall: MUTEX_LOCK", pid);
 
@@ -372,7 +370,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         char*nombre_mutex;
                         t_mutex_scheduler* mutex;
 
-                        //recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex); TODO
+                        recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex); //TODO
 
                         log_info(logger,"## (%d) - Solicitó syscall: MUTEX_UNLOCK", pid);
 
@@ -453,7 +451,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 for (int i = 0; i < list_size(cpus_usadas); i++) {
                                     t_cpu_usadas* info = list_get(cpus_usadas, i);
                                     if(info->socket != socket_cpu){
-                                        //send_desalojo_cpu(info->socket, INTERRUPCION);
+                                        send_desalojo_cpu(info->socket, info->pid);
                                     }
                                     
                                     }
@@ -502,7 +500,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_logica_a_liberar);
 
-                        //send_mem_free_realizado(socket_cpu); //TODO HABLAR CON MATHI
+                        //send_mem_free_realizado(socket_cpu); 
 
                         cambiar_estado(pcb,READY);
                         sem_post(&sem_procesos_ready);
@@ -523,7 +521,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int prioridad;
                         t_pcb* nuevo_pcb;
 
-                        //recv_new_process_cpu(socket_cpu, pid , path, prioridad); TODO
+                        recv_new_process_cpu(socket_cpu, &pid , &path, &prioridad); 
 
                         log_info(logger,"## (%d) - Solicitó syscall: MEM_FREE", pid);
 
@@ -630,7 +628,7 @@ void ejecutar_compactacion(t_log *logger){
         pthread_mutex_lock(&mutex_cpus);
         for (int i = 0; i < list_size(cpus_usadas); i++) {
             t_cpu_usadas* info = list_get(cpus_usadas, i);
-            // send_desalojo_cpu(info->socket, INTERRUPCION);
+            send_desalojo_cpu(info->socket, info->pid);
             }
             while (!list_is_empty(cpus_usadas)) {
                 pthread_mutex_unlock(&mutex_cpus);
