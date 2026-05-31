@@ -48,9 +48,15 @@ int esperar_cliente(t_log* logger,const char*server_name,int socket_servidor)
 	// Aceptamos un nuevo cliente
 	int socket_cliente;
 
+	if (socket_servidor == -1) return -1;
+
 	//accept es bloqueante, el servidor se queda en accept esparndo a que se conecte un cliente
 	socket_cliente = accept(socket_servidor,NULL,NULL);
-	log_info(logger, "Cliente conectado a %s",server_name);
+	if (socket_cliente != -1) {
+		log_info(logger, "Cliente conectado a %s",server_name);
+	} else {
+		log_error(logger, "Error al aceptar cliente en %s", server_name);
+	}
 
 	return socket_cliente;
 }

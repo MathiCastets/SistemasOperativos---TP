@@ -38,8 +38,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 int server_escuchar(t_log*logger, char* server_name,int socket_servidor){
     
     int cliente_fd = esperar_cliente(logger,server_name,socket_servidor);
-    procesarConexion(logger,server_name,cliente_fd);
-
-    return 1;
+    if (cliente_fd != -1) {
+        procesarConexion(logger,server_name,cliente_fd);
+        return 1;
+    }
+    return 0; // Terminate loop if accept fails
 }
 

@@ -155,6 +155,11 @@ void* servidor_escucha(void* args){
     while(1){
         int cliente_fd = esperar_cliente(contexto->logger, contexto->server_name, contexto->socket_servidor);
 
+        if (cliente_fd == -1) {
+            // Si accept falla o el socket servidor es inválido, salimos del hilo
+            break;
+        }
+
         // Crear thread para cada cliente
         pthread_t tid_cliente;
         args_cliente *args_cli = malloc(sizeof(args_cliente));

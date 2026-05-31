@@ -38,6 +38,11 @@ int main(int argc, char* argv[]) {
 
 
     int socket_kernel_memory = inciarServidor(logger,"Kernel Memory",  obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
+    if (socket_kernel_memory == -1) {
+        log_error(logger, "Error al iniciar el servidor Kernel Memory. Terminando programa...");
+        destruir_logger();
+        return EXIT_FAILURE;
+    }
   
     pthread_t tid_servidor;
     args_servidor contexto_servidor = {

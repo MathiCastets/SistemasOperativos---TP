@@ -205,8 +205,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
     }
-
-    log_warning(logger, "El cliente se desconecto de %s server", server_name);
     return;
 }
 
@@ -229,6 +227,10 @@ void* servidor_escucha(void* args){
 
     while(1){
         int cliente_fd = esperar_cliente(contexto->logger, contexto->server_name, contexto->socket_servidor);
+
+        if (cliente_fd == -1) {
+            break;
+        }
 
         pthread_t tid_cliente;
         args_cliente *args_cli = malloc(sizeof(args_cliente));
