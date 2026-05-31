@@ -10,6 +10,7 @@
 #include <string.h>
 #include <pthread.h>
 #include "../include/logger_kernel_memory.h"
+#include <commons/string.h>
 
 
 

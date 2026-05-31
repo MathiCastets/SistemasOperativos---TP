@@ -37,7 +37,6 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
 
     /*--------------------CONFIG---------------------------*/
-    //config = config_create(argv[1]);
     crear_config(argv[1]);
 
     logger = log_create("memory_stick.log","memory_stick",true,log_level_from_string(obtener_log_level()));

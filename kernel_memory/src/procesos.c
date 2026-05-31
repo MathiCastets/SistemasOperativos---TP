@@ -1,6 +1,5 @@
 #include "../include/procesos.h"
-#include <commons/string.h>
-#include "../include/config_kernel_memory.h"
+
 
  // Al ponerle 'static', la variable se vuelve PRIVADA de este archivo.
 // Nadie desde afuera puede tocar la lista directamente.
