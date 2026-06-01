@@ -199,6 +199,18 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             eliminar_proceso_de_lista(pid);
             break;
         }
+        case PEDIDO_LECTURA_EN_MEMORIA:{
+
+            //TODO: CORREJIR TODO ESTO
+            void* payload = obtener_payload(socket_cliente);
+            int offset = 0;
+            uint32_t pid = obtener_un_entero(payload, &offset);
+            destruir_payload(payload);
+
+            log_info(logger, "## PID: %d - Finalizando proceso", pid);
+            eliminar_proceso_de_lista(pid);
+            break;
+        }
         default:
             break;
         }

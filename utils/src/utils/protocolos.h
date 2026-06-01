@@ -41,7 +41,7 @@ typedef enum{
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
     PROC_INIT,
-    PEDIR_DATOS,
+    PEDIDO_LECTURA_EN_MEMORIA,
     DATO_ENVIADO,
     GUARDAR_DATOS,
 

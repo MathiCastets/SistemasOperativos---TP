@@ -683,7 +683,7 @@ bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *t
 
 bool send_pedir_dato_memoria(int socket, int pid, int direccion_logica, int tamanio_a_leer){
 
-    t_paquete *paquete = crear_paquete(PEDIR_DATOS);
+    t_paquete *paquete = crear_paquete(PEDIDO_LECTURA_EN_MEMORIA);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
     agregar_a_paquete(paquete,&direccion_logica,sizeof(int));

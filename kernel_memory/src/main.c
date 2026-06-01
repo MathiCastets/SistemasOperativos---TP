@@ -104,6 +104,19 @@ int main(int argc, char* argv[]) {
 
 
 
+
+    arreglare este bug encontrado por dante
+    10. kernel_memory/src/serverEscucha.c — mismatch de protocolo en SEGMENT_MAX_SIZE
+
+Línea 50
+// KM manda
+send(socket_cliente, &tam_max_segmento, sizeof(int), 0);  // send CRUDO, 4 bytes
+
+// CPU recibe (cpu/src/main.c:85-90):
+op_code respuesta_km = obtener_op_code(socket_km);        // lee 4 bytes → se come el int como opcode
+recv_mensaje_handshake(socket_km, &tam_max_segmento_global); // intenta leer más bytes que no existen
+KM usa send() directo. CPU usa el protocolo de paquetes (obtener_op_code + recv_mensaje_handshake). Los primeros 4 bytes que manda KM (el valor del segmento) son interpretados por CPU como un op_code. Después recv_mensaje_handshake intenta leer el payload del paquete, que no existe → bloqueo o basura.
+
     
     */
     
