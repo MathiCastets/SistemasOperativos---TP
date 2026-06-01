@@ -122,7 +122,7 @@ bool send_fin_io(int socket, int pid);
 // CPU <-> Kernel Memory / Kernel Scheduler
 bool send_pedir_contexto(int socket, int pid);
 bool send_contexto(int socket, t_contexto* contexto);
-t_contexto* recv_contexto(int socket);
+bool recv_contexto(int socket, t_contexto** contexto_ptr);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
 bool recv_dispatch(int socket, int *pid);

@@ -442,13 +442,14 @@ bool send_contexto(int socket, t_contexto* contexto){
     return enviar_paquete(paquete, socket);
 }
 
-t_contexto* recv_contexto(int socket){
+bool recv_contexto(int socket, t_contexto** contexto_ptr){
     op_code cop = obtener_op_code(socket);
     if(cop != CONTEXTO){
         // log_error(logger, "Se esperaba CONTEXTO pero se recibio %d", cop);
-        // return NULL;
+        return false;
     }
     void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
     int offset = 0;
     int size;
 
@@ -512,7 +513,8 @@ t_contexto* recv_contexto(int socket){
     }
 
     destruir_payload(payload);
-    return contexto;
+    *contexto_ptr = contexto;
+    return true;
 }
 
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc){//Empaqueta el PID y el PC para mandarlos
