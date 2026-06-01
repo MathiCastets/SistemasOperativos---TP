@@ -24,6 +24,7 @@ int main(int argc, char* argv[]) {
     cpus_inicializar();
     mutexs_iniciar();
     iniciar_ios();
+    if(obtener_algoritmo_planificacion() == ALGORITMO_CMN) colas_cmn_inicializar(obtener_num_queues());
 
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
     socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());

@@ -85,7 +85,10 @@ void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
 
     if (obtener_algoritmo_planificacion() == ALGORITMO_CMN && colas_cmn != NULL){
         if (estado_anterior == READY && pcb->prioridad < num_colas_cmn) list_remove_element(colas_cmn[pcb->prioridad], pcb);
-        if (nuevo_estado == READY && pcb->prioridad < num_colas_cmn)  list_add(colas_cmn[pcb->prioridad], pcb);
+        if (nuevo_estado == READY && pcb->prioridad < num_colas_cmn){
+            list_add(colas_cmn[pcb->prioridad], pcb);
+            cmn_verificar_preemption(pcb, logger);
+        } 
     }
 
     // log obligatorio de la consigna
