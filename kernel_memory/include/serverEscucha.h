@@ -8,6 +8,7 @@
 #include <commons/string.h>
 #include <pthread.h>
 #include "../include/procesos.h"
+#include "../include/gestion_memoria.h"
 #include "../include/logger_kernel_memory.h"
 
 typedef struct {

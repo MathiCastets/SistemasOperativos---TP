@@ -40,6 +40,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             int tamanio; 
             recv_mensaje_handshake(socket_cliente,&tamanio);
             log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
+
+            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio);
+            agregar_memory_stick_a_lista(nuevo_memory_stick);
+
+
             break;
         }
         case HANDSHAKE_CPU:{
@@ -69,7 +74,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             } else
             {
-                log_info(logger, "## PID: %d - Proceso creado e inicializado exitosamente", nuevoProceso->pid);
+                log_info(logger, "## PID: %d - Proceso Creado", nuevoProceso->pid);
                 int result = 0;
                 send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
                 agregar_proceso_a_lista(nuevoProceso);
@@ -102,9 +107,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             uint32_t pc = obtener_un_entero(payload, &offset);
             destruir_payload(payload);
             
-            log_info(logger, "## PID: %d - Se recibio un pedido de Instruccion co el PC: %d", pid, pc);
+            log_info(logger, "## PID: %d - Se recibio un pedido de Instruccion con el PC: %d", pid, pc);
             char* instruccion = obtener_siguiente_instruccion(pid, pc);
-            log_info(logger, "## PID: %d -  instrucción del PC: %d obtenida - Instrucción: %s", pid, pc, instruccion);
+            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
             
             send_mensajeConexion(socket_cliente, instruccion);
             free(instruccion);
@@ -198,8 +203,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
     }
-
-    log_warning(logger, "El cliente se desconecto de %s server", server_name);
     return;
 }
 
@@ -222,6 +225,10 @@ void* servidor_escucha(void* args){
 
     while(1){
         int cliente_fd = esperar_cliente(contexto->logger, contexto->server_name, contexto->socket_servidor);
+
+        if (cliente_fd == -1) {
+            break;
+        }
 
         pthread_t tid_cliente;
         args_cliente *args_cli = malloc(sizeof(args_cliente));

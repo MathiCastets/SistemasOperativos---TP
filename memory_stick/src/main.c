@@ -37,7 +37,6 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
 
     /*--------------------CONFIG---------------------------*/
-    //config = config_create(argv[1]);
     crear_config(argv[1]);
 
     logger = log_create("memory_stick.log","memory_stick",true,log_level_from_string(obtener_log_level()));
@@ -60,6 +59,14 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     //iniciamos con el servidor con el nombre del mismo y la ip 
     // y puerto que tiene asociado.
     socket_servidor = inciarServidor(logger, "Memory Stick", ip_ms = obtener_ip_memory_stick(), puerto_ms= obtener_puerto_memory_stick());
+
+    if (socket_servidor == -1) {
+        log_error(logger, "Error al iniciar el servidor MS. Terminando programa...");
+        free(espacio_memoria);
+        int sockets_a_cerrar[] = {socket_km};
+        terminar_programa(logger, sockets_a_cerrar, 1);
+        return EXIT_FAILURE;
+    }
 
     log_info(logger,"Servidor (MS) listo para recibir cliente");
 
