@@ -9,6 +9,9 @@ t_list* cola_block;
 t_list* cola_susp_block;
 t_list* cola_susp_ready;
 
+t_list** colas_cmn = NULL;
+int num_colas_cmn = 0;
+
 
 
 // un solo mutex para todas las colas: cada transicion toca dos colas a la vez
@@ -66,33 +69,6 @@ static bool mismo_pid(void* elemento) {
     return ((t_pcb*)elemento)->pid == pid_buscado;
 }
 
-
-/*
-void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
-    pthread_mutex_lock(&mutex_colas);
-
-    estado_proceso estado_anterior = pcb->estado;
-
-    t_list* origen = lista_de_estado(estado_anterior);
-    if (origen != NULL) {
-        pid_buscado = pcb->pid;
-        list_remove_by_condition(origen, mismo_pid);
-    }
-
-    pcb->estado = nuevo_estado;
-    list_add(lista_de_estado(nuevo_estado), pcb);
-
-    pthread_mutex_unlock(&mutex_colas);
-
-    // log obligatorio de la consigna
-    log_info(logger, "## (%d) Pasa del estado %s al estado %s",
-             pcb->pid,
-             estado_a_string(estado_anterior),
-             estado_a_string(nuevo_estado));
-}
-*/
-
-
 void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
  
 
@@ -107,7 +83,10 @@ void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
     pcb->estado = nuevo_estado;
     list_add(lista_de_estado(nuevo_estado), pcb);
 
-    
+    if (obtener_algoritmo_planificacion() == ALGORITMO_CMN && colas_cmn != NULL){
+        if (estado_anterior == READY && pcb->prioridad < num_colas_cmn) list_remove_element(colas_cmn[pcb->prioridad], pcb);
+        if (nuevo_estado == READY && pcb->prioridad < num_colas_cmn)  list_add(colas_cmn[pcb->prioridad], pcb);
+    }
 
     // log obligatorio de la consigna
     log_info(logger, "## (%d) Pasa del estado %s al estado %s",
@@ -152,3 +131,14 @@ t_pcb *find_by_pid(t_list *list, int pid){
 ;
 }
 
+void colas_cmn_inicializar(int n){
+    num_colas_cmn = n;
+    colas_cmn = malloc(n * sizeof(t_list*));
+    for(int i = 0; i<n; i++) colas_cmn[i] = list_create();
+}
+
+void colas_cmn_destruir(){
+    for(int i = 0; i<num_colas_cmn; i++) list_destroy(colas_cmn[i]);
+    free(colas_cmn);
+    colas_cmn = NULL;
+}

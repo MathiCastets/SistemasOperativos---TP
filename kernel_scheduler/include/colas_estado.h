@@ -7,6 +7,7 @@
 #include <semaphore.h>
 
 #include "pcb.h"
+#include "config_kernel.h"
 
 extern t_list* cola_new;
 extern t_list* cola_ready;
@@ -15,6 +16,9 @@ extern t_list* cola_exit;
 extern t_list* cola_block;
 extern t_list* cola_susp_block;
 extern t_list* cola_susp_ready;
+
+extern t_list** colas_cmn;
+extern int num_colas_cmn;
 
 
 
@@ -32,6 +36,8 @@ extern int contador_pid;
 
 void colas_inicializar();
 void colas_destruir();
+void colas_cmn_inicializar(int n);
+void colas_cmn_destruir();
 t_pcb *find_by_pid(t_list *list, int pid);
 
 void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado);
