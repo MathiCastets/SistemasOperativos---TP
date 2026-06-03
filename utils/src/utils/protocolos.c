@@ -857,6 +857,18 @@ bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro){
 
 }
 
+
+bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar){
+    
+    t_paquete *paquete = crear_paquete(MEM_FREE);
+    
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_logica_a_liberar,sizeof(int));
+    
+    
+    return enviar_paquete(paquete,socket);    
+}
+
 bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a_liberar){
 
 
@@ -875,17 +887,33 @@ bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a
     return true;
 }
 
+bool send_memoria_total_ampliada(int socket, int memoria_nueva, int memoria_total)
+{
+    t_paquete *paquete = crear_paquete(MEMORIA_TOTAL_AMPLIADA);
 
-bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar){
-    
-    t_paquete *paquete = crear_paquete(MEM_FREE);
-
-    agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_logica_a_liberar,sizeof(int));
-
+    agregar_a_paquete(paquete, &memoria_nueva, sizeof(int));
+    agregar_a_paquete(paquete, &memoria_total, sizeof(int));
 
     return enviar_paquete(paquete,socket);    
+
 }
+
+bool recv_memoria_total_ampliada(int socket, int *memoria_nueva, int *memoria_total) {
+
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    
+    *memoria_nueva = obtener_un_entero(payload,&offset);
+    *memoria_total = obtener_un_entero(payload,&offset);
+    destruir_payload(payload);
+
+    return true;
+
+}
+
 
 
 

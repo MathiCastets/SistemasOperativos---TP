@@ -26,7 +26,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 case MEMORY_STICK:
                     log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
                     eliminar_memory_stick_de_lista(id_cliente); // Elimino el memory stick de la lista al desconectarse
-                    //TODO: enviar opcode BSOD a facu 
 
                     if (socket_ks == -1) {
                         log_info(logger, "No se pudo enviar BSOD porque el Kernel Scheduler no está conectado.");
@@ -89,6 +88,19 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             tipo_cliente = MEMORY_STICK;
             nombre_cliente = "Memory Stick";
             id_cliente = nuevo_memory_stick->id_stick;
+
+            
+            
+            //TODO enviar a facu memoria actualizada
+            if (socket_ks == -1)
+            {
+                log_info(logger, "No se pudo enviar memoria actualizada porque el Kernel Scheduler no está conectado.");
+            }
+            else
+            {
+                send_memoria_total_ampliada(socket_ks, nuevo_memory_stick->tamanio, obtener_MEMORIA_REAL_TOTAL());
+                log_info(logger, "Se envio memoria actualizada a Kernel Scheduler con la memoria nueva y la total");
+            }
 
             break;
         }

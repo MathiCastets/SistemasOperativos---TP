@@ -42,6 +42,7 @@ typedef enum{
 
     //Mensaje entre largo plazo y kernel memory
     BLUE_SCREEN,
+    MEMORIA_TOTAL_AMPLIADA,
 
     //Interrupcion
     DESALOJO_COMPACTACION,
@@ -154,6 +155,14 @@ bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
 bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, char **dato_memoria);
 bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_memoria);
 
+// Kernel Scheduler <-> Kernel Memory
+int solicitar_memoria(int socket, int pid, int tamanio_registro);
+bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
+bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro);
+bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);
+bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica_a_liberar);
+bool send_memoria_total_ampliada(int socket, int memoria_nueva, int memoria_total);
+
 // Kernel Scheduler <-> CPU
 bool send_executar_proceso_en_cpu(int socket, int pid);
 bool recv_executar_proceso_en_cpu(int socket, int* pid);
@@ -175,13 +184,6 @@ bool send_new_process_cpu(int socket, char *path, int prioridad);
 bool recv_mem_alloc_cpu(int socket, int *pid, int *tamanio_registro);
 bool send_mem_alloqueada_cpu(int socket, int pid, int direccion_logica_nuevo_registro);
 bool recv_mem_free_cpu(int socket, int *pid, int *direccion_logica_a_liberar);
-
-// Kernel Scheduler <-> Kernel Memory
-int solicitar_memoria(int socket, int pid, int tamanio_registro);
-bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
-bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro);
-bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);
-bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica_a_liberar);
 
 // Misc
 bool send_struct(int socket, prueba x);
