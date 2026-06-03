@@ -887,9 +887,9 @@ bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a
     return true;
 }
 
-bool send_memoria_total_ampliada(int socket, int memoria_nueva, int memoria_total)
+bool send_nueva_memoria_disponible(int socket, int memoria_nueva, int memoria_total)
 {
-    t_paquete *paquete = crear_paquete(MEMORIA_TOTAL_AMPLIADA);
+    t_paquete *paquete = crear_paquete(NUEVA_MEMORIA_DISPONIBLE);
 
     agregar_a_paquete(paquete, &memoria_nueva, sizeof(int));
     agregar_a_paquete(paquete, &memoria_total, sizeof(int));
@@ -898,7 +898,7 @@ bool send_memoria_total_ampliada(int socket, int memoria_nueva, int memoria_tota
 
 }
 
-bool recv_memoria_total_ampliada(int socket, int *memoria_nueva, int *memoria_total) {
+bool recv_nueva_memoria_disponible(int socket, int *memoria_nueva, int *memoria_total) {
 
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;

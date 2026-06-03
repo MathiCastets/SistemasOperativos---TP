@@ -98,7 +98,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             else
             {
-                send_memoria_total_ampliada(socket_ks, nuevo_memory_stick->tamanio, obtener_MEMORIA_REAL_TOTAL());
+                send_nueva_memoria_disponible(socket_ks, nuevo_memory_stick->tamanio, obtener_MEMORIA_REAL_TOTAL());
                 log_info(logger, "Se envio memoria actualizada a Kernel Scheduler con la memoria nueva y la total");
             }
 
