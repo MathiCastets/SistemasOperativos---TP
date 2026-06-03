@@ -89,6 +89,9 @@ void* obtener_payload(int socket_cliente);
 void destruir_payload(void* payload);
 int obtener_size(void* payload, int* ofsset);
 int obtener_un_entero(void* payload, int* offset);
+uint32_t obtener_un_uint32(void* payload, int* offset);
+uint8_t obtener_un_uint8(void* payload, int* offset);
+t_segmento* obtener_un_segmento(void* payload, int* offset);
 char* obtener_un_string(void *payload, int* offset);
 void* obtener_un_void(void* payload, int* offset);
 

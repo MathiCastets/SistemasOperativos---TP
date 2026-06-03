@@ -20,7 +20,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         case MENSAJE:
             char* mensaje;
 
-            if(!recv_mensajeConexion(socket_cliente,&mensaje)){
+            if(!recv_mensajeConexion(socket_cliente, &mensaje)){
                
                 log_error(logger,"Fallo");
             }
@@ -116,55 +116,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
         case CONTEXTO:{
-            void* payload = obtener_payload(socket_cliente);
-            int offset = 0;
-            int size;
 
-            t_contexto* contexto_actualizado = malloc(sizeof(t_contexto));
-            contexto_actualizado->tabla_segmentos = list_create();
+            t_contexto* contexto_actualizado;
+            recv_contexto(socket_cliente, &contexto_actualizado);
             
-            //Desempaquetacion de PID y PC
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->pid), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->pc), payload + offset, sizeof(uint32_t)); offset += size;
-
-            //Desmpaquetacion de registros de 1byte
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->ax), payload + offset, sizeof(uint8_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->bx), payload + offset, sizeof(uint8_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->cx), payload + offset, sizeof(uint8_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->dx), payload + offset, sizeof(uint8_t)); offset += size;
-
-            //Desmpaquetacion de registros de 4 bytes
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->eax), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->ebx), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->ecx), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->edx), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->si), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->di), payload + offset, sizeof(uint32_t)); offset += size;
-
-            //Desempaquetacion y reconstruccion de la TS
-            int cant_segmentos;
-            size = obtener_size(payload, &offset);
-            memcpy(&cant_segmentos, payload + offset, sizeof(int)); offset += size;
-
-            for(int i=0; i<cant_segmentos;i++){
-                t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
-                size = obtener_size(payload, &offset);
-                memcpy(nuevo_segmento, payload + offset, sizeof(t_segmento)); offset += size;
-                list_add(contexto_actualizado->tabla_segmentos, nuevo_segmento);
-            }
-            destruir_payload(payload);
 
             log_info(logger, "## PID: %d - Actualizar Contexto Recibido (PC: %d)", contexto_actualizado->pid, contexto_actualizado->pc);
             

@@ -107,7 +107,10 @@ int main(int argc, char* argv[]) {
 
     * EN LECTURA MEMORIA RECIBIR (dir_fisica, tamanio), NO LA DIR_LOGICA, EL ENUNCIADO ESTA MAL
     * branchear esta rama a otra asi dejo limpio esta y no queda con nombre descactualizado
-
+    * 
+    * 
+    * HACER LISTA DE CLIENTES CONECTADOS??? (para identificar qué cliente se desconectó)
+    *   en dicha lista, hacer un struct cliente con el socket, tipo de cliente y id si corresponde?
 
     arreglare este bug encontrado por dante
     10. kernel_memory/src/serverEscucha.c — mismatch de protocolo en SEGMENT_MAX_SIZE
