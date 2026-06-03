@@ -83,30 +83,22 @@ int main(int argc, char* argv[]) {
 
     FUNCIONES SEGUN ENUNCIADO QUE TIENEN QUE ESTAR:
     creacion de proceso OK
+    lectura de datos OK
+    escritura de datos OK
 
+    finalizar proceso TODO
     creacion de segmento TODO
         * algoritmo de seleccion de huecos
         * compactacion
     eliminacion de segmento TODO
     suspender proceso TODO
     des-suspender proceso TODO
-    finalizar proceso TODO
 
-    lectura de datos TODO
-    escritura de datos TODO
 
     * devolver un valor fijo de espacio libre (mock) --> SEGMENTOS
-    * contestar OK a lecturas y escrituras de memoria sin implementarlas --> STICK
     * 
     * HACER recv_etc en FETCH_INSTRUCCION y en PEDIR_CONTEXTO para no desempaquetar lo pedido ahi nomas
-    * que en CONTEXTO se use recv_contexto en vez de desempaquetar todo ahi devuelta
-
-    * EN LECTURA MEMORIA RECIBIR (dir_fisica, tamanio), NO LA DIR_LOGICA, EL ENUNCIADO ESTA MAL
-    * branchear esta rama a otra asi dejo limpio esta y no queda con nombre descactualizado
     * 
-    * 
-    * HACER LISTA DE CLIENTES CONECTADOS??? (para identificar qué cliente se desconectó)
-    *   en dicha lista, hacer un struct cliente con el socket, tipo de cliente y id si corresponde?
 
     arreglare este bug encontrado por dante
     10. kernel_memory/src/serverEscucha.c — mismatch de protocolo en SEGMENT_MAX_SIZE
