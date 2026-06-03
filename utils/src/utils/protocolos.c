@@ -661,7 +661,7 @@ char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer)
 }
 
 
-bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *tamanio_a_leer){
+bool recv_pedir_dato_memoria(int socket, int *pid, int *dir_fisica, int *tamanio_a_leer){
     
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
@@ -670,7 +670,7 @@ bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *t
 
     
     *pid = obtener_un_entero(payload,&offset);
-    *direccion_logica = obtener_un_entero(payload,&offset);
+    *dir_fisica = obtener_un_entero(payload,&offset);
     *tamanio_a_leer = obtener_un_entero(payload,&offset);
 
     destruir_payload(payload);
@@ -679,12 +679,12 @@ bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *t
 }
 
 
-bool send_pedir_dato_memoria(int socket, int pid, int direccion_logica, int tamanio_a_leer){
+bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_leer){
 
     t_paquete *paquete = crear_paquete(PEDIDO_LECTURA_EN_MEMORIA);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_logica,sizeof(int));
+    agregar_a_paquete(paquete,&dir_fisica,sizeof(int));
     agregar_a_paquete(paquete,&tamanio_a_leer,sizeof(int));
 
 
@@ -738,11 +738,11 @@ bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logi
 }
 
 
-bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica,char *dato_memoria){
+bool send_guardar_dato_memoria(int socket,int pid,int dir_fisica,char *dato_memoria){
     t_paquete *paquete = crear_paquete(GUARDAR_DATOS);
 
     agregar_a_paquete(paquete, &pid, sizeof(int));
-    agregar_a_paquete(paquete, &direccion_logica, sizeof(int));
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(int));
     agregar_a_paquete(paquete,dato_memoria,strlen(dato_memoria)+1);
 
     return enviar_paquete(paquete,socket);

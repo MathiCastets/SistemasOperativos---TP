@@ -24,6 +24,8 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                     break;
                 case MEMORY_STICK:
                     log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
+                    eliminar_memory_stick_de_lista(id_cliente); // Elimino el memory stick de la lista al desconectarse
+                    //TODO: enviar opcode BSOD a facu 
                     break;
                 case SWAP:
                     log_info(logger,"Se desconectó %s (Socket: %d)", nombre_cliente, socket_cliente);
@@ -68,17 +70,13 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         case HANDSHAKE_MEMORY_STICK:{            
             int tamanio;
             recv_mensaje_handshake(socket_cliente,&tamanio);
-
+            log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
             
             t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio);
             agregar_memory_stick_a_lista(nuevo_memory_stick);
             tipo_cliente = MEMORY_STICK;
             nombre_cliente = "Memory Stick";
             id_cliente = nuevo_memory_stick->id_stick;
-            
-            log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
-
-
 
             break;
         }
@@ -201,14 +199,16 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         }
         case PEDIDO_LECTURA_EN_MEMORIA:{
 
-            //TODO: CORREJIR TODO ESTO
-            void* payload = obtener_payload(socket_cliente);
-            int offset = 0;
-            uint32_t pid = obtener_un_entero(payload, &offset);
-            destruir_payload(payload);
+            int pid;
+            int dir_fisica;
+            int tamanio_a_leer;
+            recv_pedir_dato_memoria(socket_cliente, &pid, &dir_fisica, &tamanio_a_leer);
 
-            log_info(logger, "## PID: %d - Finalizando proceso", pid);
-            eliminar_proceso_de_lista(pid);
+            log_info(logger, "## PID: %d - Pedido de lectura en memoria. Dir fisica: %d, Tamaño a leer: %d", pid, dir_fisica, tamanio_a_leer);
+            
+            char* dato_memoria = leer_memoria_en_stick(dir_fisica, tamanio_a_leer);
+            send_dato_memoria_encontrado(socket_cliente, dato_memoria);
+            free(dato_memoria);
             break;
         }
         default:

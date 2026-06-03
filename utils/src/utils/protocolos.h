@@ -146,12 +146,12 @@ bool recv_init_proc(int socket, int *pid, char**path);
 bool recv_proceso_creado(int socket, int *resultado_segmento);
 bool send_proceso_creado(int socket, int resultado_segmento);
 char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer);
-bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *tamanio_a_leer);
-bool send_pedir_dato_memoria(int socket, int pid, int direccion_logica, int tamanio_a_leer);
+bool recv_pedir_dato_memoria(int socket, int *pid, int *dir_fisica, int *tamanio_a_leer);
+bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_leer);
 bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
 bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
 bool recv_datos_guardar_en_kernel_memory(int socket, int *pid, int *direccion_logica, char **dato_memoria);
-bool send_datos_guardar_en_kernel_memory(int socket, int pid, int direccion_logica, char *dato_memoria);
+bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_memoria);
 
 // Kernel Scheduler <-> CPU
 bool send_executar_proceso_en_cpu(int socket, int pid);
@@ -186,7 +186,6 @@ bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica
 bool send_struct(int socket, prueba x);
 bool recv_struct(int socket, prueba *x);
 bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logica,char **dato_memoria);
-bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica,char *dato_memoria);
 
 bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar);
 bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a_liberar);
