@@ -158,12 +158,14 @@ bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_m
 // Kernel Scheduler <-> Kernel Memory
 int solicitar_memoria(int socket, int pid, int tamanio_registro);
 bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
+bool recv_allocar_memoria(int socket, int *pid, int *tamanio_registro);
 bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro);
-bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);
+bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);S
 bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica_a_liberar);
 bool send_nueva_memoria_disponible(int socket, int memoria_nueva, int memoria_total);
 bool recv_nueva_memoria_disponible(int socket, int *memoria_nueva, int *memoria_total);
-
+bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
+bool recv_allocar_memoria(int socket, int *pid, int *tamanio_registro);
 // Kernel Scheduler <-> CPU
 bool send_executar_proceso_en_cpu(int socket, int pid);
 bool recv_executar_proceso_en_cpu(int socket, int* pid);

@@ -79,3 +79,139 @@ char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
 
     return strdup("OK_MOCK");
 }
+
+// FUNCIONES DE SEGMENTOS
+
+/*
+  En lugar de tener una lista de "huecos" y otra de "segmentos", la mejor forma de gestionar la segmentación pura (y lo que suele hacerse en sistemas operativos reales) es
+  tener una única lista de bloques de memoria física, ordenados por su dirección base absoluta.
+
+  Cada nodo de esa lista representaría un "pedazo" de la memoria total, esté libre u ocupado:
+    typedef enum {
+        LIBRE,
+        OCUPADO
+    } t_tipo_bloque;
+    typedef struct {
+        uint32_t base;      // Absoluta (0 a N-1)
+        uint32_t limite;    // Tamaño del bloque
+        t_tipo_bloque tipo;
+        uint32_t pid;       // Solo si está OCUPADO
+        uint32_t id_seg;    // Solo si está OCUPADO
+    } t_bloque_memoria;
+
+  ¿Por qué esto es mejor según el enunciado?
+
+   1. Algoritmos de Selección (Best/Worst Fit): Simplemente iterás la lista buscando nodos con tipo == LIBRE. Es muy fácil comparar tamaños.
+   2. Liberación de Memoria: Cuando hacés MEM_FREE, cambiás el tipo a LIBRE y te fijás si el nodo anterior o el siguiente también están libres para unirlos en uno solo en el
+      momento.
+   3. Compactación (La clave): Es trivial. Recorrés la lista y "empujás" todos los bloques OCUPADO hacia el inicio de la memoria (actualizando sus bases) y acumulás todo el
+      espacio LIBRE en un solo bloque gigante al final.
+   4. Traducción a Sticks: Como cada bloque tiene una base absoluta, usás el cálculo que mencionamos antes (restar los tamaños de los sticks anteriores) para saber a qué
+      Stick mandarle el pedido.
+
+  El cálculo de traducción (KM y CPU)
+  Tanto el Kernel Memory (para compactar/suspender) como la CPU (para leer/escribir) van a necesitar la misma lógica. Te sugiero tener una función en tus utils o en el KM
+  que haga esto:
+
+// Retorna el ID del stick y la dirección relativa dentro de él
+t_direccion_fisica_relativa traducir_a_relativa(uint32_t dir_absoluta) {
+    uint32_t offset = 0;
+    for (int i = 0; i < list_size(lista_sticks); i++) {
+        t_memory_stick* ms = list_get(lista_sticks, i);
+        if (dir_absoluta < (offset + ms->tamanio)) {
+            return (t_direccion_fisica_relativa){
+                .id_stick = ms->id_stick,
+                .dir_relativa = dir_absoluta - offset
+            };
+        }
+        offset += ms->tamanio;
+    }
+}
+  Ojo con un detalle del enunciado:
+  Si una operación (ej: MOV_IN de 4 bytes) empieza al final de un stick y termina en el otro, la CPU/KM tiene que ser capaz de picar la operación en dos:
+   * Pedido 1: Stick N, Dir Relativa X, Tamaño 2 bytes.
+   * Pedido 2: Stick N+1, Dir Relativa 0, Tamaño 2 bytes.
+
+  ¿Te convence más esta idea de la lista unificada de bloques para evitar el lío de tener los huecos por separado? Tené en cuenta que al inicio, tu lista tendría un solo
+  nodo de tipo LIBRE con base 0 y tamaño igual a la suma de todas las sticks conectadas.
+
+
+ creo que entiendo, pero como se crearian esos bloques en estado libre? es decir: yo empiezo a correr mi modulo, recibo la memoria libre del/los stick/s, y esa lista de   
+   bloques que me decis.. la inicliaizo y dejo vacia? o creo bloques libres? y si creo bloques libres, de cuanto tamaño los creo?                                            
+   ademas, entiendo que es facil crear bloques ocupados por un segmento (cuando me llega la orden de reservar memoria para un segmento), pero ¿en que momento creo los       
+   bloques libres?
+
+Esta es la clave para entender la segmentación pura: los bloques no tienen un tamaño fijo, sino que se adaptan dinámicamente a lo que necesitás.
+
+  Aquí te explico el "ciclo de vida" de esos bloques para que veas cuándo se crean y de qué tamaño:
+
+  1. El Inicio: El "Gran Hueco"
+  Cuando arranca tu sistema y se conecta el primer Memory Stick (pongamos de 100 bytes), tu lista de bloques no está vacía. Tiene exactamente un bloque:
+   * Bloque 1: Tipo = LIBRE, Base = 0, Límite = 100.
+
+  Si se conecta un segundo Stick de 50 bytes, ese bloque libre simplemente se "estira" (o agregás otro bloque libre al final y los unís):
+   * Bloque 1: Tipo = LIBRE, Base = 0, Límite = 150.
+
+  2. El momento de la Reserva: El "Split" (División)
+  ¿En qué momento se crean los demás? Cuando reservás memoria para un segmento.
+
+  Si te piden crear un segmento de 40 bytes:
+   1. Buscás un bloque LIBRE que sea ≥ 40. Encontrás el Bloque 1 (150 bytes).
+   2. Como es más grande de lo que necesitás, lo dividís (split) en dos:
+       * Bloque 1: Tipo = OCUPADO, Base = 0, Límite = 40 (aquí va el segmento).
+       * Bloque 2 (NUEVO): Tipo = LIBRE, Base = 40, Límite = 110 (lo que sobró).
+
+  Ahora tenés dos bloques en tu lista.
+
+  3. El momento de la Liberación: El "Merge" (Fusión)
+  ¿Cuándo vuelven a ser libres? Cuando borrás un segmento (MEM_FREE) o suspendés un proceso.
+
+  Supongamos que tenés esta memoria:
+  [OCUPADO 40b] [OCUPADO 30b] [LIBRE 80b]
+
+  Si liberás el primer segmento (el de 40b):
+   1. Pasás ese bloque a tipo LIBRE.
+   2. IMPORTANTE: Mirás a tus vecinos. Si el de al lado también es LIBRE, los fundís en uno solo para evitar que la memoria se llene de "pedacitos" chiquitos. A esto se le
+      llama Coalescencia.
+
+  4. Resumen de tus dudas:
+   * ¿La inicializo y la dejo vacía? No, la inicializás con un bloque LIBRE que represente toda la memoria física disponible en ese momento.
+   * ¿De cuánto tamaño los creo? Del tamaño total de la memoria. En segmentación pura, "libre" significa "todo lo que no está ocupado por un segmento".
+   * ¿En qué momento creo los libres?
+       1. Al inicio (o cuando se conecta un stick).
+       2. Al hacer un "sobrante" después de un split.
+       3. Al fusionar dos bloques que quedaron libres uno al lado del otro.
+
+  ¿Cómo se vería en código (pseudo-C)?
+
+    1 void crear_segmento(int pid, int id_seg, int tamanio) {
+    2     // 1. Buscar bloque libre según Best/Worst Fit
+    3     t_bloque* bloque_elegido = buscar_hueco(tamanio);
+    4
+    5     if (bloque_elegido->limite > tamanio) {
+    6         // 2. SPLIT: El bloque libre es más grande, lo partimos
+    7         t_bloque* nuevo_libre = malloc(sizeof(t_bloque));
+    8         nuevo_libre->tipo = LIBRE;
+    9         nuevo_libre->base = bloque_elegido->base + tamanio;
+   10         nuevo_libre->limite = bloque_elegido->limite - tamanio;
+   11
+   12         bloque_elegido->limite = tamanio; // El elegido ahora mide solo lo que pedí
+   13         
+   14         // Insertar nuevo_libre en la lista después de bloque_elegido
+   15         list_add_after(lista_bloques, bloque_elegido, nuevo_libre);
+   16     }
+   17
+   18     // 3. Ocupar
+   19     bloque_elegido->tipo = OCUPADO;
+   20     bloque_elegido->pid = pid;
+   21     bloque_elegido->id_seg = id_seg;
+   22 }
+
+  ¿Ves cómo la lista va creciendo y achicándose sola? La clave es que nunca tenés dos bloques libres contiguos, porque siempre los deberías fusionar.
+
+
+
+  
+
+
+*/
