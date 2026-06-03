@@ -74,3 +74,8 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
 
     return "DATO_MOCK";
 }
+
+char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
+
+    return "OK_MOCK";
+}

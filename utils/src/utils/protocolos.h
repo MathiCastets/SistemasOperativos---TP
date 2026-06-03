@@ -50,8 +50,8 @@ typedef enum{
     INIT_PROC,
     PROC_INIT,
     PEDIDO_LECTURA_EN_MEMORIA,
-    DATO_ENVIADO,
-    GUARDAR_DATOS,
+    PEDIDO_ESCRITURA_EN_MEMORIA,
+    ENVIO_DE_DATO,
 
     //Mensajes entre corto plazo y cpu
     EXECUTE_PROC,
@@ -150,7 +150,7 @@ bool recv_pedir_dato_memoria(int socket, int *pid, int *dir_fisica, int *tamanio
 bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_leer);
 bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
 bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
-bool recv_datos_guardar_en_kernel_memory(int socket, int *pid, int *direccion_logica, char **dato_memoria);
+bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, char **dato_memoria);
 bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_memoria);
 
 // Kernel Scheduler <-> CPU
@@ -184,8 +184,8 @@ bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica
 
 // Misc
 bool send_struct(int socket, prueba x);
+
 bool recv_struct(int socket, prueba *x);
-bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logica,char **dato_memoria);
 
 bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar);
 bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a_liberar);

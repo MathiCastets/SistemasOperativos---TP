@@ -29,6 +29,7 @@ void eliminar_memory_stick_de_lista(int id_stick);
 t_memory_stick* crear_memory_stick(int tamanio);
 int obtener_nuevo_id_memory_stick();
 uint32_t obtener_MEMORIA_REAL_TOTAL();
-
+char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
+char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar);
     
 #endif
