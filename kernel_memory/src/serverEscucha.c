@@ -6,7 +6,7 @@ extern char* scripts_basepath;
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
 
-    tipo_cliente tipo_cliente;
+    tipo_cliente tipo_cliente = NULL_CLIENTE;
     char* nombre_cliente = "Desconocido";
     int id_cliente = -1;
 

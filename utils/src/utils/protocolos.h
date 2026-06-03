@@ -14,7 +14,8 @@ typedef enum {
     CPU,
     MEMORY_STICK,
     SWAP,
-    IO
+    IO,
+    NULL_CLIENTE // Para identificar que no se ha recibido un handshake válido
 }tipo_cliente;
 typedef enum{
     MENSAJE,
