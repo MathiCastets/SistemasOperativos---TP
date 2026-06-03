@@ -1,6 +1,6 @@
 #include "../include/serverEscucha.h"
 
-
+int socket_ks = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 extern char* scripts_basepath;
 
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
@@ -21,11 +21,22 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                     break;
                 case KERNEL_SCHEDULER:
                     log_info(logger,"Se desconectó cliente %s (Socket: %d)", nombre_cliente, socket_cliente);
+                    socket_ks = -1;
                     break;
                 case MEMORY_STICK:
                     log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
                     eliminar_memory_stick_de_lista(id_cliente); // Elimino el memory stick de la lista al desconectarse
                     //TODO: enviar opcode BSOD a facu 
+
+                    if (socket_ks == -1) {
+                        log_info(logger, "No se pudo enviar BSOD porque el Kernel Scheduler no está conectado.");
+                        
+                    } else {
+                        send_blue_screen(socket_ks, 1); //no se a que se refiere facu con 'valor_fin' en la firma de la funcion
+                        log_info(logger, "BSOD enviado al Kernel Scheduler.");
+
+                    }
+
                     break;
                 case SWAP:
                     log_info(logger,"Se desconectó %s (Socket: %d)", nombre_cliente, socket_cliente);
@@ -63,8 +74,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             tipo_cliente = KERNEL_SCHEDULER;
             nombre_cliente = "Kernel Scheduler";
-
             log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
+
+            socket_ks = socket_cliente;
             break;
         }
         case HANDSHAKE_MEMORY_STICK:{            
@@ -219,10 +231,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             recv_guardar_dato_memoria(socket_cliente, &pid, &dir_fisica, &dato_a_guardar);
 
             log_info(logger, "## PID: %d - Escritura - Dir. Física: %d, Dato a guardar: %s", pid, dir_fisica, dato_a_guardar);
-            free(dato_a_guardar);
             
             char* confirmacion = escribir_memoria_en_stick(dir_fisica, dato_a_guardar);
             send_mensajeConexion(socket_cliente, confirmacion);
+            free(dato_a_guardar);
             free(confirmacion);
             break;
         }

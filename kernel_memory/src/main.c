@@ -69,13 +69,9 @@ int main(int argc, char* argv[]) {
     
 
     /*TODO
-    * 1) realizar la logica para identificar qué stick se desconectó, eliminarlo de la lista de memory sticks y pasarle a facu el opcode BSOD
     
-    * mockeo de pedidos de lectura y escritura desde scheduler. hacer los opcodes RESPUESTA HANDKSHAKE y que sean Ok o ERROR
-    * 2) send guardar datos en kernel memory (esta en server escucha de kernel scheduler, fijarse ahi)
     * 3) send liberar estrcuturas
     * 
-    * 4) send pedir dato memoria 
     * 
     * 5) send_allocar_memoria
     *   --> lo que yo le mando: o la direccion del registro, o -1
