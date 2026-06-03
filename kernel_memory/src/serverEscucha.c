@@ -6,13 +6,38 @@ extern char* scripts_basepath;
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
 
+    tipo_cliente tipo_cliente;
+    char* nombre_cliente = "Desconocido";
+    int id_cliente = -1;
+
+
     while(socket_cliente != -1){
 
+        cop = obtener_op_code(socket_cliente);
+        if (cop == -1) {
+            switch (tipo_cliente) {
+                case CPU:
+                    log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
+                    break;
+                case KERNEL_SCHEDULER:
+                    log_info(logger,"Se desconectó cliente %s (Socket: %d)", nombre_cliente, socket_cliente);
+                    break;
+                case MEMORY_STICK:
+                    log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
+                    break;
+                case SWAP:
+                    log_info(logger,"Se desconectó %s (Socket: %d)", nombre_cliente, socket_cliente);
+                    break;
+                default:
+                    log_info(logger,"Se desconectó %s (Socket: %d)", nombre_cliente, socket_cliente);
+                    break;
+            }
 
-        if(recv(socket_cliente, &cop,sizeof(op_code),0) != sizeof(op_code)){
-            log_info(logger,"disconect");
+            
             return;
         }
+
+
         //log_info(logger, "Codigo recibido: %d", cop);
             
         switch (cop)
@@ -33,23 +58,39 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         case HANDSHAKE_KERNEL_SCHEDULER:{
             int dato;
             recv_mensaje_handshake(socket_cliente,&dato);
+
+            tipo_cliente = KERNEL_SCHEDULER;
+            nombre_cliente = "Kernel Scheduler";
+
             log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
             break;
         }
-        case HANDSHAKE_MEMORY_STICK:{
-            int tamanio; 
+        case HANDSHAKE_MEMORY_STICK:{            
+            int tamanio;
             recv_mensaje_handshake(socket_cliente,&tamanio);
-            log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
 
+            
             t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio);
             agregar_memory_stick_a_lista(nuevo_memory_stick);
+            tipo_cliente = MEMORY_STICK;
+            nombre_cliente = "Memory Stick";
+            id_cliente = nuevo_memory_stick->id_stick;
+            
+            log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
+
 
 
             break;
         }
         case HANDSHAKE_CPU:{
+            
             int id_cpu;
             recv_mensaje_handshake(socket_cliente,&id_cpu);
+
+            tipo_cliente = CPU;
+            nombre_cliente = "CPU";
+            id_cliente = id_cpu;
+
             log_info(logger,"## CPU %d Conectada",id_cpu);
             int tam_max_segmento = obtener_segment_max_size();
             send(socket_cliente, &tam_max_segmento, sizeof(int), 0);
@@ -58,6 +99,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         case HANDSHAKE_SWAP:{
             int dato;
             recv_mensaje_handshake(socket_cliente,&dato);
+
+            tipo_cliente = SWAP;
+            nombre_cliente = "SWAP";
+
             log_info(logger,"## SWAP Conectada");
             break;
         }

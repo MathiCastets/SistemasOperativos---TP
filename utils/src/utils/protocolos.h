@@ -8,6 +8,14 @@
 #include "contexto.h"
 
 
+typedef enum {
+    KERNEL_SCHEDULER,
+    KERNEL_MEMORY,
+    CPU,
+    MEMORY_STICK,
+    SWAP,
+    IO
+}tipo_cliente;
 typedef enum{
     MENSAJE,
     HANDSHAKE_KERNEL_SCHEDULER,
