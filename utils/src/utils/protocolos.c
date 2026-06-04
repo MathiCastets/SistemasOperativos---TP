@@ -780,32 +780,33 @@ bool send_liberar_estructuras(int socket, int pid){
 
 
 
-int solicitar_memoria(int socket, int pid , int tamanio_registro){
+int solicitar_memoria(int socket, int pid ,uint32_t id_segmento, int tamanio_segmento){
 
-    int direccion_registro;
+    int direccion_segmento;
 
-    send_allocar_memoria(socket, pid, tamanio_registro);
+    send_allocar_memoria(socket, pid, id_segmento, tamanio_segmento);
 
-    recv_registro_alloqueado_en_memoria(socket, &direccion_registro);
+    recv_segmento_alloqueado_en_memoria(socket, &direccion_segmento);
 
-    return direccion_registro;    
+    return direccion_segmento;    
 
 }
 
-bool send_allocar_memoria(int socket, int pid, int tamanio_registro){
+bool send_allocar_memoria(int socket, int pid, uint32_t id_segmento, int tamanio_segmento){
 
     t_paquete *paquete = crear_paquete(MEM_ALLOC);
 
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&tamanio_registro,sizeof(int));
+    agregar_a_paquete(paquete,&id_segmento,sizeof(uint32_t));
+    agregar_a_paquete(paquete,&tamanio_segmento,sizeof(int));
 
 
     return enviar_paquete(paquete,socket);    
 
 }
 
-bool recv_allocar_memoria(int socket, int *pid, int *tamanio_registro){
+bool recv_allocar_memoria(int socket, int* pid, uint32_t* id_segmento, int* tamanio_segmento){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
@@ -813,7 +814,8 @@ bool recv_allocar_memoria(int socket, int *pid, int *tamanio_registro){
 
     
     *pid = obtener_un_entero(payload,&offset);
-    *tamanio_registro = obtener_un_entero(payload,&offset);
+    *id_segmento = obtener_un_uint32(payload,&offset);
+    *tamanio_segmento = obtener_un_entero(payload,&offset);
 
 
     destruir_payload(payload);
@@ -823,12 +825,11 @@ bool recv_allocar_memoria(int socket, int *pid, int *tamanio_registro){
 }
 
 
-
-bool send_registro_alloqueado_en_memoria(int socket, int pid, int direccion_registro){
+bool send_segmento_alloqueado_en_memoria(int socket, int pid, int direccion_segmento){
 
     t_paquete *paquete = crear_paquete(MEM_ALLOC_OK);
 
-    agregar_a_paquete(paquete,&direccion_registro,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_segmento,sizeof(int));
 
 
     return enviar_paquete(paquete,socket);    
@@ -837,7 +838,7 @@ bool send_registro_alloqueado_en_memoria(int socket, int pid, int direccion_regi
 
 
 
-bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro){
+bool recv_segmento_alloqueado_en_memoria(int socket, int* direccion_segmento){
     
     op_code codp = obtener_op_code(socket);
     if(codp != MEM_ALLOC_OK) return false;
@@ -848,7 +849,7 @@ bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro){
     int offset = 0;
 
     
-    *direccion_registro = obtener_un_entero(payload,&offset);
+    *direccion_segmento = obtener_un_entero(payload,&offset);
 
 
     destruir_payload(payload);
@@ -858,18 +859,18 @@ bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro){
 }
 
 
-bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar){
+bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_fisica_a_liberar){
     
     t_paquete *paquete = crear_paquete(MEM_FREE);
     
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_logica_a_liberar,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_fisica_a_liberar,sizeof(int));
     
     
     return enviar_paquete(paquete,socket);    
 }
 
-bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a_liberar){
+bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_fisica_a_liberar){
 
 
     void *payload = obtener_payload(socket);
@@ -879,7 +880,7 @@ bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a
 
     
     *pid = obtener_un_entero(payload,&offset);
-    *direccion_logica_a_liberar = obtener_un_entero(payload,&offset);
+    *direccion_fisica_a_liberar = obtener_un_entero(payload,&offset);
 
 
     destruir_payload(payload);
@@ -1113,7 +1114,7 @@ bool send_new_process_cpu(int socket, char *path, int prioridad){
 }
 
 
-bool recv_mem_alloc_cpu(int socket,int *pid,int *tamanio_registro){
+bool recv_mem_alloc_cpu(int socket,int *pid,int *tamanio_segmento){
     
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
@@ -1121,38 +1122,38 @@ bool recv_mem_alloc_cpu(int socket,int *pid,int *tamanio_registro){
     int offset = 0;
 
     *pid = obtener_un_entero(payload,&offset);
-    *tamanio_registro = obtener_un_entero(payload,&offset);
+    *tamanio_segmento = obtener_un_entero(payload,&offset);
 
     destruir_payload(payload);
 
     return true;
 }
 
-bool send_mem_alloc_cpu(int socket, int pid, int tamanio_registro){
+bool send_mem_alloc_cpu(int socket, int pid, int tamanio_segmento){
     
     t_paquete *paquete = crear_paquete(MEM_ALLOC);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&tamanio_registro,sizeof(int));
+    agregar_a_paquete(paquete,&tamanio_segmento,sizeof(int));
     
 
     return enviar_paquete(paquete,socket);
 }
 
 
-bool send_mem_alloqueada_cpu(int socket, int pid,int direccion_logica_nuevo_registro){
+bool send_mem_alloqueada_cpu(int socket, int pid,int direccion_fisica_nuevo_segmento){
 
     t_paquete *paquete = crear_paquete(MEM_ALLOC_OK);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_logica_nuevo_registro,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_fisica_nuevo_segmento,sizeof(int));
     
 
     return enviar_paquete(paquete,socket);
 
 }
 
-bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_logica_nuevo_registro){
+bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_fisica_nuevo_segmento){
     
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
@@ -1160,7 +1161,7 @@ bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_logica_nuevo_reg
     int offset = 0;
 
     *pid = obtener_un_entero(payload,&offset);
-    *direccion_logica_nuevo_registro = obtener_un_entero(payload,&offset);
+    *direccion_fisica_nuevo_segmento = obtener_un_entero(payload,&offset);
 
     destruir_payload(payload);
 

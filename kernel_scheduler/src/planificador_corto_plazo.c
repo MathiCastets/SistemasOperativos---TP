@@ -420,14 +420,15 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     
                     case MEM_ALLOC:{
 
-                        int tamanio_registro;
+                        int tamanio_segmento;
                         int pid;
+                        uint32_t id_segmento;
 
-                        recv_mem_alloc_cpu(socket_cpu, &pid, &tamanio_registro);
+                        recv_mem_alloc_cpu(socket_cpu, &pid, &tamanio_segmento);
 
-                        int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, tamanio_registro);
+                        int direccion_fisica_nuevo_segmento = solicitar_memoria(socket_kernel_memory, pid, id_segmento, tamanio_segmento);
 
-                        send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
+                        send_mem_alloqueada_cpu(socket_cpu,pid, direccion_fisica_nuevo_segmento);
 
 
                         cambiar_estado(pcb,READY);
@@ -440,12 +441,12 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                     case MEM_FREE:{
 
-                        int direccion_logica_a_liberar;
+                        int direccion_fisica_a_liberar;
                         int pid;
 
-                        recv_mem_free_cpu(socket_cpu,&pid,&direccion_logica_a_liberar);
+                        recv_mem_free_cpu(socket_cpu,&pid,&direccion_fisica_a_liberar);
 
-                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_logica_a_liberar);
+                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_fisica_a_liberar);
 
                         //send_mem_free_realizado(socket_cpu); //TODO HABLAR CON MATHI
 
