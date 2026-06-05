@@ -3,9 +3,11 @@
 // Al ponerle 'static', la variable se vuelve PRIVADA de este archivo.
 // Nadie desde afuera puede tocar la lista directamente.
 static t_list* lista_memory_sticks = NULL;
+static t_list* lista_bloques_de_memoria = NULL;
 static int contador_id_memory_stick = 0; // Contador para asignar IDs únicos a cada memory stick
 
 pthread_mutex_t mutex_lista_memory_sticks;
+pthread_mutex_t mutex_lista_bloques_de_memoria;
 pthread_mutex_t mutex_contador_id;
 
 static int id_buscado;
@@ -15,20 +17,76 @@ static bool _memory_stick_tiene_id(void* ms) {
 
 void inicializar_lista_memory_stick() {
     lista_memory_sticks = list_create();
-    
+
     pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
     pthread_mutex_init(&mutex_contador_id, NULL);
     
     log_info(logger, "Lista de memory sticks inicializada");
 }
 
+void inicializar_lista_bloques_de_memoria() {
+    lista_bloques_de_memoria = list_create();
+    pthread_mutex_init(&mutex_lista_bloques_de_memoria, NULL);
+    
+    log_info(logger, "Lista de bloques de memoria inicializada");
+}
+
+
+
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick) {
     pthread_mutex_lock(&mutex_lista_memory_sticks);
     list_add(lista_memory_sticks, nuevo_memory_stick);
     log_info(logger, "Memory Stick de %d bytes con ID %d agregado a la lista", nuevo_memory_stick->tamanio, nuevo_memory_stick->id_stick);
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
+    agregar_bloque_a_lista(nuevo_memory_stick->tamanio);
     log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
 }
+
+t_bloque_de_memoria* crear_bloque_memoria(t_tipo_bloque tipo_bloque, uint32_t base, uint32_t limite, int pid, int id_segmento) {
+    t_bloque_de_memoria* bloque = malloc(sizeof(t_bloque_de_memoria));
+    bloque->tipo = tipo_bloque;
+    bloque->base = base;
+    bloque->limite = limite;
+    bloque->pid = pid; // No tiene PID porque está libre
+    bloque->id_segmento = id_segmento; // No tiene ID de segmento porque está libre
+    return bloque;
+}
+t_bloque_de_memoria* crear_bloque_memoria_libre(uint32_t base, uint32_t limite) {
+    return crear_bloque_memoria(LIBRE, base, limite, -1, -1);
+}
+t_bloque_de_memoria* crear_bloque_memoria_ocupado(uint32_t base, uint32_t limite, int pid, int id_segmento) {
+    return crear_bloque_memoria(OCUPADO, base, limite, pid, id_segmento);
+
+}
+
+void agregar_bloque_a_lista(int tamanio) {
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    if (list_is_empty(lista_bloques_de_memoria)) {
+        // Si la lista está vacía, agregamos un bloque libre que representa toda la memoria
+        t_bloque_de_memoria* bloque_libre = crear_bloque_memoria_libre(0, tamanio);
+        list_add(lista_bloques_de_memoria, bloque_libre);
+        log_trace(logger, "Primer bloque libre creado: Base = %d, Límite = %d", bloque_libre->base, bloque_libre->limite);
+    } else {
+        // Si ya hay bloques, agregamos un nuevo bloque libre al final y lo fusionamos si el anterior también es libre
+        t_bloque_de_memoria* ultimo_bloque = list_get(lista_bloques_de_memoria, list_size(lista_bloques_de_memoria) - 1);
+        if (ultimo_bloque->tipo == LIBRE) {
+            // Fusionamos con el último bloque libre
+            ultimo_bloque->limite += tamanio;
+            log_trace(logger, "Bloque existente extendido: Base = %d, Límite = %d", ultimo_bloque->base, ultimo_bloque->limite);
+        } else {
+            // Agregamos un nuevo bloque libre al final
+            t_bloque_de_memoria* bloque_libre = crear_bloque_memoria_libre(ultimo_bloque->limite,ultimo_bloque->limite + tamanio);
+            list_add(lista_bloques_de_memoria, bloque_libre);
+            log_trace(logger, "Nuevo bloque libre creado: Base = %d, Límite = %d", bloque_libre->base, bloque_libre->limite);
+        }
+    }
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+}
+
+
+
+
+
 
 void eliminar_memory_stick_de_lista(int id_stick) {
     pthread_mutex_lock(&mutex_lista_memory_sticks);
@@ -85,6 +143,16 @@ int mockCrearSegmento() {
     return 69420;
 }
 
+t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento) {
+    t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
+    nuevo_segmento->id_segmento = id_segmento;
+
+    //TODO: crear lista bloques, buscar hueco, meter segmento ahi y guardar su dato en stick
+    return nuevo_segmento;
+
+
+
+}
 
 // FUNCIONES DE SEGMENTOS
 

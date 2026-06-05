@@ -23,6 +23,27 @@ typedef struct {
     int tamanio;
 } t_memory_stick;
 
+//bloques de memoria fisica TOTAL (libre u ocupado). Representan como el kernel memory ve a la/s stick/s (como 1 sola memoria contigua)
+typedef enum
+{
+    LIBRE,
+    OCUPADO
+} t_tipo_bloque;
+typedef struct
+{
+    t_tipo_bloque tipo;
+    uint32_t base;  //la base de un bloque SÍ pertenece a este
+    uint32_t limite;//el limite NO. El limite le pertenece al bloque siguiente. 
+    
+    int pid;    // Solo si está OCUPADO
+    int id_segmento; // Solo si está OCUPADO
+} t_bloque_de_memoria;
+
+
+
+
+
+
 void inicializar_lista_memory_stick();
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
 void eliminar_memory_stick_de_lista(int id_stick);
@@ -32,5 +53,11 @@ uint32_t obtener_MEMORIA_REAL_TOTAL();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
 char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar);
 int mockCrearSegmento();
+t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento);
+void inicializar_lista_bloques_de_memoria();
+t_bloque_de_memoria* crear_bloque_memoria(t_tipo_bloque tipo_bloque, uint32_t base, uint32_t limite, int pid, int id_segmento);
+t_bloque_de_memoria* crear_bloque_memoria_libre(uint32_t base, uint32_t limite);
+void agregar_bloque_a_lista(int tamanio);
+
     
 #endif

@@ -233,10 +233,35 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
             int direccion_fisica_segmento_creado = mockCrearSegmento();
 
-            log_info(logger, "## PID: %d - Segmento Allocado en Memoria - Dirección Física: %d", pid, direccion_fisica_segmento_creado);
-            send_segmento_alloqueado_en_memoria(socket_cliente,  direccion_fisica_segmento_creado);
-            
+            /*  TODO NUEVO:
+                    * crear la funcion asignar espacion en memoria
+                buscar mejor bloque libre(hueco) segun algoritmo y tamaño del segmento a reservar
+                    * hacer los algoritmos de busqueda best y worst
+                    * si no hay lugar, enviar mensaje de error al scheduler para compactacion (implementar despues)
+                una vez encontrado el hueco:
+                    * eliminar el bloque libre encontrado y en su lugar crear 1) bloque ocupado del tamaño del segmento 2) bloque libre con tamaño restante si lo hay
+                    * crear el segmento con la base y limite del bloque ocupado recien creado
+                    * RECIEN AHORA buscar el proceso por pid, y agregar el segmento a su lista
+                    * HACER DESPUES: guardar el segmento en memoria (en el stick) usando la direccion fisica del bloque ocupado creado 
+                    * enviar al scheduler la direccion fisica del bloque ocupado creado
 
+
+
+
+
+            */
+
+            t_segmento* nuevo_segmento = crear_segmento(pid, id_segmento, tamanio_segmento);
+            if (nuevo_segmento == NULL)
+            {
+                log_error(logger, "## PID: %d - Error al crear segmento", pid);
+                int result = -1;
+                send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
+            } else
+            {
+                log_info(logger, "## PID: %d - Segmento Allocado en Memoria - Dirección Física: %d", pid, nuevo_segmento->id_segmento);
+                send_segmento_alloqueado_en_memoria(socket_cliente,  direccion_fisica_segmento_creado);
+            }
             break;
         }
         case PEDIDO_LECTURA_EN_MEMORIA:{

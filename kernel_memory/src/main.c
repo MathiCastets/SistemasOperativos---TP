@@ -36,7 +36,7 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Delay de instruccion: %d ms", instruction_delay);
     log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
 
-
+    inicializar_lista_bloques_de_memoria();
     inicializar_lista_memory_stick(); //haciendolo antes de inciar el servidor para que ya este listo para recibir conexiones de los sticks
 
     int socket_kernel_memory = inciarServidor(logger,"Kernel Memory",  obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
