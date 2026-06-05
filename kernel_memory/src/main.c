@@ -69,13 +69,9 @@ int main(int argc, char* argv[]) {
     
 
     /*TODO
-    * 1) realizar la logica para identificar qué stick se desconectó, eliminarlo de la lista de memory sticks y pasarle a facu el opcode BSOD
     
-    * mockeo de pedidos de lectura y escritura desde scheduler. hacer los opcodes RESPUESTA HANDKSHAKE y que sean Ok o ERROR
-    * 2) send guardar datos en kernel memory (esta en server escucha de kernel scheduler, fijarse ahi)
     * 3) send liberar estrcuturas
     * 
-    * 4) send pedir dato memoria 
     * 
     * 5) send_allocar_memoria
     *   --> lo que yo le mando: o la direccion del registro, o -1
@@ -87,22 +83,34 @@ int main(int argc, char* argv[]) {
 
     FUNCIONES SEGUN ENUNCIADO QUE TIENEN QUE ESTAR:
     creacion de proceso OK
+    lectura de datos OK
+    escritura de datos OK
 
+    finalizar proceso TODO
     creacion de segmento TODO
         * algoritmo de seleccion de huecos
         * compactacion
     eliminacion de segmento TODO
     suspender proceso TODO
     des-suspender proceso TODO
-    finalizar proceso TODO
 
-    lectura de datos TODO
-    escritura de datos TODO
 
     * devolver un valor fijo de espacio libre (mock) --> SEGMENTOS
-    * contestar OK a lecturas y escrituras de memoria sin implementarlas --> STICK
+    * 
+    * HACER recv_etc en FETCH_INSTRUCCION y en PEDIR_CONTEXTO para no desempaquetar lo pedido ahi nomas
+    * 
 
+    arreglare este bug encontrado por dante
+    10. kernel_memory/src/serverEscucha.c — mismatch de protocolo en SEGMENT_MAX_SIZE
 
+Línea 50
+// KM manda
+send(socket_cliente, &tam_max_segmento, sizeof(int), 0);  // send CRUDO, 4 bytes
+
+// CPU recibe (cpu/src/main.c:85-90):
+op_code respuesta_km = obtener_op_code(socket_km);        // lee 4 bytes → se come el int como opcode
+recv_mensaje_handshake(socket_km, &tam_max_segmento_global); // intenta leer más bytes que no existen
+KM usa send() directo. CPU usa el protocolo de paquetes (obtener_op_code + recv_mensaje_handshake). Los primeros 4 bytes que manda KM (el valor del segmento) son interpretados por CPU como un op_code. Después recv_mensaje_handshake intenta leer el payload del paquete, que no existe → bloqueo o basura.
 
     
     */

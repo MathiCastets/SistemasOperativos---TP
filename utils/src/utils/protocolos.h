@@ -8,6 +8,14 @@
 #include "contexto.h"
 
 
+typedef enum {
+    KERNEL_SCHEDULER,
+    KERNEL_MEMORY,
+    CPU,
+    MEMORY_STICK,
+    SWAP,
+    IO
+}tipo_cliente;
 typedef enum{
     MENSAJE,
     HANDSHAKE_KERNEL_SCHEDULER,
@@ -41,9 +49,9 @@ typedef enum{
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
     PROC_INIT,
-    PEDIR_DATOS,
-    DATO_ENVIADO,
-    GUARDAR_DATOS,
+    PEDIDO_LECTURA_EN_MEMORIA,
+    PEDIDO_ESCRITURA_EN_MEMORIA,
+    ENVIO_DE_DATO,
 
     //Mensajes entre corto plazo y cpu
     EXECUTE_PROC,
@@ -89,6 +97,9 @@ void* obtener_payload(int socket_cliente);
 void destruir_payload(void* payload);
 int obtener_size(void* payload, int* ofsset);
 int obtener_un_entero(void* payload, int* offset);
+uint32_t obtener_un_uint32(void* payload, int* offset);
+uint8_t obtener_un_uint8(void* payload, int* offset);
+t_segmento* obtener_un_segmento(void* payload, int* offset);
 char* obtener_un_string(void *payload, int* offset);
 void* obtener_un_void(void* payload, int* offset);
 
@@ -122,7 +133,7 @@ bool send_fin_io(int socket, int pid);
 // CPU <-> Kernel Memory / Kernel Scheduler
 bool send_pedir_contexto(int socket, int pid);
 bool send_contexto(int socket, t_contexto* contexto);
-t_contexto* recv_contexto(int socket);
+bool recv_contexto(int socket, t_contexto** contexto_ptr);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
 bool recv_dispatch(int socket, int *pid);
@@ -135,12 +146,12 @@ bool recv_init_proc(int socket, int *pid, char**path);
 bool recv_proceso_creado(int socket, int *resultado_segmento);
 bool send_proceso_creado(int socket, int resultado_segmento);
 char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer);
-bool recv_pedir_dato_memoria(int socket, int *pid, int *direccion_logica, int *tamanio_a_leer);
-bool send_pedir_dato_memoria(int socket, int pid, int direccion_logica, int tamanio_a_leer);
+bool recv_pedir_dato_memoria(int socket, int *pid, int *dir_fisica, int *tamanio_a_leer);
+bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_leer);
 bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
 bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
-bool recv_datos_guardar_en_kernel_memory(int socket, int *pid, int *direccion_logica, char **dato_memoria);
-bool send_datos_guardar_en_kernel_memory(int socket, int pid, int direccion_logica, char *dato_memoria);
+bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, char **dato_memoria);
+bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_memoria);
 
 // Kernel Scheduler <-> CPU
 bool send_executar_proceso_en_cpu(int socket, int pid);
@@ -173,9 +184,8 @@ bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica
 
 // Misc
 bool send_struct(int socket, prueba x);
+
 bool recv_struct(int socket, prueba *x);
-bool recv_datos_guardar_en_kernel_memory(int socket,int *pid,int *direccion_logica,char **dato_memoria);
-bool send_datos_guardar_en_kernel_memory(int socket,int pid,int direccion_logica,char *dato_memoria);
 
 bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_logica_a_liberar);
 bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *direccion_logica_a_liberar);

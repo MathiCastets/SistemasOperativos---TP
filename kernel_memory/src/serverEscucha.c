@@ -1,18 +1,56 @@
 #include "../include/serverEscucha.h"
 
-
+int socket_ks = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 extern char* scripts_basepath;
 
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
 
+    tipo_cliente tipo_cliente;
+    char* nombre_cliente = "Desconocido";
+    int id_cliente = -1;
+
+
     while(socket_cliente != -1){
 
+        cop = obtener_op_code(socket_cliente);
+        if (cop == -1) {
+            switch (tipo_cliente) {
+                case CPU:
+                    log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
+                    break;
+                case KERNEL_SCHEDULER:
+                    log_info(logger,"Se desconectó cliente %s (Socket: %d)", nombre_cliente, socket_cliente);
+                    socket_ks = -1;
+                    break;
+                case MEMORY_STICK:
+                    log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
+                    eliminar_memory_stick_de_lista(id_cliente); // Elimino el memory stick de la lista al desconectarse
+                    //TODO: enviar opcode BSOD a facu 
 
-        if(recv(socket_cliente, &cop,sizeof(op_code),0) != sizeof(op_code)){
-            log_info(logger,"disconect");
+                    if (socket_ks == -1) {
+                        log_info(logger, "No se pudo enviar BSOD porque el Kernel Scheduler no está conectado.");
+                        
+                    } else {
+                        send_blue_screen(socket_ks, 1); //no se a que se refiere facu con 'valor_fin' en la firma de la funcion
+                        log_info(logger, "BSOD enviado al Kernel Scheduler.");
+
+                    }
+
+                    break;
+                case SWAP:
+                    log_info(logger,"Se desconectó %s (Socket: %d)", nombre_cliente, socket_cliente);
+                    break;
+                default:
+                    log_info(logger,"Se desconectó %s (Socket: %d)", nombre_cliente, socket_cliente);
+                    break;
+            }
+
+            
             return;
         }
+
+
         //log_info(logger, "Codigo recibido: %d", cop);
             
         switch (cop)
@@ -20,7 +58,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         case MENSAJE:
             char* mensaje;
 
-            if(!recv_mensajeConexion(socket_cliente,&mensaje)){
+            if(!recv_mensajeConexion(socket_cliente, &mensaje)){
                
                 log_error(logger,"Fallo");
             }
@@ -33,23 +71,36 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         case HANDSHAKE_KERNEL_SCHEDULER:{
             int dato;
             recv_mensaje_handshake(socket_cliente,&dato);
+
+            tipo_cliente = KERNEL_SCHEDULER;
+            nombre_cliente = "Kernel Scheduler";
             log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
+
+            socket_ks = socket_cliente;
             break;
         }
-        case HANDSHAKE_MEMORY_STICK:{
-            int tamanio; 
+        case HANDSHAKE_MEMORY_STICK:{            
+            int tamanio;
             recv_mensaje_handshake(socket_cliente,&tamanio);
             log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
-
+            
             t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio);
             agregar_memory_stick_a_lista(nuevo_memory_stick);
-
+            tipo_cliente = MEMORY_STICK;
+            nombre_cliente = "Memory Stick";
+            id_cliente = nuevo_memory_stick->id_stick;
 
             break;
         }
         case HANDSHAKE_CPU:{
+            
             int id_cpu;
             recv_mensaje_handshake(socket_cliente,&id_cpu);
+
+            tipo_cliente = CPU;
+            nombre_cliente = "CPU";
+            id_cliente = id_cpu;
+
             log_info(logger,"## CPU %d Conectada",id_cpu);
             int tam_max_segmento = obtener_segment_max_size();
             send(socket_cliente, &tam_max_segmento, sizeof(int), 0);
@@ -58,6 +109,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
         case HANDSHAKE_SWAP:{
             int dato;
             recv_mensaje_handshake(socket_cliente,&dato);
+
+            tipo_cliente = SWAP;
+            nombre_cliente = "SWAP";
+
             log_info(logger,"## SWAP Conectada");
             break;
         }
@@ -116,55 +171,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
         case CONTEXTO:{
-            void* payload = obtener_payload(socket_cliente);
-            int offset = 0;
-            int size;
 
-            t_contexto* contexto_actualizado = malloc(sizeof(t_contexto));
-            contexto_actualizado->tabla_segmentos = list_create();
+            t_contexto* contexto_actualizado;
+            recv_contexto(socket_cliente, &contexto_actualizado);
             
-            //Desempaquetacion de PID y PC
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->pid), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->pc), payload + offset, sizeof(uint32_t)); offset += size;
-
-            //Desmpaquetacion de registros de 1byte
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->ax), payload + offset, sizeof(uint8_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->bx), payload + offset, sizeof(uint8_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->cx), payload + offset, sizeof(uint8_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->dx), payload + offset, sizeof(uint8_t)); offset += size;
-
-            //Desmpaquetacion de registros de 4 bytes
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->eax), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->ebx), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->ecx), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->edx), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->si), payload + offset, sizeof(uint32_t)); offset += size;
-            size = obtener_size(payload, &offset);
-            memcpy(&(contexto_actualizado->di), payload + offset, sizeof(uint32_t)); offset += size;
-
-            //Desempaquetacion y reconstruccion de la TS
-            int cant_segmentos;
-            size = obtener_size(payload, &offset);
-            memcpy(&cant_segmentos, payload + offset, sizeof(int)); offset += size;
-
-            for(int i=0; i<cant_segmentos;i++){
-                t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
-                size = obtener_size(payload, &offset);
-                memcpy(nuevo_segmento, payload + offset, sizeof(t_segmento)); offset += size;
-                list_add(contexto_actualizado->tabla_segmentos, nuevo_segmento);
-            }
-            destruir_payload(payload);
 
             log_info(logger, "## PID: %d - Actualizar Contexto Recibido (PC: %d)", contexto_actualizado->pid, contexto_actualizado->pc);
             
@@ -197,6 +207,35 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             log_info(logger, "## PID: %d - Finalizando proceso", pid);
             eliminar_proceso_de_lista(pid);
+            break;
+        }
+        case PEDIDO_LECTURA_EN_MEMORIA:{
+
+            int pid;
+            int dir_fisica;
+            int tamanio_a_leer;
+            recv_pedir_dato_memoria(socket_cliente, &pid, &dir_fisica, &tamanio_a_leer);
+
+            log_info(logger, "## PID: %d - Lectura - Dir. Física: %d, Tamaño a leer: %d", pid, dir_fisica, tamanio_a_leer);
+            
+            char* dato_memoria = leer_memoria_en_stick(dir_fisica, tamanio_a_leer);
+            send_dato_memoria_encontrado(socket_cliente, dato_memoria);
+            free(dato_memoria);
+            break;
+        }
+        case PEDIDO_ESCRITURA_EN_MEMORIA:{
+
+            int pid;
+            int dir_fisica;
+            char* dato_a_guardar;
+            recv_guardar_dato_memoria(socket_cliente, &pid, &dir_fisica, &dato_a_guardar);
+
+            log_info(logger, "## PID: %d - Escritura - Dir. Física: %d, Dato a guardar: %s", pid, dir_fisica, dato_a_guardar);
+            
+            char* confirmacion = escribir_memoria_en_stick(dir_fisica, dato_a_guardar);
+            send_mensajeConexion(socket_cliente, confirmacion);
+            free(dato_a_guardar);
+            free(confirmacion);
             break;
         }
         default:

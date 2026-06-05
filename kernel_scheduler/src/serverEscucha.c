@@ -99,7 +99,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 t_pcb *pcb = find_by_pid(cola_block,pid);
                 pthread_mutex_unlock(&mutex_colas);
 
-               // send_datos_guardar_en_kernel_memory(socket_kernel_memory,pcb->pid,pcb->direccion_logica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
+               // send_guardar_dato_memoria(socket_kernel_memory,pcb->pid,pcb->direccion_logica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
 
                 free(mensaje);
                 break;

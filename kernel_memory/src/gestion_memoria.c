@@ -25,10 +25,9 @@ void inicializar_lista_memory_stick() {
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick) {
     pthread_mutex_lock(&mutex_lista_memory_sticks);
     list_add(lista_memory_sticks, nuevo_memory_stick);
-    log_info(logger, "Memory Stick con ID %d agregado a la lista", nuevo_memory_stick->id_stick);
+    log_info(logger, "Memory Stick de %d bytes con ID %d agregado a la lista", nuevo_memory_stick->tamanio, nuevo_memory_stick->id_stick);
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
-log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
-    
+    log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
 }
 
 void eliminar_memory_stick_de_lista(int id_stick) {
@@ -39,7 +38,7 @@ void eliminar_memory_stick_de_lista(int id_stick) {
 
     if (memory_stick != NULL) {
         free(memory_stick);
-        log_info(logger, "## ID: %d - Memory Stick y sus estructuras liberadas", id_stick);
+        log_info(logger, "## Memory Stick con ID %d eliminada de la lista", id_stick);
         log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
     }
 }
@@ -69,4 +68,14 @@ uint32_t obtener_MEMORIA_REAL_TOTAL() {
     }
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
     return total;
+}
+
+char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
+
+    return strdup("DATO_MOCK");
+}
+
+char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
+
+    return strdup("OK_MOCK");
 }

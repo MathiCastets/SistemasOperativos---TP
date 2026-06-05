@@ -106,9 +106,20 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
             log_info(logger, "PID recibido del Scheduler: %d", pid);
 
             //Pide y recibe el contexto del KMemory
-            send_pedir_contexto(socket_km,pid); 
+            send_pedir_contexto(socket_km,pid);
             log_info(logger, "Pedido contexto para PID: %d", pid);
-            t_contexto* contexto_actual = recv_contexto(socket_km);
+            t_contexto* contexto_actual = NULL;
+            
+            op_code cop_km = obtener_op_code(socket_km);
+            if (cop_km != CONTEXTO) {
+                log_error(logger, "Se esperaba CONTEXTO de KMemory pero se recibio %d", cop_km);
+                break;
+            }
+
+            if (!recv_contexto(socket_km, &contexto_actual)) {
+                log_error(logger, "No se pudo recibir el contexto para el PID: %d", pid);
+                break;
+            }
             log_info(logger, "Contexto recibido para PID: %d", pid);
 
             //Iniciamos el ciclo de instruccion

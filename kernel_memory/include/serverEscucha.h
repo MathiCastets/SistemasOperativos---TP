@@ -25,4 +25,6 @@ typedef struct {
 
 void* servidor_escucha(void* args);
 
+extern int socket_ks; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
+
 #endif
