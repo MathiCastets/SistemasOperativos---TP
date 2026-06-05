@@ -234,11 +234,11 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
             if (obtener_allocation_strategy() == "BEST")
             {
                 bloque_libre_mas_chico_mayor_a_segmento = obtener_bloque_libre_mas_chico_mayor_a_segmento(tamanio_segmento);
-                // asignar el segmento en ese bloque libre encontrado (crear bloque ocupado con el segmento y si sobra espacio crear bloque libre)
+                //crear bloque opcupado con bloque_libre_mas_chico_mayor_a_segmento, y si sobra espacio crear bloque libre (split) en el bloque_libre_mas_chico_mayor_a_segmento encontrado 
 
             } else if (obtener_allocation_strategy() == "WORST")
             {
-                // asignar el segmento en el bloque_libre_mas_grande encontrado (crear bloque ocupado con el segmento y si sobra espacio crear bloque libre)
+                // crear bloque ocupado con bloque_libre_mas_grande 
             }
             else {
                 log_error(logger, "Algoritmo de asignación desconocido: %s", obtener_allocation_strategy());
