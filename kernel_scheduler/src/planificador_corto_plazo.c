@@ -129,7 +129,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int tiempo_durmiendo;
                         int pid_cpu;                                          
 
-                        recv_sleep(socket_cpu, &pid_cpu, &tiempo_durmiendo); 
+                        recv_sleep_cpu(socket_cpu, &pid_cpu, &tiempo_durmiendo); 
 
                         log_info(logger,"## (%d) - Solicitó syscall: SLEEP", pid_cpu); 
 
@@ -165,6 +165,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int direccion_logica;
 
                         recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
+                        //DEBERIA SER FISICA
 
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
@@ -200,6 +201,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int direccion_logica;
 
                         recv_stdin_o_stdout_cpu(socket_cpu,&pid, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
+                        //DEBERIA SER FISICA
 
                         log_info(logger,"## (%d) - Solicitó syscall: STDOUT", pid);
 
@@ -425,18 +427,19 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     
                     case MEM_ALLOC:{
 
-                        int tamanio_registro;
                         int pid;
+                        uint32_t id_segmento;
+                        int tamanio_segmento;
 
-                        recv_mem_alloc_cpu(socket_cpu, &pid, &tamanio_registro);
+                        recv_mem_alloc_cpu(socket_cpu, &pid, &id_segmento, &tamanio_segmento);
 
                         log_info(logger,"## (%d) - Solicitó syscall: MEM_ALLOC", pid);
 
-                        int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, tamanio_registro);
+                        int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, id_segmento, tamanio_segmento);
 
                         if (direccion_logica_nuevo_registro >= 0){
                             
-                            send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
+                            //send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
 
                             cambiar_estado(pcb,READY);
                             sem_post(&sem_procesos_ready);
@@ -481,24 +484,21 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                             liberar_cpu(socket_cpu);
                         }
 
-                        
-
-
-                                    
+                                                        
 
                         break;
                     }
 
                     case MEM_FREE:{
 
-                        int direccion_logica_a_liberar;
+                        int id_segmento;
                         int pid;
 
-                        recv_mem_free_cpu(socket_cpu,&pid,&direccion_logica_a_liberar);
+                        recv_mem_free_cpu(socket_cpu,&pid,&id_segmento);
 
                         log_info(logger,"## (%d) - Solicitó syscall: MEM_FREE", pid);
 
-                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, direccion_logica_a_liberar);
+                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, id_segmento);
 
                         //send_mem_free_realizado(socket_cpu); 
 
