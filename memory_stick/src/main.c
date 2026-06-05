@@ -53,7 +53,11 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
             op_code handshake_memory_stick = HANDSHAKE_MEMORY_STICK;
             send_mensaje_handshake(socket_km, handshake_memory_stick, tam_memoria);
     } else {
-        log_error(logger, "Fallo al conectar con KM");
+        log_error(logger, "Fallo al conectar con KM. Abortando.");
+        int sockets_a_cerrar[] = {socket_km};
+        terminar_programa(logger, sockets_a_cerrar, 1);
+        free(espacio_memoria);
+        return EXIT_FAILURE;
     }
 
     /*---------------------CONEXION COMO SERVIDOR---------------------------*/

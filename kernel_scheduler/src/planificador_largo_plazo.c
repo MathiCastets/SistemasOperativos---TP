@@ -66,6 +66,7 @@ void *atencion_blue_screen(void *args){
     sem_post(&sem_procesos_new);
     sem_post(&sem_procesos_ready);
     sem_post(&sem_cpus_libres);
+    sem_post(&sem_revisar_desuspension);
 
     recv_liberar_todas_las_estructuras(socket_kernel_memory);
 
@@ -81,7 +82,7 @@ void finalizar_procesos(){
     pthread_mutex_lock(&mutex_cpus);
     while(!list_is_empty(cpus_usadas)){
         t_cpu_usadas* info = list_remove(cpus_usadas, 0);
-        //send_desalojo_cpu(info->socket, DESALOJO_FINALIZAR); 
+        send_desalojo_cpu(info->socket, info->pid); 
         send_liberar_estructuras(socket_kernel_memory, info->pid);
         free(info);
     }

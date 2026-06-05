@@ -1,0 +1,97 @@
+#include "../include/planficador_medio_plazo.h"
+
+void *planificador_medio_plazo(void *args){
+
+    args_planificador_medio_plazo *contexto = (args_planificador_medio_plazo*) args;
+
+
+    while (1)
+    {
+        sem_wait(&sem_revisar_desuspension);
+
+        if(kernel_apagado) break;
+
+        pthread_mutex_lock(&mutex_colas);
+
+        if(list_is_empty(cola_susp_ready)) {
+            pthread_mutex_unlock(&mutex_colas);
+            continue;
+        }
+    
+        list_sort(cola_susp_ready, comparador_prioridad_y_tiempo);
+        t_list* candidatos = list_duplicate(cola_susp_ready);
+        
+        pthread_mutex_unlock(&mutex_colas);
+
+        t_list_iterator* cola_susp_ready_it = list_iterator_create(candidatos);
+        while(list_iterator_has_next(cola_susp_ready_it)) {
+            t_pcb* pcb_candidato = list_iterator_next(cola_susp_ready_it);
+            
+            log_info(contexto->logger, "## [PMP] Intentando des-suspender PID: %d", pcb_candidato->pid);
+
+
+            send_desuspender_proceso(socket_kernel_memory, pcb_candidato->pid);
+
+            int resultado = 0;
+            
+            recv_resultado_desuspencion(socket_kernel_memory, &resultado); 
+
+            if(resultado == 1) { // 1 = Entró
+                pthread_mutex_lock(&mutex_colas);
+                
+                
+                t_pcb* pcb = find_by_pid(cola_susp_ready, pcb_candidato->pid);
+                if (pcb != NULL) {
+                    sin_mutex_cambiar_estado(pcb_candidato, READY);
+
+                    log_info(contexto->logger, "## [PMP] PID: %d ya está en READY", pcb_candidato->pid);
+
+
+                    sem_post(&sem_procesos_ready); 
+                }else{
+                    log_info(contexto->logger, "## [PMP] PID: %d seguirá en disco (Memoria llena)", pcb_candidato->pid);
+                }
+                
+                pthread_mutex_unlock(&mutex_colas);
+            } 
+        }
+        
+        list_iterator_destroy(cola_susp_ready_it);
+        list_destroy(candidatos); // Destruimos la lista temporal
+    }
+
+    log_warning(contexto->logger, "Planificador de medio plazo finalizado");
+    return NULL;
+}
+
+
+bool comparador_prioridad_y_tiempo(void* a, void* b){
+    t_pcb* pcb1 = (t_pcb*) a;
+    t_pcb* pcb2 = (t_pcb*) b;
+
+    if(pcb1->prioridad != pcb2->prioridad){
+        return pcb1->prioridad < pcb2->prioridad; 
+    }else{
+        return pcb1->tiempo_en_suspension < pcb2->tiempo_en_suspension;
+    }
+}
+
+
+void *contador_de_tiempo_en_block(void* args){
+    
+    int pid = (intptr_t) args;
+
+    usleep(obtener_suspension_timeout()*1000);
+
+    pthread_mutex_lock(&mutex_colas); 
+    t_pcb *pcb = find_by_pid(cola_block,pid);   
+    if(pcb != NULL){
+        sin_mutex_cambiar_estado(pcb,SUSP_BLOCK); 
+        pcb->ya_esta_inicializado = false;
+        send_suspender_proceso(socket_kernel_memory,pcb->pid);
+    }
+    pthread_mutex_unlock(&mutex_colas);  
+
+    return NULL;
+    
+}

@@ -25,11 +25,53 @@ int main(int argc, char* argv[]) {
     mutexs_iniciar();
     iniciar_ios();
 
+    /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
+    log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
+
+    socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
+
+    socket_kernel_memory = socket_km;
+
+    if(socket_km != -1){
+        op_code handshake_kernel = HANDSHAKE_KERNEL_SCHEDULER;
+        send_mensaje_handshake(socket_km, handshake_kernel, 1);
+        log_info(logger, "## Conectado a Kernel Memory");
+    } else {
+        log_error(logger, "Fallo al conectar con Kernel Memory");
+    }
+
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
     socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
 
     if(socket_servidor == -1){
         log_error(logger, "No se pudo iniciar el servidor");
+        return EXIT_FAILURE;
+    }
+
+    /*---------------------PROCESO INICIAL PID 0---------------------------*/
+    t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
+
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_new,pcb0);
+    pcb0->ya_esta_inicializado = true;
+    pthread_mutex_unlock(&mutex_colas);
+
+    sem_post(&sem_procesos_new);
+
+    // Avisar al KM sobre el PID 0
+    send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso); 
+    
+    int resultadoCrearProceso;
+    // El recv debe ser antes de crear los hilos para que nadie le robe el socket
+    if (recv(socket_km, &resultadoCrearProceso, sizeof(int), 0) > 0) {
+        if(resultadoCrearProceso == 0){
+                log_info(logger, "Proceso PID %d creado exitosamente en Kernel Memory", pcb0->pid);
+        } else {
+                log_error(logger, "Error al crear proceso PID %d en Kernel Memory", pcb0->pid);
+                return EXIT_FAILURE; // Si no se crea el 0, no arrancamos
+        }
+    } else {
+        log_error(logger, "Desconectado de Kernel Memory al intentar crear PID 0");
         return EXIT_FAILURE;
     }
 
@@ -70,31 +112,33 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
-    log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
+    /*----------------------THREAD PLANIIFICACION MEDIO PLAZO-------*/
 
-    socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
+    pthread_t tid_planificador_medio_plazo;
+    args_planificador_medio_plazo contexto_planificador_medio_plazo = {
+        .logger = logger
 
-    socket_kernel_memory = socket_km;
+    };
 
-    if(socket_km != -1){
-        op_code handshake_kernel = HANDSHAKE_KERNEL_SCHEDULER;
-        send_mensaje_handshake(socket_km, handshake_kernel, 1);
-        log_info(logger, "## Conectado a Kernel Memory");
-    } else {
-        log_error(logger, "Fallo al conectar con Kernel Memory");
+    if(pthread_create(&tid_planificador_medio_plazo, NULL, planificador_medio_plazo, &contexto_planificador_medio_plazo) != 0){
+        log_error(logger, "Error al crear thread planificador_medio_plazo");
+        return EXIT_FAILURE;
     }
 
-    /*---------------------PROCESO INICIAL PID 0---------------------------*/
+    /*--------------------LOGICA PRINCIPAL---------------------------*/
+    pthread_join(tid_servidor, NULL);
+    pthread_join(tid_planificador_largo_plazo, NULL);
+    pthread_join(tid_planificador_medio_plazo, NULL);
+    pthread_join(tid_planificador_corto_plazo, NULL);
     
-    
-    /*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
+
+        /*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
     
     //Mock para desalojo
     //pthread_t tid_mock;
     //pthread_create(&tid_mock, NULL, mock_liberador_cpu, NULL);
     
-    t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
+    
     //t_pcb* pcb1 = pcb_crear(1, argv[2], 2);
     //t_pcb* pcb2 = pcb_crear(2, argv[2], 3);
     //t_pcb* pcb6 = pcb_crear(5, argv[2], 6);
@@ -107,20 +151,61 @@ int main(int argc, char* argv[]) {
     //list_add(cpus_usadas, fake_cpu);
 
 
+    /*
+    // --- MEGA MOCK DE PRUEBA DE PRIORIDADES ---
 
+    // 1. Creamos 3 PCBs
+    t_pcb* pcb_A = pcb_crear(10, "proceso_A.txt", 3); // Prioridad baja (3)
+    t_pcb* pcb_B = pcb_crear(20, "proceso_B.txt", 1); // Prioridad alta (1)
+    t_pcb* pcb_C = pcb_crear(30, "proceso_C.txt", 1); // Prioridad alta (1) - Empata con B
+
+    pcb_A->ya_esta_inicializado = true;
+    pcb_B->ya_esta_inicializado = true;
+    pcb_C->ya_esta_inicializado = true;
+
+    pcb_A->estado = SUSP_READY;
+    pcb_B->estado = SUSP_READY;
+    pcb_C->estado = SUSP_READY;
+
+    // 2. Los metemos en la cola en un orden "tramposo"
     pthread_mutex_lock(&mutex_colas);
-    list_add(cola_new,pcb0);
-    pcb0->ya_esta_inicializado = true;
+
+    // Primero metemos a C
+    pcb_C->tiempo_en_suspension = time(NULL);
+    list_add(cola_susp_ready, pcb_C);
+    log_info(logger, "## [TEST] Metido PID 30 (Prio 1) al tiempo T");
+
+    sleep(2); // Esperamos 2 segundos para que el timestamp sea distinto
+
+    // Segundo metemos a B (que tiene misma prioridad que C pero es más nuevo)
+    pcb_B->tiempo_en_suspension = time(NULL);
+    list_add(cola_susp_ready, pcb_B);
+    log_info(logger, "## [TEST] Metido PID 20 (Prio 1) al tiempo T+2");
+
+    sleep(1);
+
+    // Tercero metemos a A (que es el más nuevo y el menos prioritario)
+    pcb_A->tiempo_en_suspension = time(NULL);
+    list_add(cola_susp_ready, pcb_A);
+    log_info(logger, "## [TEST] Metido PID 10 (Prio 3) al tiempo T+3");
+
+    pthread_mutex_unlock(&mutex_colas);
+
+    // 3. ¡DESPERTAMOS AL GIGANTE!
+    sem_post(&sem_revisar_desuspension);
+
+    // --- FIN MEGA MOCK ---
+*/
+
+
+  
+/*
+    pthread_mutex_lock(&mutex_colas);
+    list_add(cola_new,pcb1);
     pthread_mutex_unlock(&mutex_colas);
 
     sem_post(&sem_procesos_new);
 
-    //pthread_mutex_lock(&mutex_colas);
-    //list_add(cola_new,pcb1);
-    //pthread_mutex_unlock(&mutex_colas);
-
-    //sem_post(&sem_procesos_new);
-/*
     pthread_mutex_lock(&mutex_colas);
     list_add(cola_block,pcb2);
     pthread_mutex_unlock(&mutex_colas);
@@ -136,31 +221,8 @@ int main(int argc, char* argv[]) {
 
     list_add(cpus_libres, (void*)(intptr_t) 10);
     sem_post(&sem_cpus_libres);
-    */
+   */ 
 
-   
-    send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso); //Facu soy leo, te descomenté estoy le agregué unos ifs y logs abajo para seguir codeando mi parte y viendo que este bien
-    // avisarle al KM que existe este proceso para que guarde su contexto inicial
-    int resultadoCrearProceso;
-    recv(socket_km, &resultadoCrearProceso, sizeof(int), 0);
-        if(resultadoCrearProceso == 0){
-            log_info(logger, "Proceso PID %d creado exitosamente en Kernel Memory", pcb0->pid);
-        } else {
-            log_error(logger, "Error al crear proceso PID %d en Kernel Memory", pcb0->pid);
-        }
-/*--------------------MOCKEO DE PRUEBAS A MANOPLA :)----------------------------------------- */
-
-
-
-    // TODO: sem_post(sem_hay_trabajo) para despertar al dispatcher
-
-    /*---------------------LOGICA PRINCIPAL---------------------------*/
-    pthread_join(tid_servidor, NULL);
-    pthread_join(tid_planificador_largo_plazo, NULL);
-    pthread_join(tid_planificador_corto_plazo, NULL);
-    
-    //Mock para desalojo
-    //pthread_join(tid_mock, NULL);
 
    
     int sockets_a_cerrar[] = {socket_km, socket_servidor};

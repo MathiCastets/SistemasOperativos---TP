@@ -5,6 +5,7 @@
 #include "config_kernel.h"
 #include "colas_estado.h"
 #include "iniciar_modulos.h"
+#include "planficador_medio_plazo.h"
 #include "mutexs.h"
 #include <utils/protocolos.h>
 
@@ -35,12 +36,12 @@ typedef struct {
 } t_args_quantum;
 
 void* planificador_corto_plazo(void *args);
-void* contador_de_tiempo_en_block(void* args);
 void* thread_quantum(void* args);
 void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger);
 void buscar_cpu_usada(int socket);
 void liberar_cpu(int socket);
 t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger);
 void ejecutar_compactacion(t_log *logger);
+void *hilo_asincrono_stdout(void *args);
 
 #endif
