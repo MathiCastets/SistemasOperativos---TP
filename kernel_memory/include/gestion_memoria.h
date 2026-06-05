@@ -26,14 +26,14 @@ typedef struct {
 //bloques de memoria fisica TOTAL (libre u ocupado). Representan como el kernel memory ve a las sticks (como 1 sola memoria contigua)
 typedef enum
 {
-    LIBRE,
-    OCUPADO
+    LIBRE, //si el bloque es LIBRE, es basicamente un hueco
+    OCUPADO // si el bloque es OCUPADO, es un segmento 
 } t_tipo_bloque;
 typedef struct
 {
     t_tipo_bloque tipo;
     uint32_t base;  //la base de un bloque SÍ pertenece a este
-    uint32_t limite;//el limite NO. El limite le pertenece al bloque siguiente. 
+    uint32_t limite;//el limite NO. El limite de un bloque es la base del siguiente. 
     
     int pid;    // Solo si está OCUPADO
     int id_segmento; // Solo si está OCUPADO
@@ -57,7 +57,13 @@ t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento);
 void inicializar_lista_bloques_de_memoria();
 t_bloque_de_memoria* crear_bloque_memoria(t_tipo_bloque tipo_bloque, uint32_t base, uint32_t limite, int pid, int id_segmento);
 t_bloque_de_memoria* crear_bloque_memoria_libre(uint32_t base, uint32_t limite);
-void agregar_bloque_a_lista(int tamanio);
+t_bloque_de_memoria* crear_bloque_memoria_ocupado(uint32_t base, uint32_t limite, int pid, int id_segmento);
+void agregar_bloque_libre_a_lista(int tamanio);
+int obtener_espacio_libre_total_en_memoria();
+t_bloque_de_memoria* obtener_bloque_libre_mas_grande();
+t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento);
+int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento);
+int calcular_tamanio_bloque(t_bloque_de_memoria* bloque);
 
     
 #endif

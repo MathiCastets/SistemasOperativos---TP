@@ -38,7 +38,8 @@ void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick) {
     list_add(lista_memory_sticks, nuevo_memory_stick);
     log_info(logger, "Memory Stick de %d bytes con ID %d agregado a la lista", nuevo_memory_stick->tamanio, nuevo_memory_stick->id_stick);
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
-    agregar_bloque_a_lista(nuevo_memory_stick->tamanio);
+
+    agregar_bloque_libre_a_lista(nuevo_memory_stick->tamanio);
     log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
 }
 
@@ -59,7 +60,7 @@ t_bloque_de_memoria* crear_bloque_memoria_ocupado(uint32_t base, uint32_t limite
 
 }
 
-void agregar_bloque_a_lista(int tamanio) {
+void agregar_bloque_libre_a_lista(int tamanio) {
     pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
     if (list_is_empty(lista_bloques_de_memoria)) {
         // Si la lista está vacía, agregamos un bloque libre que representa toda la memoria
@@ -143,17 +144,123 @@ int mockCrearSegmento() {
     return 69420;
 }
 
+t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento) {
+    t_bloque_de_memoria* bloque_elegido = NULL;
+    int min_tamanio_valido = -1;
+
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
+        t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
+        if(bloque->tipo == LIBRE) {
+            int tamanio_actual = calcular_tamanio_bloque(bloque);
+            if(tamanio_actual >= tamanio_segmento) {
+                if(min_tamanio_valido == -1 || tamanio_actual < min_tamanio_valido) {
+                    min_tamanio_valido = tamanio_actual;
+                    bloque_elegido = bloque;
+                }
+            }
+        }
+    }
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+
+    return bloque_elegido;
+}
+
+
+
+int calcular_tamanio_bloque(t_bloque_de_memoria* bloque) {
+    return bloque->limite - bloque->base;
+}
+
 t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento) {
     t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
     nuevo_segmento->id_segmento = id_segmento;
 
     //TODO: crear lista bloques, buscar hueco, meter segmento ahi y guardar su dato en stick
     return nuevo_segmento;
-
-
-
 }
 
+int obtener_espacio_libre_total_en_memoria() {
+    int total_libre = 0;
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
+        t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
+        if(bloque->tipo == LIBRE) {
+            total_libre += calcular_tamanio_bloque(bloque);
+        }
+    }
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+    return total_libre;
+}
+
+t_bloque_de_memoria* obtener_bloque_libre_mas_grande() {
+    t_bloque_de_memoria* bloque_mas_grande = NULL;
+    int max_tamanio = -1;
+
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
+        t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
+        if(bloque->tipo == LIBRE) {
+            int tamanio_actual = calcular_tamanio_bloque(bloque);
+            if(tamanio_actual > max_tamanio) {
+                max_tamanio = tamanio_actual;
+                bloque_mas_grande = bloque;
+            }
+        }
+    }
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+
+    return bloque_mas_grande;
+}
+
+int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
+    int espacio_lbre_total_en_memoria = obtener_espacio_libre_total_en_memoria();
+    t_bloque_de_memoria* bloque_libre_mas_grande = NULL;
+    t_bloque_de_memoria* bloque_libre_mas_chico_mayor_a_segmento = NULL;
+    
+    if (espacio_lbre_total_en_memoria < tamanio_segmento) {  // si el espacio libre total en memoria < tamanio_segmento
+        // NO HAY ESPACIO EN MEMORIA, devolver opcode SIN_ESPACIO (segun el issue de facu este escenario no lo van a testear)
+        log_error(logger, "No hay espacio suficiente en memoria para asignar el segmento. Espacio libre total: %d bytes, Tamaño del segmento: %d bytes", espacio_lbre_total_en_memoria, tamanio_segmento);
+        return -1;
+    }
+    
+    else if (espacio_lbre_total_en_memoria >= tamanio_segmento) { // si el espacio libre total en memoria >= tamanio_segmento...
+        bloque_libre_mas_grande = obtener_bloque_libre_mas_grande();
+        if (calcular_tamanio_bloque(bloque_libre_mas_grande) < tamanio_segmento) { // si el hueco mas grande  encontrado es < tamanio_segmento
+            // DISPARAR COMPACTACION: implementar despues
+            /* code */
+           
+        } else {  //sino (si el hueco mas grande es >= tamanio_segmento --> en algun bloque libre (hueco) el segmento sí va a entrar)
+            if (obtener_allocation_strategy() == "BEST")
+            {
+                bloque_libre_mas_chico_mayor_a_segmento = obtener_bloque_libre_mas_chico_mayor_a_segmento(tamanio_segmento);
+                // asignar el segmento en ese bloque libre encontrado (crear bloque ocupado con el segmento y si sobra espacio crear bloque libre)
+
+            } else if (obtener_allocation_strategy() == "WORST")
+            {
+                // asignar el segmento en el bloque_libre_mas_grande encontrado (crear bloque ocupado con el segmento y si sobra espacio crear bloque libre)
+            }
+            else {
+                log_error(logger, "Algoritmo de asignación desconocido: %s", obtener_allocation_strategy());
+                return -1;
+            }
+        }
+    }
+            // recorrer toda la lista para buscar hueco segun algoritmo
+                // si es BEST -> de todos los huecos más grandes que el segmento, el mas chico
+                // si es WORST -> el hueco mas grande de toda la lista
+        
+    /*
+        SEG= 10
+        HUECOS = {6, 3, 11, 8, 2, 23, 20, 40}
+        si es best = elijo el de 11, porque es el mas chico de los que son >= 11
+        si es worst = elijo el de 40, porque es el mas grande de toda la lista
+
+
+    */
+
+    return 0;
+}
 // FUNCIONES DE SEGMENTOS
 
 /*

@@ -231,8 +231,8 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             log_info(logger, "## PID: %d - Pedido de Allocar Memoria - ID Segmento: %d, Tamaño Segmento: %d", pid, id_segmento, tamanio_segmento);
             
-            int direccion_fisica_segmento_creado = mockCrearSegmento();
-
+            //int direccion_fisica_segmento_creado = mockCrearSegmento();
+            int direccion_fisica_segmento_creado = asignar_espacio_en_memoria(pid, id_segmento, tamanio_segmento);
             /*  TODO NUEVO:
                     * crear la funcion asignar espacion en memoria
                 buscar mejor bloque libre(hueco) segun algoritmo y tamaño del segmento a reservar

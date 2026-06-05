@@ -86,10 +86,11 @@ int main(int argc, char* argv[]) {
     lectura de datos OK
     escritura de datos OK
 
-    finalizar proceso TODO
+        IN PROGRESS:
     creacion de segmento TODO
         * algoritmo de seleccion de huecos
         * compactacion
+    finalizar proceso TODO
     eliminacion de segmento TODO
     suspender proceso TODO
     des-suspender proceso TODO
