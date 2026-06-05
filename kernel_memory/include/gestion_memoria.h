@@ -23,7 +23,7 @@ typedef struct {
     int tamanio;
 } t_memory_stick;
 
-//bloques de memoria fisica TOTAL (libre u ocupado). Representan como el kernel memory ve a la/s stick/s (como 1 sola memoria contigua)
+//bloques de memoria fisica TOTAL (libre u ocupado). Representan como el kernel memory ve a las sticks (como 1 sola memoria contigua)
 typedef enum
 {
     LIBRE,
