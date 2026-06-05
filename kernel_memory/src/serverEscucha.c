@@ -156,7 +156,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             uint32_t pid = obtener_un_entero(payload, &offset);
             destruir_payload(payload);
             
-            log_info(logger, "## PID: %d - Pedir Contexto", pid);
+            log_info(logger, "## PID: %d - Pedido de contexto recibido", pid);
             
             t_proceso* proceso = obtener_proceso_por_pid(pid);
             if (proceso != NULL) {
@@ -219,6 +219,24 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             log_info(logger, "## PID: %d - Finalizando proceso", pid);
             eliminar_proceso_de_lista(pid);
+            break;
+        }
+        case MEM_ALLOC: {
+
+            int pid;
+            uint32_t id_segmento;
+            int tamanio_segmento;
+            
+            recv_allocar_memoria(socket_cliente, &pid, &id_segmento, &tamanio_segmento);
+
+            log_info(logger, "## PID: %d - Pedido de Allocar Memoria - ID Segmento: %d, Tamaño Segmento: %d", pid, id_segmento, tamanio_segmento);
+            
+            int direccion_fisica_segmento_creado = mockCrearSegmento();
+
+            log_info(logger, "## PID: %d - Segmento Allocado en Memoria - Dirección Física: %d", pid, direccion_fisica_segmento_creado);
+            send_segmento_alloqueado_en_memoria(socket_cliente,  direccion_fisica_segmento_creado);
+            
+
             break;
         }
         case PEDIDO_LECTURA_EN_MEMORIA:{

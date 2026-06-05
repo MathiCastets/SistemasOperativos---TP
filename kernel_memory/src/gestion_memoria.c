@@ -80,6 +80,12 @@ char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
     return strdup("OK_MOCK");
 }
 
+int mockCrearSegmento() { 
+
+    return 69420;
+}
+
+
 // FUNCIONES DE SEGMENTOS
 
 /*

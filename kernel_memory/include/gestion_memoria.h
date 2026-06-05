@@ -31,5 +31,6 @@ int obtener_nuevo_id_memory_stick();
 uint32_t obtener_MEMORIA_REAL_TOTAL();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
 char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar);
+int mockCrearSegmento();
     
 #endif

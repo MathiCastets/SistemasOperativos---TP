@@ -162,11 +162,10 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         }
         else if (strcmp(operacion, "MEM_ALLOC") == 0) { //TODO
             // MEM_ALLOC (Id del Segmento, Tamaño)
-            //int id_segmento = atoi(instruccion_separada[1]); 
+            int id_segmento = atoi(instruccion_separada[1]); 
             int tam = atoi(instruccion_separada[2]);
-
-            log_info(logger, "EXECUTE: Ejecutando MEM_ALLOC | Tamaño: %d", tam);
-            send_mem_alloc_cpu(socket_ks, contexto->pid, tam);
+            log_info(logger, "EXECUTE: Ejecutando MEM_ALLOC | PID: %d, id_segmento: %d, Tamaño: %d", contexto->pid, id_segmento, tam);
+            send_mem_alloc_cpu(socket_ks, contexto->pid, id_segmento, tam);
 
             return finalizar_por_syscall(contexto, socket_km);
         }
