@@ -16,7 +16,9 @@ int socket_kernel_memory;
 int socket_io_sleep;
 int socket_io_stdin;
 int socket_io_stdout;
+int socket_servidor;
 
+bool kernel_apagado = false;
 
 void cpus_inicializar(){
     cpus_libres = list_create();

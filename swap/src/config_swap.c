@@ -15,6 +15,9 @@ void crear_config(char* archivo_config){
     config.puerto_kernel_memory = strdup(config_get_string_value(config_temporal, "PUERTO_KERNEL_MEMORY"));
     config.log_level = strdup(config_get_string_value(config_temporal, "LOG_LEVEL"));
 
+    config.swap_file_path = strdup(config_get_string_value(config_temporal, "SWAP_FILE_PATH"));
+    config.swap_file_size = config_get_int_value(config_temporal, "SWAP_FILE_SIZE");
+    config.block_size = config_get_int_value(config_temporal, "BLOCK_SIZE");
 
     config_destroy(config_temporal);
     return;
@@ -34,3 +37,14 @@ char* obtener_log_level(){
 }
 
 
+char* obtener_swap_file_path(){
+     return config.swap_file_path; 
+     }
+
+size_t obtener_swap_file_size() { 
+    return config.swap_file_size; 
+}
+
+size_t obtener_block_size() { 
+    return config.block_size; 
+}

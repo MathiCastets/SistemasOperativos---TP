@@ -8,7 +8,7 @@ t_pcb* pcb_crear(int pid, char* path, int prioridad) {
     pcb->prioridad = prioridad;
     pcb->fd_cpu = -1;
     pcb->path_proceso = strdup(path);
-    pcb->tiempo_en_block = 0;
+    pcb->tiempo_en_suspension = 0;
     pcb->direccion_logica = 0;
     pcb->ya_esta_inicializado = false;
 

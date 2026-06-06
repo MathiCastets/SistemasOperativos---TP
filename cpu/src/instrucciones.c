@@ -214,14 +214,14 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             
    
             log_info(logger, "EXECUTE: Ejecutando INIT_PROC | Archivo: %s | Prioridad: %d", archivo, prioridad);
-            send_new_process_cpu(socket_ks, archivo, prioridad);
+            send_new_process_cpu(socket_ks, contexto->pid ,archivo, prioridad);
 
             return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "EXIT") == 0) {
             // EXIT - Finaliza el proceso
 
-            send_exit_proceso(socket_ks, contexto->pid); //Se avisa al ks que el proceso termino. Tiene que ser destruido.
+            send_exit_cpu(socket_ks, contexto->pid); //Se avisa al ks que el proceso termino. Tiene que ser destruido.
 
             log_info(logger, "EXECUTE: Ejecutando EXIT para el PID: %d", contexto->pid);
 
