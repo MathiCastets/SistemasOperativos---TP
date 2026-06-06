@@ -231,14 +231,15 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
             /* code */
            
         } else {  //sino (si el hueco mas grande es >= tamanio_segmento --> en algun bloque libre (hueco) el segmento sí va a entrar)
-            if (obtener_allocation_strategy() == "BEST")
-            {
+            int base_nuevo_segmento;
+            if (string_equals_ignore_case(obtener_allocation_strategy(), "BEST")) {
                 bloque_libre_mas_chico_mayor_a_segmento = obtener_bloque_libre_mas_chico_mayor_a_segmento(tamanio_segmento);
-                //crear bloque opcupado con bloque_libre_mas_chico_mayor_a_segmento, y si sobra espacio crear bloque libre (split) en el bloque_libre_mas_chico_mayor_a_segmento encontrado 
 
-            } else if (obtener_allocation_strategy() == "WORST")
-            {
-                // crear bloque ocupado con bloque_libre_mas_grande 
+                base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_chico_mayor_a_segmento, pid, id_segmento, tamanio_segmento);
+                return base_nuevo_segmento;
+            } else if (string_equals_ignore_case(obtener_allocation_strategy(), "WORST")) {   //hueco mas grande ya calculado al ppio
+                base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_grande, pid, id_segmento, tamanio_segmento);
+                return base_nuevo_segmento;
             }
             else {
                 log_error(logger, "Algoritmo de asignación desconocido: %s", obtener_allocation_strategy());
@@ -246,21 +247,32 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
             }
         }
     }
-            // recorrer toda la lista para buscar hueco segun algoritmo
-                // si es BEST -> de todos los huecos más grandes que el segmento, el mas chico
-                // si es WORST -> el hueco mas grande de toda la lista
-        
-    /*
-        SEG= 10
-        HUECOS = {6, 3, 11, 8, 2, 23, 20, 40}
-        si es best = elijo el de 11, porque es el mas chico de los que son >= 11
-        si es worst = elijo el de 40, porque es el mas grande de toda la lista
-
-
-    */
-
     return 0;
 }
+
+uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria *bloque, int pid, int id_segmento, int tamanio_segmento) {
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    bloque->tipo = OCUPADO;
+    bloque->pid = pid;
+    bloque->id_segmento = id_segmento;
+    int espacio_sobrante = calcular_tamanio_bloque(bloque) - tamanio_segmento;
+    if (espacio_sobrante > 0) {
+        t_bloque_de_memoria* bloque_libre_sobrante = crear_bloque_memoria_libre(bloque->base + tamanio_segmento, bloque->limite);
+
+        t_list_iterator* iterador = list_iterator_create(lista_bloques_de_memoria);
+        while (list_iterator_has_next(iterador)) {
+            if (list_iterator_next(iterador) == bloque) {
+                list_iterator_add(iterador, bloque_libre_sobrante);
+                break;
+            }
+        }
+        list_iterator_destroy(iterador);
+        bloque->limite = bloque->base + tamanio_segmento; // ajustar el límite del bloque ocupado al tamaño del segmento
+    }
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+    return bloque->base; // Retorna la dirección física absoluta donde se colocó el segmento
+}
+
 // FUNCIONES DE SEGMENTOS
 
 /*

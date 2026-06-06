@@ -64,6 +64,8 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_grande();
 t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento);
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento);
 int calcular_tamanio_bloque(t_bloque_de_memoria* bloque);
+uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria* bloque_libre, int pid, int id_segmento, int tamanio_segmento);
+
 
     
 #endif
