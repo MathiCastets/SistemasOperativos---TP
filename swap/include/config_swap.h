@@ -12,6 +12,9 @@ typedef struct
     char *puerto_kernel_memory;
     char *log_level;
 
+    char *swap_file_path;
+    size_t swap_file_size;
+    size_t block_size;
 }t_config_swap;
 
 
@@ -22,5 +25,9 @@ char*  obtener_ip_kernel_memory();
 char*  obtener_puerto_kernel_memory();
 
 char*  obtener_log_level();
+
+char* obtener_swap_file_path();
+size_t obtener_swap_file_size();
+size_t obtener_block_size();
 
 #endif

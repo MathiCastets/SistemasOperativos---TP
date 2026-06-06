@@ -98,7 +98,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             sprintf(valor_str, "%u", valor_a_enviar);
 
             log_info(logger, "EXECUTE: Ejecutando MOV_OUT - Dir. Fisica: %u | Valor: %s", dir_fisica, valor_str);
-            send_datos_guardar_en_kernel_memory(socket_km, contexto->pid, dir_fisica, valor_str);
+            send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica, valor_str);
             
             obtener_op_code(socket_km); //Consumo el OPCODE
             char* confirmacion= NULL;
@@ -128,7 +128,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             char* dato_recibido = NULL;
             recv_dato_memoria_encontrado(socket_km, &dato_recibido);
 
-            send_datos_guardar_en_kernel_memory(socket_km, contexto->pid, dir_fisica_destino, dato_recibido ? dato_recibido : "OK_MOCK");
+            send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica_destino, dato_recibido ? dato_recibido : "OK_MOCK");
 
             obtener_op_code(socket_km); //Consumo el OPCODE
             char* confirmacion = NULL;

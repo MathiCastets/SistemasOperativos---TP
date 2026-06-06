@@ -4,7 +4,6 @@ char* scripts_basepath = NULL;
 
 int main(int argc, char* argv[]) {
     saludar("kernel_memory");
-
     //iniciamos con el servidor con el nombre del mismo y la ip 
     // y puerto que tiene asociado.
 
@@ -38,7 +37,14 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
 
 
+    inicializar_lista_memory_stick(); //haciendolo antes de inciar el servidor para que ya este listo para recibir conexiones de los sticks
+
     int socket_kernel_memory = inciarServidor(logger,"Kernel Memory",  obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
+    if (socket_kernel_memory == -1) {
+        log_error(logger, "Error al iniciar el servidor Kernel Memory. Terminando programa...");
+        destruir_logger();
+        return EXIT_FAILURE;
+    }
   
     pthread_t tid_servidor;
     args_servidor contexto_servidor = {
@@ -57,51 +63,57 @@ int main(int argc, char* argv[]) {
     
 
     inicializar_lista_procesos();
-    
+
+
+
     
 
-    /*
-    //TODO: 
-    * lograr recibir la del scheduler la llamada a la funcion crear_proceso
-    enviarle el PCB completo e inicializado
-    * recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
-    //AHORA: con el mock, cada vez que la CPU me pide una instruccion, le mando la misma (pid0.txt) y le hago un log de lo que me pidio
-     * luego, cuando reciba el actualizar contexto, hago un log del PID y el PC que me mandan
-     * por ultimo, destruir el contexto recibido para evitar memory leaks
-     * LO QUE TENGO QUE HACER:
-     * al recibir el pid JUNTO CON SU PATH desde KS, crear el PCB con su tabla de segmentos vacia, y agregarlo a la lista de procesos
-     * luego, al recibir el pedido de instruccion desde CPU, buscar el path correspondiente al pid, y enviarle la instruccion correspondiente a su PC
-
-    * 1) recibir el pedido de nueva instruccion desde CPU y enviarsela (usando el pid y el PC que me manda)
-        se llama send init proc
-    * 
-    * 
-    * 
-    * 2) send guardar datos en kernel memory (esta en server escucha de kernel scheduler, fijarse ahi)
+    /*TODO
+    
     * 3) send liberar estrcuturas
     * 
-    * 4) send pedir dato memoria 
     * 
     * 5) send_allocar_memoria
     *   --> lo que yo le mando: o la direccion del registro, o -1
     * 
     * 6) send_liberar_espacio_en_memoria(socket, PID , IDsegmento a borrar) OJO en el planif.corto plazo esta mal
+    *
     * 
     * 
+
+    FUNCIONES SEGUN ENUNCIADO QUE TIENEN QUE ESTAR:
+    creacion de proceso OK
+    lectura de datos OK
+    escritura de datos OK
+
+    finalizar proceso TODO
+    creacion de segmento TODO
+        * algoritmo de seleccion de huecos
+        * compactacion
+    eliminacion de segmento TODO
+    suspender proceso TODO
+    des-suspender proceso TODO
+
+
+    * devolver un valor fijo de espacio libre (mock) --> SEGMENTOS
     * 
+    * HACER recv_etc en FETCH_INSTRUCCION y en PEDIR_CONTEXTO para no desempaquetar lo pedido ahi nomas
     * 
+
+    arreglare este bug encontrado por dante
+    10. kernel_memory/src/serverEscucha.c — mismatch de protocolo en SEGMENT_MAX_SIZE
+
+Línea 50
+// KM manda
+send(socket_cliente, &tam_max_segmento, sizeof(int), 0);  // send CRUDO, 4 bytes
+
+// CPU recibe (cpu/src/main.c:85-90):
+op_code respuesta_km = obtener_op_code(socket_km);        // lee 4 bytes → se come el int como opcode
+recv_mensaje_handshake(socket_km, &tam_max_segmento_global); // intenta leer más bytes que no existen
+KM usa send() directo. CPU usa el protocolo de paquetes (obtener_op_code + recv_mensaje_handshake). Los primeros 4 bytes que manda KM (el valor del segmento) son interpretados por CPU como un op_code. Después recv_mensaje_handshake intenta leer el payload del paquete, que no existe → bloqueo o basura.
+
+    
     */
-
-/*
-
-    * poner en server escuchar case SEND_INIT_PROC
-    * crear bool prot_inic PROC_INIT returnee 1 o -1 si lo creó o no
-
-
-*/
-
-
-
     
     pthread_join(tid_servidor, NULL);
     int sockets_a_cerrar[] = {socket_kernel_memory};
