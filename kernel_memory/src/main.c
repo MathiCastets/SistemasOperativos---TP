@@ -36,7 +36,7 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Delay de instruccion: %d ms", instruction_delay);
     log_info(logger, "Delay de compactacion: %d ms", compaction_delay);
 
-
+    inicializar_lista_bloques_de_memoria();
     inicializar_lista_memory_stick(); //haciendolo antes de inciar el servidor para que ya este listo para recibir conexiones de los sticks
 
     int socket_kernel_memory = inciarServidor(logger,"Kernel Memory",  obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
@@ -86,10 +86,11 @@ int main(int argc, char* argv[]) {
     lectura de datos OK
     escritura de datos OK
 
-    finalizar proceso TODO
+        IN PROGRESS:
     creacion de segmento TODO
         * algoritmo de seleccion de huecos
         * compactacion
+    finalizar proceso TODO
     eliminacion de segmento TODO
     suspender proceso TODO
     des-suspender proceso TODO
@@ -98,20 +99,6 @@ int main(int argc, char* argv[]) {
     * devolver un valor fijo de espacio libre (mock) --> SEGMENTOS
     * 
     * HACER recv_etc en FETCH_INSTRUCCION y en PEDIR_CONTEXTO para no desempaquetar lo pedido ahi nomas
-    * 
-
-    arreglare este bug encontrado por dante
-    10. kernel_memory/src/serverEscucha.c — mismatch de protocolo en SEGMENT_MAX_SIZE
-
-Línea 50
-// KM manda
-send(socket_cliente, &tam_max_segmento, sizeof(int), 0);  // send CRUDO, 4 bytes
-
-// CPU recibe (cpu/src/main.c:85-90):
-op_code respuesta_km = obtener_op_code(socket_km);        // lee 4 bytes → se come el int como opcode
-recv_mensaje_handshake(socket_km, &tam_max_segmento_global); // intenta leer más bytes que no existen
-KM usa send() directo. CPU usa el protocolo de paquetes (obtener_op_code + recv_mensaje_handshake). Los primeros 4 bytes que manda KM (el valor del segmento) son interpretados por CPU como un op_code. Después recv_mensaje_handshake intenta leer el payload del paquete, que no existe → bloqueo o basura.
-
     
     */
     

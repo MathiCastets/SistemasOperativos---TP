@@ -490,12 +490,18 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int tamanio_segmento;
 
                         recv_mem_alloc_cpu(socket_cpu, &pid, &id_segmento, &tamanio_segmento);
+                        log_info(logger,"## El proceso de pid (%d) solicita alocacion de memoria para el segmento con id (%d) y tamaño (%d)",pid,id_segmento,tamanio_segmento);
+
+                        int direccion_fisica_nuevo_segmento = solicitar_memoria(socket_kernel_memory, pid, id_segmento, tamanio_segmento);
+
+                        //send_mem_alloqueada_cpu(socket_cpu,pid, direccion_fisica_nuevo_segmento);
+                        log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
 
                         log_info(logger,"## (%d) - Solicitó syscall: MEM_ALLOC", pid);
 
-                        int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, id_segmento, tamanio_segmento);
+                        //int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, id_segmento, tamanio_segmento);
 
-                        if (direccion_logica_nuevo_registro >= 0){
+                        if (direccion_fisica_nuevo_segmento >= 0){
                             
                             //send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
 
@@ -504,7 +510,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                             liberar_cpu(socket_cpu); 
 
-                        } else if(direccion_logica_nuevo_registro == SIN_ESPACIO){
+                        } else if(direccion_fisica_nuevo_segmento == SIN_ESPACIO){
                             log_info(logger, "## Inicio compactacion");
 
                             if(!list_is_empty(cpus_usadas)) {
