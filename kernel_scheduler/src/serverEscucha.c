@@ -2,13 +2,13 @@
 #include <utils/protocolos.h>
 #include <pthread.h>
 
-static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
+static bool procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
 
     while(socket_cliente != -1){
         if(recv(socket_cliente, &cop, sizeof(op_code), 0) != sizeof(op_code)){
             log_warning(logger, "El cliente se desconecto de %s", server_name);
-            return;
+            return false;
         }
 
         switch(cop){
@@ -25,11 +25,14 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
 
             case MENSAJE:{
-                char* mensaje;
+                char* mensaje = NULL;
                 if(!recv_mensajeConexion(socket_cliente, &mensaje)){
                     log_error(logger, "Fallo al recibir mensaje");
                 } else {
                     log_info(logger, "Mensaje recibido: %s", mensaje);
+                }
+                
+                if (mensaje != NULL) {
                     free(mensaje);
                 }
                 break;
@@ -49,30 +52,16 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
 
                 sem_post(&sem_cpus_libres);
-
-                break;
+                pthread_exit(NULL); // El hilo de escucha de la CPU termina
             }
             //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
      
-            case DESALOJO_COMPACTACION:{
+            /*-----------------------------------------------KERNEL MEMORY--------------------------------*/
 
-                int pid;
-                //recv_desalojo_cpu(socket_cliente, &pid);
-
-                pthread_mutex_lock(&mutex_colas);
-                t_pcb* pcb = find_by_pid(cola_exec,pid);
-                pthread_mutex_unlock(&mutex_colas);
-
-                cambiar_estado(pcb,READY);
-
-                sem_post(&sem_procesos_ready);
-
-                liberar_cpu(socket_cliente);
-
-                break;
-
+            case NUEVA_MEMORIA_CONECTADA:{ 
+            sem_post(&sem_revisar_desuspension); 
+            break;
             }
-
             /*----------------------------------------IO------------------------------------------*/
 
 
@@ -122,7 +111,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 }else{
                     pcb = find_by_pid(cola_susp_block,pid);
                     if(pcb) cambiar_estado(pcb,SUSP_READY);
-                    sem_post(&sem_procesos_susp_ready);
+                    pcb->tiempo_en_suspension = time(NULL);
+                    sem_post(&sem_revisar_desuspension);
+                    //sem_post(&sem_procesos_susp_ready);
                 }
 
                 break;
@@ -134,15 +125,18 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
     }
 
     log_warning(logger, "El cliente se desconecto de %s server", server_name);
-    return;
+    return false;
 }
 
 void* procesar_cliente(void* args){
     args_cliente *contexto = (args_cliente*) args;
 
-    procesarConexion(contexto->logger, contexto->server_name, contexto->cliente_fd);
+    bool keep_open = procesarConexion(contexto->logger, contexto->server_name, contexto->cliente_fd);
 
-    close(contexto->cliente_fd);
+    if(!keep_open) {
+        close(contexto->cliente_fd);
+    }
+    
     free(contexto);
     return NULL;
 }
@@ -152,9 +146,12 @@ void* servidor_escucha(void* args){
 
     log_info(contexto->logger, "Servidor %s listo para recibir clientes", contexto->server_name);
 
-    while(1){
+    
+    
+    while(!kernel_apagado){
         int cliente_fd = esperar_cliente(contexto->logger, contexto->server_name, contexto->socket_servidor);
 
+        if(kernel_apagado) break;
         if (cliente_fd == -1) {
             // Si accept falla o el socket servidor es inválido, salimos del hilo
             break;

@@ -162,11 +162,11 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
         }
         else if (strcmp(operacion, "MEM_ALLOC") == 0) { //TODO
             // MEM_ALLOC (Id del Segmento, Tamaño)
-            //int id_segmento = atoi(instruccion_separada[1]); 
+            int id_segmento = atoi(instruccion_separada[1]); 
             int tam = atoi(instruccion_separada[2]);
 
             log_info(logger, "EXECUTE: Ejecutando MEM_ALLOC | Tamaño: %d", tam);
-            send_mem_alloc_cpu(socket_ks, contexto->pid, tam);
+            send_mem_alloc_cpu(socket_ks, contexto->pid, id_segmento ,tam);
 
             return finalizar_por_syscall(contexto, socket_km);
         }
@@ -215,14 +215,14 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             
    
             log_info(logger, "EXECUTE: Ejecutando INIT_PROC | Archivo: %s | Prioridad: %d", archivo, prioridad);
-            send_new_process_cpu(socket_ks, archivo, prioridad);
+            send_new_process_cpu(socket_ks, contexto->pid ,archivo, prioridad);
 
             return finalizar_por_syscall(contexto, socket_km);
         }
         else if (strcmp(operacion, "EXIT") == 0) {
             // EXIT - Finaliza el proceso
 
-            send_exit_proceso(socket_ks, contexto->pid); //Se avisa al ks que el proceso termino. Tiene que ser destruido.
+            send_exit_cpu(socket_ks, contexto->pid); //Se avisa al ks que el proceso termino. Tiene que ser destruido.
 
             log_info(logger, "EXECUTE: Ejecutando EXIT para el PID: %d", contexto->pid);
 
