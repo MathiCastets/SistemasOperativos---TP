@@ -1,5 +1,5 @@
 #include "../include/serverEscucha.h"
-
+#include "../include/feature/swap.h"
 int socket_ks = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 extern char* scripts_basepath;
 
