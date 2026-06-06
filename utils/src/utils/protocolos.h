@@ -58,9 +58,9 @@ typedef enum{
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
     PROC_INIT,
-    PEDIR_DATOS,
-    DATO_ENVIADO,
-    GUARDAR_DATOS,
+    PEDIDO_LECTURA_EN_MEMORIA,
+    PEDIDO_ESCRITURA_EN_MEMORIA,
+    ENVIO_DE_DATO,
     COMPACTACION,
 
     //Mensajes entre corto plazo y cpu
@@ -176,8 +176,8 @@ bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_
 bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
 bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
 
-bool recv_datos_guardar_en_kernel_memory(int socket, int *pid, int *direccion_logica, char **dato_memoria);
-bool send_datos_guardar_en_kernel_memory(int socket, int pid, int direccion_logica, char *dato_memoria);
+bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, char **dato_memoria);
+bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_memoria);
 bool recv_liberar_todas_las_estructuras(int socket);
 bool send_liberar_todas_las_estructuras(int socket);
 
