@@ -8,7 +8,9 @@
 #include <commons/string.h>
 #include <pthread.h>
 #include "../include/procesos.h"
+#include "../include/gestion_memoria.h"
 #include "../include/logger_kernel_memory.h"
+#include "../include/feature/swap.h"
 
 typedef struct {
     t_log *logger;
@@ -23,5 +25,7 @@ typedef struct {
 } args_cliente;
 
 void* servidor_escucha(void* args);
+
+extern int socket_ks; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 
 #endif

@@ -89,7 +89,7 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
                 t_pcb *pcb = find_by_pid(cola_block,pid);
                 pthread_mutex_unlock(&mutex_colas);
 
-               // send_datos_guardar_en_kernel_memory(socket_kernel_memory,pcb->pid,pcb->direccion_logica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
+               // send_guardar_dato_memoria(socket_kernel_memory,pcb->pid,pcb->direccion_logica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
 
                 free(mensaje);
                 break;
@@ -153,6 +153,10 @@ void* servidor_escucha(void* args){
         int cliente_fd = esperar_cliente(contexto->logger, contexto->server_name, contexto->socket_servidor);
 
         if(kernel_apagado) break;
+        if (cliente_fd == -1) {
+            // Si accept falla o el socket servidor es inválido, salimos del hilo
+            break;
+        }
 
         // Crear thread para cada cliente
         pthread_t tid_cliente;

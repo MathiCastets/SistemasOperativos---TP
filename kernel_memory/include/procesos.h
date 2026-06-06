@@ -9,7 +9,10 @@
 #include <utils/contexto.h>
 #include <string.h>
 #include <pthread.h>
+#include <unistd.h>
+#include "../include/config_kernel_memory.h"
 #include "../include/logger_kernel_memory.h"
+#include <commons/string.h>
 
 
 
@@ -18,6 +21,9 @@ typedef struct {
     uint32_t pid;
     t_contexto contexto;                 
     char* path_instrucciones; 
+
+    void* memoria;
+    size_t tamanio_memoria;
 } t_proceso;
 
 

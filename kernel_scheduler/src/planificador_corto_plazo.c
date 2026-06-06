@@ -109,6 +109,64 @@ void *planificador_corto_plazo(void *args){
         break;
 
     case ALGORITMO_CMN:
+        while(!kernel_apagado){
+            sem_wait(&sem_procesos_ready);
+            if (kernel_apagado) break;
+
+            pthread_mutex_lock(&mutex_colas);
+            t_pcb* pcb = cmn_obtener_siguiente();
+            pthread_mutex_unlock(&mutex_colas);
+
+            if (pcb == NULL) continue;
+
+            log_info(contexto->logger, "(%d) [CMN] Cola prioridad %d - Algoritmo: %s",
+                 pcb->pid, pcb->prioridad,
+                 obtener_algoritmo_cola(pcb->prioridad));
+
+            pcb = iniciarPcb(pcb, contexto->logger);
+            sem_wait(&sem_cpus_libres);
+            if(kernel_apagado) continue;
+
+            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+            t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
+            info->socket = socket_cpu;
+            info->pid    = pcb->pid;
+            list_add(cpus_usadas, info);
+
+            cambiar_estado(pcb, EXEC);
+            send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+
+            //Lanzamos quantum si esta cola tiene RR
+            if(strcmp(obtener_algoritmo_cola(pcb->prioridad),"RR") == 0) {
+                t_args_quantum* qa = malloc(sizeof(t_args_quantum));
+                qa->pid = pcb->pid;
+                qa->cpu_fd = socket_cpu;
+                pthread_t tid_quantum;
+                pthread_create(&tid_quantum,NULL, thread_quantum,qa);
+                pthread_detach(tid_quantum);
+            }
+
+            op_code codp;
+            int bytes_recv = recv(socket_cpu, &codp, sizeof(op_code), 0);
+            if (bytes_recv <= 0){
+                log_warning(contexto->logger, "CPU (socket %d) desconectado", socket_cpu);
+                liberar_cpu(socket_cpu);
+                cambiar_estado(pcb,EXIT);
+                continue;
+            }
+            if (codp == INTERRUPCION){
+                if(strcmp(obtener_algoritmo_cola(pcb->prioridad), "RR") == 0){
+                    log_info(contexto->logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+                } else{
+                    log_info(contexto->logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
+                }
+                cambiar_estado(pcb,READY);
+                sem_post(&sem_procesos_ready);
+                liberar_cpu(socket_cpu);
+            }else{
+                resolver_syscall(codp,pcb,socket_cpu,contexto->logger);
+            }
+        }
         break;
 
     default:
@@ -692,4 +750,36 @@ void buscar_cpu_usada(int socket){
             return;
         }
     }
+}
+
+t_pcb* cmn_obtener_siguiente(void){
+    for(int i = 0; i < num_colas_cmn; i++){
+        if(!list_is_empty(colas_cmn[i])){
+            return list_remove(colas_cmn[i],0);
+        }
+    }
+    return NULL;
+}
+
+//Busca entre las CPU en uso si alguna tiene un proceso con menor prioridad que el que buscamos correr para desalojarlo
+void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){ 
+    if(!obtener_queue_preemption()) return;
+
+    pthread_mutex_lock(&mutex_cpus);
+    for(int i = 0;i<list_size(cpus_usadas);prioritariai++){
+        t_cpu_usadas* cpu = list_get(cpus_usadas, i);
+
+        pthread_mutex_lock(&mutex_colas);
+        t_pcb* pcb_ejecutando = find_by_pid(cola_exec, cpu->pid);
+        pthread_mutex_unlock(&mutex_colas);
+    
+        if(pcb_ejecutando != NULL && pcb_nuevo->prioridad < pcb_ejecutando->prioridad) {
+            log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria por el proceso (%d) con prioridad %d", pcb_ejecutando->pid, pcb_ejecutando->prioridad, pcb_nuevo->pid, pcb_nuevo->prioridad);
+            op_code interrupcion = INTERRUPCION;
+            send(cpu->socket, &interrupcion, sizeof(op_code), 0);
+            break;
+        }   
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
 }

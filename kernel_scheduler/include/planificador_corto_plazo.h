@@ -42,6 +42,8 @@ void buscar_cpu_usada(int socket);
 void liberar_cpu(int socket);
 t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger);
 void ejecutar_compactacion(t_log *logger);
+void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger);
+t_pcb* cmn_obtener_siguiente(void);   // busca el pcb más prioritario en colas_cmn
 void *hilo_asincrono_stdout(void *args);
 
 #endif
