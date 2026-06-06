@@ -310,6 +310,7 @@ int mockCrearSegmento() {
         LIBRE,
         OCUPADO
     } t_tipo_bloque;
+
     typedef struct {
         uint32_t base;      // Absoluta (0 a N-1)
         uint32_t limite;    // Tamaño del bloque
@@ -378,7 +379,7 @@ Esta es la clave para entender la segmentación pura: los bloques no tienen un t
    1. Buscás un bloque LIBRE que sea ≥ 40. Encontrás el Bloque 1 (150 bytes).
    2. Como es más grande de lo que necesitás, lo dividís (split) en dos:
        * Bloque 1: Tipo = OCUPADO, Base = 0, Límite = 40 (aquí va el segmento).
-       * Bloque 2 (NUEVO): Tipo = LIBRE, Base = 40, Límite = 110 (lo que sobró).
+       * Bloque 2 (NUEVO): Tipo = LIBRE, Base = 40, Límite = 150 (lo que sobró).
 
   Ahora tenés dos bloques en tu lista.
 
@@ -388,6 +389,16 @@ Esta es la clave para entender la segmentación pura: los bloques no tienen un t
   Supongamos que tenés esta memoria:
   [OCUPADO 40b] [OCUPADO 30b] [LIBRE 80b]
 
+
+  [LIBRE 40b] [OCUPADO 30b] [LIBRE 80b] ==mem libre total 120b
+
+  disparo compactacion
+
+   [OCUPADO 30b] [LIBRE 40b]  [LIBRE 80b]
+
+   [OCUPADO 30b] [LIBRE 120b]
+
+   
   Si liberás el primer segmento (el de 40b):
    1. Pasás ese bloque a tipo LIBRE.
    2. IMPORTANTE: Mirás a tus vecinos. Si el de al lado también es LIBRE, los fundís en uno solo para evitar que la memoria se llene de "pedacitos" chiquitos. A esto se le
