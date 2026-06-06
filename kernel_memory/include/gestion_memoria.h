@@ -41,33 +41,45 @@ typedef struct
     int id_segmento; // Solo si está OCUPADO
 } t_bloque_de_memoria;
 
-
-
-
-
-
+// =========================================================
+// FUNCIONES DE INICIALIZACION
+// =========================================================
 void inicializar_lista_memory_stick();
-void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
-void eliminar_memory_stick_de_lista(int id_stick);
+void inicializar_lista_bloques_de_memoria();
+
+// =========================================================
+// FUNCIONES DE MEMORY STICKS
+// =========================================================
 t_memory_stick* crear_memory_stick(int tamanio);
 int obtener_nuevo_id_memory_stick();
+void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
+void eliminar_memory_stick_de_lista(int id_stick);
 uint32_t obtener_MEMORIA_REAL_TOTAL();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
 char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar);
-int mockCrearSegmento();
-t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento);
-void inicializar_lista_bloques_de_memoria();
+
+// =========================================================
+// FUNCIONES DE BLOQUES DE MEMORIA
+// =========================================================
 t_bloque_de_memoria* crear_bloque_memoria(t_tipo_bloque tipo_bloque, uint32_t base, uint32_t limite, int pid, int id_segmento);
 t_bloque_de_memoria* crear_bloque_memoria_libre(uint32_t base, uint32_t limite);
 t_bloque_de_memoria* crear_bloque_memoria_ocupado(uint32_t base, uint32_t limite, int pid, int id_segmento);
 void agregar_bloque_libre_a_lista(int tamanio);
+int calcular_tamanio_bloque(t_bloque_de_memoria* bloque);
 int obtener_espacio_libre_total_en_memoria();
 t_bloque_de_memoria* obtener_bloque_libre_mas_grande();
 t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento);
+
+// =========================================================
+// FUNCIONES DE ASIGNACION Y SEGMENTOS
+// =========================================================
+t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento);
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento);
-int calcular_tamanio_bloque(t_bloque_de_memoria* bloque);
 uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria* bloque_libre, int pid, int id_segmento, int tamanio_segmento);
 
+// =========================================================
+// MOCKS
+// =========================================================
+int mockCrearSegmento();
 
-    
 #endif

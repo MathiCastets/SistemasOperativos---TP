@@ -1,5 +1,9 @@
 #include "../include/gestion_memoria.h"
 
+// =========================================================
+// VARIABLES Y ESTRUCTURAS PRIVADAS
+// =========================================================
+
 // Al ponerle 'static', la variable se vuelve PRIVADA de este archivo.
 // Nadie desde afuera puede tocar la lista directamente.
 static t_list* lista_memory_sticks = NULL;
@@ -15,23 +19,65 @@ static bool _memory_stick_tiene_id(void* ms) {
     return ((t_memory_stick*)ms)->id_stick == id_buscado;
 }
 
+static int tamanio_segmento_buscado;
+static bool _es_bloque_libre_y_mayor_o_igual(void* b) {
+    t_bloque_de_memoria* bloque = (t_bloque_de_memoria*)b;
+    return bloque->tipo == LIBRE && calcular_tamanio_bloque(bloque) >= tamanio_segmento_buscado;
+}
+
+static void* _min_tamanio(void* b1, void* b2) {
+    t_bloque_de_memoria* bloque1 = (t_bloque_de_memoria*)b1;
+    t_bloque_de_memoria* bloque2 = (t_bloque_de_memoria*)b2;
+    return calcular_tamanio_bloque(bloque1) <= calcular_tamanio_bloque(bloque2) ? bloque1 : bloque2;
+}
+
+static bool _es_bloque_libre(void* b) {
+    t_bloque_de_memoria* bloque = (t_bloque_de_memoria*)b;
+    return bloque->tipo == LIBRE;
+}
+
+static void* _max_tamanio(void* b1, void* b2) {
+    t_bloque_de_memoria* bloque1 = (t_bloque_de_memoria*)b1;
+    t_bloque_de_memoria* bloque2 = (t_bloque_de_memoria*)b2;
+    return calcular_tamanio_bloque(bloque1) >= calcular_tamanio_bloque(bloque2) ? bloque1 : bloque2;
+}
+
+// =========================================================
+// FUNCIONES DE INICIALIZACION
+// =========================================================
+
 void inicializar_lista_memory_stick() {
     lista_memory_sticks = list_create();
-
     pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
     pthread_mutex_init(&mutex_contador_id, NULL);
-    
     log_info(logger, "Lista de memory sticks inicializada");
 }
 
 void inicializar_lista_bloques_de_memoria() {
     lista_bloques_de_memoria = list_create();
     pthread_mutex_init(&mutex_lista_bloques_de_memoria, NULL);
-    
     log_info(logger, "Lista de bloques de memoria inicializada");
 }
 
+// =========================================================
+// FUNCIONES DE MEMORY STICKS
+// =========================================================
 
+t_memory_stick* crear_memory_stick(int tamanio) {
+    t_memory_stick* nuevo_memory_stick = malloc(sizeof(t_memory_stick));
+    nuevo_memory_stick->id_stick = obtener_nuevo_id_memory_stick();
+    nuevo_memory_stick->tamanio = tamanio;
+    return nuevo_memory_stick;
+}
+
+int obtener_nuevo_id_memory_stick() {
+    int id;
+    pthread_mutex_lock(&mutex_contador_id);
+    id = contador_id_memory_stick;
+    contador_id_memory_stick++; // Se incrementa para la próxima llamada
+    pthread_mutex_unlock(&mutex_contador_id);
+    return id;
+}
 
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick) {
     pthread_mutex_lock(&mutex_lista_memory_sticks);
@@ -43,6 +89,42 @@ void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick) {
     log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
 }
 
+void eliminar_memory_stick_de_lista(int id_stick) {
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    id_buscado = id_stick;
+    t_memory_stick* memory_stick = list_remove_by_condition(lista_memory_sticks, _memory_stick_tiene_id);
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+    if (memory_stick != NULL) {
+        free(memory_stick);
+        log_info(logger, "## Memory Stick con ID %d eliminada de la lista", id_stick);
+        log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
+    }
+}
+
+uint32_t obtener_MEMORIA_REAL_TOTAL() {
+    uint32_t total = 0;
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    for(int i = 0; i < list_size(lista_memory_sticks); i++) {
+        t_memory_stick* ms = list_get(lista_memory_sticks, i);
+        total += ms->tamanio;
+    }
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+    return total;
+}
+
+char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
+    return strdup("DATO_MOCK");
+}
+
+char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
+    return strdup("OK_MOCK");
+}
+
+// =========================================================
+// FUNCIONES DE BLOQUES DE MEMORIA
+// =========================================================
+
 t_bloque_de_memoria* crear_bloque_memoria(t_tipo_bloque tipo_bloque, uint32_t base, uint32_t limite, int pid, int id_segmento) {
     t_bloque_de_memoria* bloque = malloc(sizeof(t_bloque_de_memoria));
     bloque->tipo = tipo_bloque;
@@ -52,12 +134,13 @@ t_bloque_de_memoria* crear_bloque_memoria(t_tipo_bloque tipo_bloque, uint32_t ba
     bloque->id_segmento = id_segmento; // No tiene ID de segmento porque está libre
     return bloque;
 }
+
 t_bloque_de_memoria* crear_bloque_memoria_libre(uint32_t base, uint32_t limite) {
     return crear_bloque_memoria(LIBRE, base, limite, -1, -1);
 }
+
 t_bloque_de_memoria* crear_bloque_memoria_ocupado(uint32_t base, uint32_t limite, int pid, int id_segmento) {
     return crear_bloque_memoria(OCUPADO, base, limite, pid, id_segmento);
-
 }
 
 void agregar_bloque_libre_a_lista(int tamanio) {
@@ -84,100 +167,8 @@ void agregar_bloque_libre_a_lista(int tamanio) {
     pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
 }
 
-
-
-
-
-
-void eliminar_memory_stick_de_lista(int id_stick) {
-    pthread_mutex_lock(&mutex_lista_memory_sticks);
-    id_buscado = id_stick;
-    t_memory_stick* memory_stick = list_remove_by_condition(lista_memory_sticks, _memory_stick_tiene_id);
-    pthread_mutex_unlock(&mutex_lista_memory_sticks);
-
-    if (memory_stick != NULL) {
-        free(memory_stick);
-        log_info(logger, "## Memory Stick con ID %d eliminada de la lista", id_stick);
-        log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
-    }
-}
-
-t_memory_stick* crear_memory_stick(int tamanio) {
-    t_memory_stick* nuevo_memory_stick = malloc(sizeof(t_memory_stick));
-    nuevo_memory_stick->id_stick = obtener_nuevo_id_memory_stick();
-    nuevo_memory_stick->tamanio = tamanio;
-    return nuevo_memory_stick;
-}
-
-int obtener_nuevo_id_memory_stick() {
-    int id;
-    pthread_mutex_lock(&mutex_contador_id);
-    id = contador_id_memory_stick;
-    contador_id_memory_stick++; // Se incrementa para la próxima llamada
-    pthread_mutex_unlock(&mutex_contador_id);
-    return id;
-}
-
-uint32_t obtener_MEMORIA_REAL_TOTAL() {
-    uint32_t total = 0;
-    pthread_mutex_lock(&mutex_lista_memory_sticks);
-    for(int i = 0; i < list_size(lista_memory_sticks); i++) {
-        t_memory_stick* ms = list_get(lista_memory_sticks, i);
-        total += ms->tamanio;
-    }
-    pthread_mutex_unlock(&mutex_lista_memory_sticks);
-    return total;
-}
-
-char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
-
-    return strdup("DATO_MOCK");
-}
-
-char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
-
-    return strdup("OK_MOCK");
-}
-
-int mockCrearSegmento() { 
-
-    return 69420;
-}
-
-t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento) {
-    t_bloque_de_memoria* bloque_elegido = NULL;
-    int min_tamanio_valido = -1;
-
-    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
-    for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
-        t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
-        if(bloque->tipo == LIBRE) {
-            int tamanio_actual = calcular_tamanio_bloque(bloque);
-            if(tamanio_actual >= tamanio_segmento) {
-                if(min_tamanio_valido == -1 || tamanio_actual < min_tamanio_valido) {
-                    min_tamanio_valido = tamanio_actual;
-                    bloque_elegido = bloque;
-                }
-            }
-        }
-    }
-    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
-
-    return bloque_elegido;
-}
-
-
-
 int calcular_tamanio_bloque(t_bloque_de_memoria* bloque) {
     return bloque->limite - bloque->base;
-}
-
-t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento) {
-    t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
-    nuevo_segmento->id_segmento = id_segmento;
-
-    //TODO: crear lista bloques, buscar hueco, meter segmento ahi y guardar su dato en stick
-    return nuevo_segmento;
 }
 
 int obtener_espacio_libre_total_en_memoria() {
@@ -195,22 +186,47 @@ int obtener_espacio_libre_total_en_memoria() {
 
 t_bloque_de_memoria* obtener_bloque_libre_mas_grande() {
     t_bloque_de_memoria* bloque_mas_grande = NULL;
-    int max_tamanio = -1;
 
     pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
-    for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
-        t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
-        if(bloque->tipo == LIBRE) {
-            int tamanio_actual = calcular_tamanio_bloque(bloque);
-            if(tamanio_actual > max_tamanio) {
-                max_tamanio = tamanio_actual;
-                bloque_mas_grande = bloque;
-            }
-        }
+    
+    t_list* bloques_libres = list_filter(lista_bloques_de_memoria, _es_bloque_libre);
+    if (!list_is_empty(bloques_libres)) {
+        bloque_mas_grande = (t_bloque_de_memoria*) list_get_maximum(bloques_libres, _max_tamanio);
     }
+    list_destroy(bloques_libres);
+
     pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
 
     return bloque_mas_grande;
+}
+
+t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento) {
+    t_bloque_de_memoria* bloque_elegido = NULL;
+
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    
+    tamanio_segmento_buscado = tamanio_segmento;
+    t_list* bloques_validos = list_filter(lista_bloques_de_memoria, _es_bloque_libre_y_mayor_o_igual);
+    if (!list_is_empty(bloques_validos)) {
+        bloque_elegido = (t_bloque_de_memoria*) list_get_minimum(bloques_validos, _min_tamanio);
+    }
+    list_destroy(bloques_validos);
+
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+
+    return bloque_elegido;
+}
+
+// =========================================================
+// FUNCIONES DE ASIGNACION Y SEGMENTOS
+// =========================================================
+
+t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento) {
+    t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
+    nuevo_segmento->id_segmento = id_segmento;
+
+    //TODO: crear lista bloques, buscar hueco, meter segmento ahi y guardar su dato en stick
+    return nuevo_segmento;
 }
 
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
@@ -273,6 +289,14 @@ uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria *bloque, int pid, 
     }
     pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
     return bloque->base; // Retorna la dirección física absoluta donde se colocó el segmento
+}
+
+// =========================================================
+// MOCKS Y EXTRAS
+// =========================================================
+
+int mockCrearSegmento() { 
+    return 69420;
 }
 
 // FUNCIONES DE SEGMENTOS
@@ -403,10 +427,5 @@ Esta es la clave para entender la segmentación pura: los bloques no tienen un t
    22 }
 
   ¿Ves cómo la lista va creciendo y achicándose sola? La clave es que nunca tenés dos bloques libres contiguos, porque siempre los deberías fusionar.
-
-
-
-  
-
 
 */
