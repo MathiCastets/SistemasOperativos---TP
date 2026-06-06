@@ -24,6 +24,12 @@ typedef enum{
     HANDSHAKE_IO,
     HANDSHAKE_SWAP,
 
+    //mensajes entre kernel memory y el swap
+    ESCRIBIR_BLOQUE_SWAP,
+    LEER_BLOQUE_SWAP,
+    BLOQUE_SWAP_LEIDO,
+    ESCRITURA_SWAP_OK,
+
     //Operaciones del IO
     SLEEP,
     STDIN,
@@ -181,6 +187,19 @@ bool send_allocar_memoria(int socket, int pid, int tamanio_registro);
 bool recv_registro_alloqueado_en_memoria(int socket, int *direccion_registro);
 bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_logica_a_liberar);
 bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_logica_a_liberar);
+
+// SWAP <-> Kernel Memory
+bool send_escribir_bloque_swap(int socket, int nro_bloque, void* contenido, int block_size);
+bool recv_escribir_bloque_swap(int socket, int* nro_bloque, void** contenido);
+
+bool send_leer_bloque_swap(int socket, int nro_bloque);
+bool recv_leer_bloque_swap(int socket, int* nro_bloque);
+
+bool send_bloque_swap_leido(int socket, void* contenido, int block_size);
+bool recv_bloque_swap_leido(int socket, void** contenido);
+
+bool send_escritura_swap_ok(int socket);
+bool recv_escritura_swap_ok(int socket);
 
 // Misc
 bool send_struct(int socket, prueba x);

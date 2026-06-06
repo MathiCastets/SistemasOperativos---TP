@@ -1167,3 +1167,70 @@ bool recv_mem_free_cpu(int socket,int *pid,int *direccion_logica_a_liberar){
 
     return true;
 }
+
+// mensajes entre el kernel memory y swap
+
+bool send_escribir_bloque_swap(int socket, int nro_bloque, void* contenido, int block_size){
+    t_paquete* paquete = crear_paquete(ESCRIBIR_BLOQUE_SWAP);
+    agregar_a_paquete(paquete, &nro_bloque, sizeof(int));
+    agregar_a_paquete(paquete, contenido, block_size);
+    bool res = enviar_paquete(paquete, socket);
+    return res;
+}
+
+bool recv_escribir_bloque_swap(int socket, int* nro_bloque, void** contenido){
+    void* payload = obtener_payload(socket);
+    if(!payload) return false;
+    int offset = 0;
+    *nro_bloque = obtener_un_entero(payload, &offset);
+    *contenido = obtener_un_void(payload, &offset);
+    destruir_payload(payload);
+    return true;
+}
+
+bool send_leer_bloque_swap(int socket, int nro_bloque){
+    t_paquete* paquete = crear_paquete(LEER_BLOQUE_SWAP);
+    agregar_a_paquete(paquete, &nro_bloque, sizeof(int));
+    bool res = enviar_paquete(paquete, socket);
+    return res;
+}
+
+bool recv_leer_bloque_swap(int socket, int* nro_bloque){
+    void* payload = obtener_payload(socket);
+    if(!payload) return false;
+    int offset = 0;
+    *nro_bloque = obtener_un_entero(payload, &offset);
+    destruir_payload(payload);
+    return true;
+}
+
+bool send_bloque_swap_leido(int socket, void* contenido, int block_size){
+    t_paquete* paquete = crear_paquete(BLOQUE_SWAP_LEIDO);
+    agregar_a_paquete(paquete, contenido, block_size);
+    bool res = enviar_paquete(paquete, socket);
+    return res;
+}
+
+bool recv_bloque_swap_leido(int socket, void** contenido){
+    void* payload = obtener_payload(socket);
+    if(!payload) return false;
+    int offset = 0;
+    *contenido = obtener_un_void(payload, &offset);
+    destruir_payload(payload);
+    return true;
+}
+
+bool send_escritura_swap_ok(int socket){
+    t_paquete* paquete = crear_paquete(ESCRITURA_SWAP_OK);
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_escritura_swap_ok(int socket){
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != ESCRITURA_SWAP_OK){
+        return false;
+    }
+
+    return true;
+}

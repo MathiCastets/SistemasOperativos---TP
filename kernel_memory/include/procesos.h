@@ -21,6 +21,9 @@ typedef struct {
     uint32_t pid;
     t_contexto contexto;                 
     char* path_instrucciones; 
+
+    void* memoria;
+    size_t tamanio_memoria;
 } t_proceso;
 
 
