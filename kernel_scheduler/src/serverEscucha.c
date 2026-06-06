@@ -52,8 +52,7 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
 
 
                 sem_post(&sem_cpus_libres);
-
-                return true; // <-- La CPU ahora es leída por el planificador de corto plazo
+                pthread_exit(NULL); // El hilo de escucha de la CPU termina
             }
             //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
      

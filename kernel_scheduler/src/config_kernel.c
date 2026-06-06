@@ -91,3 +91,4 @@ char* obtener_algoritmo_cola(int prioridad) {
     if (config.queues_algorithms == NULL || prioridad < 0 || prioridad >= config.num_queues)
         return "FIFO";
     return config.queues_algorithms[prioridad];
+}

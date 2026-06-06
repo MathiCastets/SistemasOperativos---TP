@@ -32,7 +32,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                         log_info(logger, "No se pudo enviar BSOD porque el Kernel Scheduler no está conectado.");
                         
                     } else {
-                        send_blue_screen(socket_ks, 1); //no se a que se refiere facu con 'valor_fin' en la firma de la funcion
+                        send_blue_screen(socket_ks); //no se a que se refiere facu con 'valor_fin' en la firma de la funcion
                         log_info(logger, "BSOD enviado al Kernel Scheduler.");
 
                     }

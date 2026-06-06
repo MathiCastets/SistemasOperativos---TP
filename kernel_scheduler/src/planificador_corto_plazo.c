@@ -766,7 +766,7 @@ void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){
     if(!obtener_queue_preemption()) return;
 
     pthread_mutex_lock(&mutex_cpus);
-    for(int i = 0;i<list_size(cpus_usadas);prioritariai++){
+    for(int i = 0;i<list_size(cpus_usadas);i++){
         t_cpu_usadas* cpu = list_get(cpus_usadas, i);
 
         pthread_mutex_lock(&mutex_colas);

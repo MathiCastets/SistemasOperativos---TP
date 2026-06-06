@@ -1299,9 +1299,10 @@ bool recv_resultado_desuspencion(int socket, int *resultado){
     *resultado = obtener_un_entero(payload,&offset);
     
     destruir_payload(payload);
+    return true;
 // mensajes entre el kernel memory y swap
-
-bool send_escribir_bloque_swap(int socket, int nro_bloque, void* contenido, int block_size){
+}
+bool send_escribir_bloque_swap(int socket, int nro_bloque, void* contenido, int block_size) {
     t_paquete* paquete = crear_paquete(ESCRIBIR_BLOQUE_SWAP);
     agregar_a_paquete(paquete, &nro_bloque, sizeof(int));
     agregar_a_paquete(paquete, contenido, block_size);
