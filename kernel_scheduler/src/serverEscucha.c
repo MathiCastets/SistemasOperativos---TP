@@ -25,11 +25,14 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             }
 
             case MENSAJE:{
-                char* mensaje;
+                char* mensaje = NULL;
                 if(!recv_mensajeConexion(socket_cliente, &mensaje)){
                     log_error(logger, "Fallo al recibir mensaje");
                 } else {
                     log_info(logger, "Mensaje recibido: %s", mensaje);
+                }
+                
+                if (mensaje != NULL) {
                     free(mensaje);
                 }
                 break;

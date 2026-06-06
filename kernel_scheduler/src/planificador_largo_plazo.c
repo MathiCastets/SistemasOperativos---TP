@@ -82,7 +82,7 @@ void finalizar_procesos(){
     pthread_mutex_lock(&mutex_cpus);
     while(!list_is_empty(cpus_usadas)){
         t_cpu_usadas* info = list_remove(cpus_usadas, 0);
-        //send_desalojo_cpu(info->socket, DESALOJO_FINALIZAR); 
+        send_desalojo_cpu(info->socket, info->pid); 
         send_liberar_estructuras(socket_kernel_memory, info->pid);
         free(info);
     }

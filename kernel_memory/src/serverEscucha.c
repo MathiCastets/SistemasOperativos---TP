@@ -55,18 +55,21 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
         switch (cop)
         {
-        case MENSAJE:
-            char* mensaje;
+        case MENSAJE: {
+            char* mensaje = NULL;
 
             if(!recv_mensajeConexion(socket_cliente, &mensaje)){
                
-                log_error(logger,"Fallo");
+                log_error(logger,"Fallo al recibir mensaje de conexión");
+            } else {
+                log_info(logger,"Me llego este mensaje %s\n",mensaje);
             }
 
-            log_info(logger,"Me llego este mensaje %s\n",mensaje);
-
-            free(mensaje);
+            if (mensaje != NULL) {
+                free(mensaje);
+            }
             break;
+        }
         
         case HANDSHAKE_KERNEL_SCHEDULER:{
             int dato;
