@@ -11,6 +11,8 @@
 #include <commons/string.h>
 #include <utils/contexto.h>
 #include "../include/logger_kernel_memory.h"
+#include "main.h"
+
 #include "procesos.h"
 
 

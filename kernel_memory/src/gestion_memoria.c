@@ -214,30 +214,33 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_grande() {
 }
 
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
-    int espacio_lbre_total_en_memoria = obtener_espacio_libre_total_en_memoria();
-    t_bloque_de_memoria* bloque_libre_mas_grande = NULL;
-    t_bloque_de_memoria* bloque_libre_mas_chico_mayor_a_segmento = NULL;
-    
-    if (espacio_lbre_total_en_memoria < tamanio_segmento) {  // si el espacio libre total en memoria < tamanio_segmento
+    int espacio_libre_total_en_memoria = obtener_espacio_libre_total_en_memoria();
+    t_bloque_de_memoria *bloque_libre_mas_grande = NULL;
+    t_bloque_de_memoria *bloque_libre_mas_chico_mayor_a_segmento = NULL;
+
+    if (espacio_libre_total_en_memoria < tamanio_segmento) { // si el espacio libre total en memoria < tamanio_segmento
         // NO HAY ESPACIO EN MEMORIA, devolver opcode SIN_ESPACIO (segun el issue de facu este escenario no lo van a testear)
-        log_error(logger, "No hay espacio suficiente en memoria para asignar el segmento. Espacio libre total: %d bytes, Tamaño del segmento: %d bytes", espacio_lbre_total_en_memoria, tamanio_segmento);
+        log_error(logger, "No hay espacio suficiente en memoria para asignar el segmento. Espacio libre total: %d bytes, Tamaño del segmento: %d bytes", espacio_libre_total_en_memoria, tamanio_segmento);
         return -1;
     }
-    
-    else if (espacio_lbre_total_en_memoria >= tamanio_segmento) { // si el espacio libre total en memoria >= tamanio_segmento...
+
+    else { // si el espacio libre total en memoria >= tamanio_segmento...
         bloque_libre_mas_grande = obtener_bloque_libre_mas_grande();
         if (calcular_tamanio_bloque(bloque_libre_mas_grande) < tamanio_segmento) { // si el hueco mas grande  encontrado es < tamanio_segmento
             // DISPARAR COMPACTACION: implementar despues
             /* code */
-           
-        } else {  //sino (si el hueco mas grande es >= tamanio_segmento --> en algun bloque libre (hueco) el segmento sí va a entrar)
+            log_error(logger, "compactacion necesaria pero no implementada");
+            return -1;
+        }
+        else { // sino (si el hueco mas grande es >= tamanio_segmento --> en algun bloque libre (hueco) el segmento sí va a entrar)
             int base_nuevo_segmento;
             if (string_equals_ignore_case(obtener_allocation_strategy(), "BEST")) {
                 bloque_libre_mas_chico_mayor_a_segmento = obtener_bloque_libre_mas_chico_mayor_a_segmento(tamanio_segmento);
 
                 base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_chico_mayor_a_segmento, pid, id_segmento, tamanio_segmento);
                 return base_nuevo_segmento;
-            } else if (string_equals_ignore_case(obtener_allocation_strategy(), "WORST")) {   //hueco mas grande ya calculado al ppio
+            }
+            else if (string_equals_ignore_case(obtener_allocation_strategy(), "WORST")) { // hueco mas grande ya calculado al ppio
                 base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_grande, pid, id_segmento, tamanio_segmento);
                 return base_nuevo_segmento;
             }
@@ -247,7 +250,6 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
             }
         }
     }
-    return 0;
 }
 
 uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria *bloque, int pid, int id_segmento, int tamanio_segmento) {
