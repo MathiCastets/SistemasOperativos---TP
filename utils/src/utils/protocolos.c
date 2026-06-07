@@ -1234,3 +1234,36 @@ bool recv_escritura_swap_ok(int socket){
 
     return true;
 }
+
+// ---------------- Mensajes entre CPU y Memory Stick ----------------
+
+bool send_lectura_ms(int socket, uint32_t offset, uint32_t tam){
+    t_paquete* paquete = crear_paquete(LECTURA_MS);
+    agregar_a_paquete(paquete, &offset, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tam, sizeof(uint32_t));
+    
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_dato_ms(int socket, void* destino, uint32_t tam){
+    op_code cod = obtener_op_code(socket);
+    if(cod != DATOS_MS) return false;
+
+    void* payload = obtener_payload(socket);
+    if(!payload) return false;
+    
+    int offset_payload = 0;
+    int size = obtener_size(payload, &offset_payload);
+    memcpy(destino, payload + offset_payload, size < tam ? size : tam);
+    
+    destruir_payload(payload);
+    return true;
+}
+
+bool send_escritura_ms(int socket, uint32_t offset, uint32_t tam, void* datos){
+    t_paquete* paquete = crear_paquete(ESCRITURA_MS);
+    agregar_a_paquete(paquete, &offset, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tam, sizeof(uint32_t));
+    agregar_a_paquete(paquete, datos, tam);
+    return enviar_paquete(paquete,socket);
+}

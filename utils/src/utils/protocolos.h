@@ -71,7 +71,10 @@ typedef enum{
 
     STRUCT,
 
-    NUEVO_MEMSTICK
+    NUEVO_MEMSTICK,
+    LECTURA_MS,
+    DATOS_MS,
+    ESCRITURA_MS
 
 }op_code;
 
@@ -223,6 +226,10 @@ bool recv_mem_alloqueada_cpu(int socket,int *pid,int *direccion_logica_nuevo_reg
 bool send_mem_free_cpu(int socket,int pid,int direccion_logica_a_liberar);
 bool recv_mem_free_cpu(int socket,int *pid,int *direccion_logica_a_liberar);
 
-
+// CPU <-> Memory Stick
+bool send_lectura_ms(int socket, uint32_t offset_local, uint32_t tamanio);
+bool send_dato_ms(int socket, void* datos, uint32_t tam);
+bool recv_dato_ms(int socket, void* destino, uint32_t tamanio);
+bool send_escritura_ms(int socket, uint32_t offset, uint32_t tam, void* datos);
 
 #endif

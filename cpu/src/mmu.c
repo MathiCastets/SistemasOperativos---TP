@@ -1,4 +1,5 @@
 #include "../include/mmu.h"
+#include <math.h>
 
 bool traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* contexto, t_log* logger, uint32_t* dir_fisica_final){
     
@@ -34,5 +35,53 @@ bool traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* context
     log_info(logger, "MMU: Dir. Logica: %u traducida a la Dir. Fisica: %u", dir_logica, dir_fisica);
 
     *dir_fisica_final = dir_fisica;
+    return true;
+}
+
+t_info_stick* buscar_stick_por_direccion(uint32_t dir_fisica_global, uint32_t* offset_local){
+    t_info_stick* stick_encontrado = NULL;
+
+    pthread_mutex_lock(&mutex_lista_sticks);
+    for (int i = 0; i < list_size(lista_memory_sticks); i++) {
+        t_info_stick* memstick = list_get(lista_memory_sticks, i);
+        if (dir_fisica_global >= memstick->base_fisica && dir_fisica_global <= memstick->limite_fisico) {
+            stick_encontrado = memstick;
+            *offset_local = dir_fisica_global - memstick->base_fisica;
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_lista_sticks);
+
+    return stick_encontrado;
+}
+
+bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_contexto* contexto, t_log* logger) {
+    uint32_t dir_fisica_global;
+
+    if(!traducir_direccion(dir_logica, tam, contexto, logger, &dir_fisica_global)){
+        return false; //Error de segmentacion
+    }
+
+    uint32_t bytes_leidos = 0;
+    while(bytes_leidos < tam){
+        uint32_t offset_local;
+        t_info_stick *memstick = buscar_stick_por_direccion(dir_fisica_global + bytes_leidos, &offset_local);
+
+        if(memstick == NULL){   
+            log_error(logger, "MMU: Error - La dir. fisica %u esta fuera de rango", dir_fisica_global+bytes_leidos);
+        }
+
+        //Calculo de cuyantos bytes quedan en el stick antes de saltar al siguiente
+        uint32_t max_en_este_stick = (memstick->limite_fisico - memstick->base_fisica +1) - offset_local;
+        uint32_t a_leer = fmin(tam-bytes_leidos, max_en_este_stick);
+
+        if(!send_lectura_ms(memstick->socket_fd, offset_local, a_leer)) return false;
+        if(!recv_dato_ms(memstick->socket_fd, destino+bytes_leidos,a_leer)) return false;
+
+        bytes_leidos += a_leer;
+    }
+
+    log_info(logger, "PID: %u - Accion: LEEr - Dir. Fisica Global: %u", pid, dir_fisica_global);
     return true;
 }
