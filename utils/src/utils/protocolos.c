@@ -547,10 +547,10 @@ bool recv_dispatch(int socket, int *pid) { //Recibe el mensaje del scheduler par
     return true;
 }
    
-bool send_desalojo_por_interrupcion(int socket, uint32_t pid) { //Para comunicarle al scheduler el proceso desalojado
-    t_paquete* paquete = crear_paquete(INTERRUPCION);
+bool send_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop){ //Para comunicarle al scheduler el proceso desalojado
+    t_paquete* paquete = crear_paquete(cop);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    return enviar_paquete(paquete, socket);
+    return enviar_paquete(paquete, socket_ks);
 }
 
 bool send_exit_proceso(int socket, uint32_t pid){
@@ -967,12 +967,12 @@ bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *dir
 }
 
 
-bool send_stdin_o_stdout_cpu(int socket, op_code handshake ,int pid ,int tamanio_a_leer, int direccion_logica){
+bool send_stdin_o_stdout_cpu(int socket, op_code handshake ,int pid ,int tamanio_a_leer, int dirrecion_fisica){
     t_paquete *paquete = crear_paquete(handshake);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
     agregar_a_paquete(paquete,&tamanio_a_leer,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_logica,sizeof(int));
+    agregar_a_paquete(paquete,&dirrecion_fisica,sizeof(int));
 
 
     return enviar_paquete(paquete,socket);
@@ -1266,4 +1266,23 @@ bool send_escritura_ms(int socket, uint32_t offset, uint32_t tam, void* datos){
     agregar_a_paquete(paquete, &tam, sizeof(uint32_t));
     agregar_a_paquete(paquete, datos, tam);
     return enviar_paquete(paquete,socket);
+}
+
+bool recv_ok_ms(int socket) {
+    op_code confirmacion = obtener_op_code(socket);
+    return (confirmacion == OK_MS);
+}
+
+bool recv_nuevo_memstick(int socket, char** ip, char** puerto, uint32_t* base, uint32_t* limite) {
+    void* payload = obtener_payload(socket);
+    if (payload == NULL) return false;
+
+    int offset = 0;
+    *ip = obtener_un_string(payload, &offset);
+    *puerto = obtener_un_string(payload, &offset);
+    *base = obtener_un_uint32(payload, &offset);
+    *limite = obtener_un_uint32(payload, &offset);
+
+    destruir_payload(payload);
+    return true;
 }

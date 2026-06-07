@@ -1,4 +1,5 @@
 #include "../include/mmu.h"
+#include <utils/protocolos.h>
 #include <math.h>
 
 bool traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* contexto, t_log* logger, uint32_t* dir_fisica_final){
@@ -83,5 +84,41 @@ bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_
     }
 
     log_info(logger, "PID: %u - Accion: LEEr - Dir. Fisica Global: %u", pid, dir_fisica_global);
+    return true;
+}
+
+bool mmu_escribir(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* origen, t_contexto* contexto, t_log* logger){
+    uint32_t dir_fisica_global;
+
+    if(!traducir_direccion(dir_logica, tam, contexto, logger, &dir_fisica_global)){
+        return false;
+    }
+
+    uint32_t bytes_escritos = 0;
+    while(bytes_escritos < tam){
+        uint32_t offset_local;
+        t_info_stick* memstick = buscar_stick_por_direccion(dir_fisica_global+bytes_escritos, &offset_local);
+
+        if(memstick == NULL) {
+            log_error(logger, "MMU: Error - La dir. fisica %u esta fuera de rango", dir_fisica_global);
+            return false;
+        }
+
+        uint32_t max_en_este_stick = (memstick->limite_fisico - memstick->base_fisica +1) - offset_local;
+        uint32_t a_escribir = fmin(tam-bytes_escritos, max_en_este_stick);
+
+        if(!send_escritura_ms(memstick->socket_fd, offset_local, a_escribir, origen+bytes_escritos)) return false;
+
+        //Checkeo del resultado de la escritura en el ms
+        if(!recv_ok_ms(memstick->socket_fd)){
+            log_error(logger, "MMU: Error al escribir en el Memory Stick");
+            return false;
+        }
+
+        bytes_escritos += a_escribir;
+
+    }
+
+    log_info(logger, "PID: %u - Accion: ESCRIBIR - Dir. Fisica Global: %u - Tam: %u", pid, dir_fisica_global, tam);
     return true;
 }

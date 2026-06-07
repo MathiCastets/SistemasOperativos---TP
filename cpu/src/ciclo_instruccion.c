@@ -45,15 +45,15 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
 
             int bytes_recibidos = recv(socket_ks, &cop, sizeof(op_code), MSG_DONTWAIT | MSG_PEEK ); //Miramos si hay algo sin sacarlo del buffer del socket
             
-            if (bytes_recibidos > 0 && cop == INTERRUPCION) { //Si hay una interrupcion
+            if (bytes_recibidos > 0 && (cop == INTERRUPCION || cop == DESALOJO_COMPACTACION || cop == DESALOJO_FINALIZAR)) { //Si hay una interrupcion
                 obtener_op_code(socket_ks);
                 void* payload = obtener_payload(socket_ks);
                 if(payload) free(payload);
 
-                log_info(logger, "## Interrupción recibida");
-                // Mismo flujo que la syscall: guardamos contexto y devolvemos PID
+                log_info(logger, "## Interrupción recibida - Motivo: %d", cop);
+
                 send_contexto(socket_km, contexto_actual);
-                send_desalojo_por_interrupcion(socket_ks, contexto_actual->pid);
+                send_desalojo_cpu(socket_ks, contexto_actual->pid, cop);
                 
                 seguir_ejecutando = false; // Rompemos el bucle
             }

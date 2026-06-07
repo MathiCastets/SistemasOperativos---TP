@@ -24,5 +24,6 @@ extern int tam_max_segmento_global;
 bool traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* contexto, t_log* logger, uint32_t* dir_fisica_final);
 t_info_stick* buscar_stick_por_direccion(uint32_t dir_fisica_global, uint32_t* offset_local);
 bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_contexto* contexto, t_log* logger);
+bool mmu_escribir(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* origen, t_contexto* contexto, t_log* logger);
 
 #endif
