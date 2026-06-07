@@ -40,40 +40,50 @@ void *planificador_largo_plazo(void *args){
 void *atencion_blue_screen(void *args){
     args_planificador_largo_plazo *contexto = (args_planificador_largo_plazo*) args;
 
-    //log_info(contexto->logger, "MODO MOCK: Esperando 10 segundos para lanzar Blue Screen...");
-    //sleep(10);
+    while(1) {
+        op_code codp = obtener_op_code(socket_kernel_memory);
 
+        if (codp == BLUE_SCREEN) {
+            void *payload = obtener_payload(socket_kernel_memory);
+            if(payload != NULL) destruir_payload(payload);
 
-    recv_blue_screen(socket_kernel_memory);
+            log_warning(contexto->logger,"Blue screen, el kernel_scheduler va a finalizar su ejecuccion");
 
-    log_warning(contexto->logger,"Blue screen, el kernel_scheduler va a finalizar su ejecuccion");
+            kernel_apagado = true;
 
-    kernel_apagado = true;
+            pthread_mutex_lock(&mutex_cpus);
+            while(!list_is_empty(cpus_usadas)){
+                t_cpu_usadas* info = list_remove(cpus_usadas, 0);
+                close(info->socket);
+                free(info);
+            }
+            pthread_mutex_unlock(&mutex_cpus);
 
-    pthread_mutex_lock(&mutex_cpus);
-    while(!list_is_empty(cpus_usadas)){
-        t_cpu_usadas* info = list_remove(cpus_usadas, 0);
-        close(info->socket);
-        free(info);
+            close(socket_servidor);
+
+            finalizar_procesos();
+
+            sem_post(&sem_procesos_new);
+            sem_post(&sem_procesos_ready);
+            sem_post(&sem_cpus_libres);
+            sem_post(&sem_revisar_desuspension);
+
+            recv_liberar_todas_las_estructuras(socket_kernel_memory);
+
+            log_info(contexto->logger, "## Sistema apagado");
+
+            exit(0);
+        } else if (codp == NUEVA_MEMORIA_DISPONIBLE) {
+            int memoria_nueva;
+            int memoria_total;
+            recv_nueva_memoria_disponible(socket_kernel_memory, &memoria_nueva, &memoria_total);
+            log_info(contexto->logger, "Nueva memoria conectada. Nueva: %d, Total: %d", memoria_nueva, memoria_total);
+        } else if (codp == -1) {
+            log_error(contexto->logger, "Desconexion de Kernel Memory");
+            exit(1);
+        }
     }
-    pthread_mutex_unlock(&mutex_cpus);
-
-
-    close(socket_servidor);
-
-    finalizar_procesos();
-
-    sem_post(&sem_procesos_new);
-    sem_post(&sem_procesos_ready);
-    sem_post(&sem_cpus_libres);
-    sem_post(&sem_revisar_desuspension);
-
-    recv_liberar_todas_las_estructuras(socket_kernel_memory);
-
-    log_info(contexto->logger, "## Sistema apagado");
-
-
-    exit(0);
+    return NULL;
 }
 
 
