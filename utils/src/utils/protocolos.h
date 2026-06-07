@@ -69,7 +69,9 @@ typedef enum{
     MEM_FREE,
     EXIT_PROC,
 
-    STRUCT
+    STRUCT,
+
+    NUEVO_MEMSTICK
 
 }op_code;
 
