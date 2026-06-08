@@ -44,7 +44,11 @@ void *atencion_blue_screen(void *args){
     //sleep(10);
 
 
-    recv_blue_screen(socket_kernel_memory);
+    if(!recv_blue_screen(socket_kernel_memory)){
+        //El payload es NULL
+        log_error(contexto->logger, "Error al recibir la petición");
+        return NULL;
+    }
 
     log_warning(contexto->logger,"Blue screen, el kernel_scheduler va a finalizar su ejecuccion");
 
@@ -68,7 +72,10 @@ void *atencion_blue_screen(void *args){
     sem_post(&sem_cpus_libres);
     sem_post(&sem_revisar_desuspension);
 
-    recv_liberar_todas_las_estructuras(socket_kernel_memory);
+
+    if(!recv_liberar_todas_las_estructuras(socket_kernel_memory)){
+        log_error(contexto->logger, "Error al recibir la confirmacion del liberado de estructuras");
+    }
 
     log_info(contexto->logger, "## Sistema apagado");
 

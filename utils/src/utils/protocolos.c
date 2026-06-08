@@ -90,7 +90,7 @@ op_code obtener_op_code(int socket_cliente){
     if (bytes_recv == -1) return -1; // Error
     if (bytes_recv == 0)  return -1; // Desconexion del otro lado
     if (bytes_recv < sizeof(int)) return -1; // el buffer era mas chico
-
+    
     return codp;
 }
 
@@ -567,9 +567,7 @@ bool recv_blue_screen(int socket){
     if(codp != BLUE_SCREEN) return false;
 
     void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-    destruir_payload(payload);
+    if(payload != NULL) destruir_payload(payload); //Lo mas probable es que no tenga datos, pero si llega a tenerlos, los destruimos
 
     return true;
 }
@@ -588,17 +586,14 @@ bool recv_liberar_todas_las_estructuras(int socket){
     if(codp != ESTRUCTURAS_LIBERADAS) return false;
 
     void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-    destruir_payload(payload);
+    if(payload != NULL) destruir_payload(payload);
 
     return true;
-
 }
 
 bool send_liberar_todas_las_estructuras(int socket){
     t_paquete *paquete = crear_paquete(ESTRUCTURAS_LIBERADAS);
-
+    //no agrega payload
     return enviar_paquete(paquete,socket);
 }
 
@@ -1220,7 +1215,7 @@ bool recv_mem_free_cpu(int socket,int *pid,int *id_segmento){
 
 bool send_compactacion_kernel_memory(int socket){
     t_paquete *paquete = crear_paquete(COMPACTACION);    
-
+    //no agrega payload
     return enviar_paquete(paquete,socket);
 
 }
@@ -1232,18 +1227,14 @@ bool recv_compactacion_kernel_memory(int socket){
     if(codp != COMPACTACION) return false;
 
     void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-
-    destruir_payload(payload);
+    if(payload != NULL) destruir_payload(payload);
     
     return true;
-
 }
 
 bool send_fin_kernel_memory(int socket){
     t_paquete *paquete = crear_paquete(FIN_COMPACTACION);    
-
+    //no agrega payload
     return enviar_paquete(paquete,socket);
 
 }
@@ -1254,10 +1245,7 @@ bool recv_fin_compactacion_kernel_memory(int socket){
     if(codp != FIN_COMPACTACION) return false;
 
     void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-
-    destruir_payload(payload);
+    if(payload != NULL) destruir_payload(payload);
     
     return true;
 }
@@ -1391,10 +1379,10 @@ bool send_escritura_swap_ok(int socket){
 bool recv_escritura_swap_ok(int socket){
     op_code codp = obtener_op_code(socket);
 
-    if(codp != ESCRITURA_SWAP_OK){
-        return false;
-    }
+    if(codp != ESCRITURA_SWAP_OK) return false;
 
+    void *payload = obtener_payload(socket);
+    if(payload != NULL) destruir_payload(payload);
     return true;
 }
 
