@@ -101,11 +101,11 @@ typedef struct {
 } t_paquete;
 
 
-typedef struct
-{
-    int a; 
-    char* b;
-}prueba;
+typedef enum {
+    PROC_CREADO_OK = 0, //exitoso
+    PROC_CREADO_ERROR = -1, // fallo al crear
+    PROC_NECESITA_COMPACTACION = 1 //no hay espacio contiguo, requerimos compactacion
+} t_resultado_proc;
 
 
 t_paquete* crear_paquete(op_code codp);

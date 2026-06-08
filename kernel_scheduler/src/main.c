@@ -67,16 +67,24 @@ int main(int argc, char* argv[]) {
     // Avisar al KM sobre el PID 0
     send_init_proc(socket_km_req, pcb0->pid, pcb0->path_proceso); 
     
-    int resultadoCrearProceso;
-
-    if (recv(socket_km_req, &resultadoCrearProceso, sizeof(int), 0) > 0) {
-        if(resultadoCrearProceso == 0){
+    int resultado;
+    if(recv_proceso_creado(socket_km_req, &resultado)){
+        switch (resultado){
+            case PROC_CREADO_OK: {
                 log_info(logger, "Proceso PID %d creado exitosamente en Kernel Memory", pcb0->pid);
-        } else {
+                break;
+            }
+            case PROC_CREADO_ERROR: {
                 log_error(logger, "Error al crear proceso PID %d en Kernel Memory", pcb0->pid);
-                return EXIT_FAILURE; // Si no se crea el 0, no arrancamos
+                return EXIT_FAILURE; // si no se crea el pid0, no arrancamos
+            }
+            default: {
+                log_error(logger, "Respuesta inesperada al crear PID 0: %d", resultado);
+                return EXIT_FAILURE;
+            }
         }
-    } else {
+        
+    } else{
         log_error(logger, "Desconectado de Kernel Memory al intentar crear PID 0");
         return EXIT_FAILURE;
     }

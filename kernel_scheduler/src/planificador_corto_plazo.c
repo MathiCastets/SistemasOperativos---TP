@@ -683,7 +683,7 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
                 resultado_segmento = 1;
             }
             */
-            if (resultado_segmento == RESULTADO_EXITOSO) {
+            if (resultado_segmento == PROC_CREADO_OK) {
                 pcb->ya_esta_inicializado = true;
                 log_warning(logger, "## (%d) Inicializado con éxito", pcb->pid);
             } else {
