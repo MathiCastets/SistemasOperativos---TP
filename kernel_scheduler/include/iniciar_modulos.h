@@ -17,7 +17,6 @@ extern pthread_mutex_t mutex_io_stdin;
 extern pthread_mutex_t mutex_io_stdout;
 extern pthread_mutex_t mutex_km_req;
 
-extern int socket_kernel_memory; //a borrar luego
 extern int socket_km_req;
 extern int socket_km_push;
 extern int socket_io_sleep;

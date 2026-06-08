@@ -69,17 +69,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             break;
         }
-        
-        case HANDSHAKE_KERNEL_SCHEDULER:{
-            int dato;
-            recv_mensaje_handshake(socket_cliente,&dato);
-
-            tipo_cliente = KERNEL_SCHEDULER;
-            nombre_cliente = "Kernel Scheduler";
-            log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
-
-            break;
-        }
         case HANDSHAKE_KS_REQ:{
             int dato;
             recv_mensaje_handshake(socket_cliente, &dato);

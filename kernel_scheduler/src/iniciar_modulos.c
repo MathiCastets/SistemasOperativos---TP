@@ -13,7 +13,6 @@ pthread_mutex_t mutex_io_stdin;
 pthread_mutex_t mutex_io_stdout;
 pthread_mutex_t mutex_km_req;
 
-int socket_kernel_memory; //a borrar luego
 int socket_km_req;
 int socket_km_push;
 int socket_io_sleep;

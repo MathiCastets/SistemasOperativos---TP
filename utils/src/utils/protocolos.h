@@ -165,7 +165,6 @@ bool send_exit_proceso(int socket, uint32_t pid);
 
 
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
-bool recv_blue_screen(int socket);
 bool send_blue_screen(int socket);
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
 

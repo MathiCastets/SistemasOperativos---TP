@@ -560,19 +560,6 @@ bool send_exit_proceso(int socket, uint32_t pid){
 }
 
 /*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
-bool recv_blue_screen(int socket){
-    
-    op_code codp = obtener_op_code(socket);
-
-    if(codp != BLUE_SCREEN) return false;
-
-    void *payload = obtener_payload(socket);
-    if(payload != NULL) destruir_payload(payload); //Lo mas probable es que no tenga datos, pero si llega a tenerlos, los destruimos
-
-    return true;
-}
-
-
 bool send_blue_screen(int socket){
     t_paquete *paquete = crear_paquete(BLUE_SCREEN);
 

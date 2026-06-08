@@ -6,7 +6,6 @@
 int main(int argc, char* argv[]) {
     saludar("kernel_scheduler");
 
-    int socket_km = -1;
     socket_servidor = -1;
     char* puerto_km;
     char* ip_km;
@@ -26,21 +25,8 @@ int main(int argc, char* argv[]) {
     iniciar_ios();
     if(obtener_algoritmo_planificacion() == ALGORITMO_CMN) colas_cmn_inicializar(obtener_num_queues());
 
-    /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
+    
     log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
-    //Toda esta conexión va a haber que matarla!
-    socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
-
-    socket_kernel_memory = socket_km;
-
-    if(socket_km != -1){
-        op_code handshake_kernel = HANDSHAKE_KERNEL_SCHEDULER;
-        send_mensaje_handshake(socket_km, handshake_kernel, 1);
-        log_info(logger, "## Conectado a Kernel Memory");
-    } else {
-        log_error(logger, "Fallo al conectar con Kernel Memory");
-    }
-
     /*---------------------CONEXION COMO CLIENTE REQ/RES (a KM)-----------------------*/
     socket_km_req = crear_conexion(logger, "Kernel Memory", ip_km,puerto_km);
     if(socket_km_req != -1){
@@ -245,8 +231,8 @@ int main(int argc, char* argv[]) {
 
 
    
-    int sockets_a_cerrar[] = {socket_km, socket_servidor};
-    terminar_programa(logger, sockets_a_cerrar, 2);
+    int sockets_a_cerrar[] = {socket_km_req, socket_km_push, socket_servidor};
+    terminar_programa(logger, sockets_a_cerrar, 3);
     return 0;
 }
 
