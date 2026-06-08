@@ -34,10 +34,10 @@ void *planificador_medio_plazo(void *args){
             
             int resultado = 0;
             
-            recv_resultado_desuspencion(socket_km_req, &resultado); 
+            recv_resultado_desuspension(socket_km_req, &resultado); 
             pthread_mutex_unlock(&mutex_km_req);
 
-            if(resultado == 1) { // 1 = Entró
+            if(resultado == DESUSPENSION_OK) { // Usamos enum para ver que efectivamente entro
                 pthread_mutex_lock(&mutex_colas);
                 
                 

@@ -1283,7 +1283,7 @@ bool recv_desuspender_proceso(int socket, int *pid){
     return true;
 }
 
-bool send_resultado_desuspencion(int socket, int resultado){
+bool send_resultado_desuspension(int socket, int resultado){
     t_paquete *paquete = crear_paquete(DESUSPENDER_PROCESO);
 
     agregar_a_paquete(paquete,&resultado,sizeof(int));
@@ -1292,7 +1292,7 @@ bool send_resultado_desuspencion(int socket, int resultado){
     return enviar_paquete(paquete,socket);
 }
 
-bool recv_resultado_desuspencion(int socket, int *resultado){
+bool recv_resultado_desuspension(int socket, int *resultado){
     op_code codp = obtener_op_code(socket);
 
     if(codp != DESUSPENDER_PROCESO) return false;

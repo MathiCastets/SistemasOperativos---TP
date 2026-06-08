@@ -107,6 +107,11 @@ typedef enum {
     PROC_NECESITA_COMPACTACION = 1 //no hay espacio contiguo, requerimos compactacion
 } t_resultado_proc;
 
+typeedf enum {
+    DESUSPENSION_SIN_ESPACIO = 0, //no hay espacio, el proceso sigue en SWAP
+    DESUSPENSION_OK = 1 //segmentos restaurados en memoria, va a pasar a ready
+} t_resultado_desuspension;
+
 
 t_paquete* crear_paquete(op_code codp);
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
@@ -301,8 +306,8 @@ bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
 bool send_desuspender_proceso(int socket, int pid);
 bool recv_desuspender_proceso(int socket, int *pid);
 
-bool send_resultado_desuspencion(int socket, int resultado);
-bool recv_resultado_desuspencion(int socket, int *resultado);
+bool send_resultado_desuspension(int socket, int resultado);
+bool recv_resultado_desuspension(int socket, int *resultado);
 
 bool send_suspender_proceso(int socket, int pid);
 bool recv_suspender_proceso(int socket, int *pid);
