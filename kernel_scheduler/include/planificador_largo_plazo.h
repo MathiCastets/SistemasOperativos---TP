@@ -14,7 +14,7 @@ typedef struct{
 
 
 void *planificador_largo_plazo(void *args);
-void *atencion_blue_screen(void *args);
+void *atencion_notificaciones(void *args);
 void finalizar_procesos();
 void vaciar_y_finalizar_cola(t_list* cola);
 

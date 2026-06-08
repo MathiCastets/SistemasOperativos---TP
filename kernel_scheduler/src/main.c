@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
 
     /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
     log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
-
+    //Toda esta conexión va a haber que matarla!
     socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
 
     socket_kernel_memory = socket_km;
@@ -41,6 +41,25 @@ int main(int argc, char* argv[]) {
         log_error(logger, "Fallo al conectar con Kernel Memory");
     }
 
+    /*---------------------CONEXION COMO CLIENTE REQ/RES (a KM)-----------------------*/
+    socket_km_req = crear_conexion(logger, "Kernel Memory", ip_km,puerto_km);
+    if(socket_km_req != -1){
+        send_mensaje_handshake(socket_km_req, HANDSHAKE_KS_REQ, 1);
+        log_info(logger, "## Conectado a Kernel Memory - canal de peticiones");
+    } else {
+        log_error(logger, "Fallo al conectar el canal de peticiones con Kernel Memory");
+        return EXIT_FAILURE;
+    }
+
+    /*---------------------CONEXION COMO CLIENTE PUSH (a KM)-----------------------*/
+    socket_km_push = crear_conexion(logger, "Kernel Memory", ip_km,puerto_km);
+    if(socket_km_push != -1){
+        send_mensaje_handshake(socket_km_push, HANDSHAKE_KS_PUSH, 1);
+        log_info(logger, "## Conectado a Kernel Memory - canal de notificaciones");
+    } else {
+        log_error(logger, "Fallo al conectar el canal de notificaciones con Kernel Memory");
+        return EXIT_FAILURE;
+    }
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
     socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
 
@@ -60,11 +79,11 @@ int main(int argc, char* argv[]) {
     sem_post(&sem_procesos_new);
 
     // Avisar al KM sobre el PID 0
-    send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso); 
+    send_init_proc(socket_km_req, pcb0->pid, pcb0->path_proceso); 
     
     int resultadoCrearProceso;
-    // El recv debe ser antes de crear los hilos para que nadie le robe el socket
-    if (recv(socket_km, &resultadoCrearProceso, sizeof(int), 0) > 0) {
+
+    if (recv(socket_km_req, &resultadoCrearProceso, sizeof(int), 0) > 0) {
         if(resultadoCrearProceso == 0){
                 log_info(logger, "Proceso PID %d creado exitosamente en Kernel Memory", pcb0->pid);
         } else {

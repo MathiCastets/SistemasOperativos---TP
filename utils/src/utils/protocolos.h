@@ -81,7 +81,11 @@ typedef enum{
 
     //Mensajes entre medio plazo y kernel memory
     DESUSPENDER_PROCESO,
-    SUSPENDER_PROCESO
+    SUSPENDER_PROCESO,
+
+    //Handhsakes para req/resp y pushes
+    HANDSHAKE_KS_REQ,
+    HANDSHAKE_KS_PUSH
 
 }op_code;
 

@@ -57,12 +57,6 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
      
-            /*-----------------------------------------------KERNEL MEMORY--------------------------------*/
-
-            case NUEVA_MEMORIA_CONECTADA:{ 
-            sem_post(&sem_revisar_desuspension); 
-            break;
-            }
             /*----------------------------------------IO------------------------------------------*/
 
 
