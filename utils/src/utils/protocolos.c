@@ -262,7 +262,7 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje){
     return true;
 
 }
-
+/*
 bool send_struct(int socket, prueba x){
 
     t_paquete *paquete = crear_paquete(STRUCT);
@@ -295,7 +295,7 @@ bool recv_struct(int socket, prueba *x){
 
 }
 
-
+*/
 
 
 
@@ -977,7 +977,7 @@ bool send_sleep_cpu(int socket, int pid ,int tiempo_durmiendo){
 }
 
 
-bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *direccion_logica){
+bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *direccion_fisica){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
@@ -985,7 +985,7 @@ bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *dir
 
     *pid = obtener_un_entero(payload,&offset);
     *tamanio_a_leer = obtener_un_entero(payload,&offset);
-    *direccion_logica = obtener_un_entero(payload,&offset);
+    *direccion_fisica = obtener_un_entero(payload,&offset);
 
     destruir_payload(payload);
 
@@ -995,12 +995,12 @@ bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *dir
 }
 
 
-bool send_stdin_o_stdout_cpu(int socket, op_code handshake ,int pid ,int tamanio_a_leer, int direccion_logica){
+bool send_stdin_o_stdout_cpu(int socket, op_code handshake ,int pid ,int tamanio_a_leer, int direccion_fisica){
     t_paquete *paquete = crear_paquete(handshake);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
     agregar_a_paquete(paquete,&tamanio_a_leer,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_logica,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_fisica,sizeof(int));
 
 
     return enviar_paquete(paquete,socket);

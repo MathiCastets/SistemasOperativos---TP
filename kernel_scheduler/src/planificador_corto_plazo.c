@@ -220,14 +220,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     case STDIN:{
                         int pid;
                         int tamanio_a_leer;
-                        int direccion_logica;
+                        int direccion_fisica;
 
-                        recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
+                        recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_fisica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
                         //DEBERIA SER FISICA
 
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
-                        pcb->direccion_logica = direccion_logica;
+                        pcb->direccion_fisica = direccion_fisica;
 
                         cambiar_estado(pcb,BLOCK);
 
@@ -256,14 +256,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     case STDOUT:{
                         int pid;
                         int tamanio_a_leer;
-                        int direccion_logica;
+                        int direccion_fisica;
 
-                        recv_stdin_o_stdout_cpu(socket_cpu,&pid, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
-                        //DEBERIA SER FISICA
+                        recv_stdin_o_stdout_cpu(socket_cpu,&pid, &tamanio_a_leer, &direccion_fisica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
+                        
 
                         log_info(logger,"## (%d) - Solicitó syscall: STDOUT", pid);
 
-                        pcb->direccion_logica = direccion_logica;
+                        pcb->direccion_fisica = direccion_fisica;
 
                         cambiar_estado(pcb,BLOCK);
 
@@ -274,7 +274,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         args_io_stdout *args_stdout = malloc(sizeof(args_io_stdout));
                         args_stdout->pid = pcb->pid;
-                        args_stdout->direccion = direccion_logica;
+                        args_stdout->direccion = direccion_fisica;
                         args_stdout->tamanio = tamanio_a_leer;
                         args_stdout->logger = logger;
 
@@ -494,16 +494,13 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         recv_mem_alloc_cpu(socket_cpu, &pid, &id_segmento, &tamanio_segmento);
                         log_info(logger,"## El proceso de pid (%d) solicita alocacion de memoria para el segmento con id (%d) y tamaño (%d)",pid,id_segmento,tamanio_segmento);
                         
+                        log_info(logger,"## (%d) - Solicitó syscall: MEM_ALLOC", pid);
+                        
                         pthread_mutex_lock(&mutex_km_req);
                         int direccion_fisica_nuevo_segmento = solicitar_memoria(socket_km_req, pid, id_segmento, tamanio_segmento);
                         pthread_mutex_unlock(&mutex_km_req);
 
-                        //send_mem_alloqueada_cpu(socket_cpu,pid, direccion_fisica_nuevo_segmento);
                         log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
-
-                        log_info(logger,"## (%d) - Solicitó syscall: MEM_ALLOC", pid);
-
-                        //int direccion_logica_nuevo_registro = solicitar_memoria(socket_km_req, pid, id_segmento, tamanio_segmento);
 
                         if (direccion_fisica_nuevo_segmento >= 0){
                             
