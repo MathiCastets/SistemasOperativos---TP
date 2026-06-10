@@ -56,6 +56,15 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
                 send_desalojo_por_interrupcion(socket_ks, contexto_actual->pid);
                 
                 seguir_ejecutando = false; // Rompemos el bucle
+            } else if (bytes_recibidos > 0 && cop == DESALOJO) {
+                obtener_op_code(socket_ks);
+                int pid_desalojo;
+                recv_desalojo_cpu(socket_ks, &pid_desalojo);
+
+                log_info(logger, "## Desalojo recibido del Kernel");
+                send_contexto(socket_km, contexto_actual);
+                
+                seguir_ejecutando = false;
             }
         }
     }

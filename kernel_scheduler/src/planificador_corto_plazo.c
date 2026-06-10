@@ -48,9 +48,19 @@ void *planificador_corto_plazo(void *args){
             continue;
         }
 
+        int vuelve_a_ejecutar = 1;
 
-        resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
+        while (vuelve_a_ejecutar && !kernel_apagado)
+        {
+            vuelve_a_ejecutar = resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
+            if (vuelve_a_ejecutar && !kernel_apagado) {
+                if (recv(socket_cpu, &codp, sizeof(op_code), 0) <= 0) break;
+            }
+        }
         
+        if (kernel_apagado) {
+            break;
+        }
     }   
     break;
 
@@ -96,14 +106,20 @@ void *planificador_corto_plazo(void *args){
                 continue;
             }
 
-            if (codp == INTERRUPCION) {
-                log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
-                cambiar_estado(pcb, READY);
-                sem_post(&sem_procesos_ready);
-                list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                sem_post(&sem_cpus_libres);
-            } else {
-                resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
+            int vuelve_a_ejecutar = 1;
+            while (vuelve_a_ejecutar) {
+                if (codp == INTERRUPCION) {
+                    log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+                    cambiar_estado(pcb, READY);
+                    sem_post(&sem_procesos_ready);
+                    liberar_cpu(socket_cpu);
+                    vuelve_a_ejecutar = 0;
+                } else {
+                    vuelve_a_ejecutar = resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
+                    if (vuelve_a_ejecutar) {
+                        if (recv(socket_cpu, &codp, sizeof(op_code), 0) <= 0) break;
+                    }
+                }
             }
         }
         break;
@@ -154,17 +170,24 @@ void *planificador_corto_plazo(void *args){
                 cambiar_estado(pcb,EXIT);
                 continue;
             }
-            if (codp == INTERRUPCION){
-                if(strcmp(obtener_algoritmo_cola(pcb->prioridad), "RR") == 0){
-                    log_info(contexto->logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
-                } else{
-                    log_info(contexto->logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
+            int vuelve_a_ejecutar = 1;
+            while (vuelve_a_ejecutar) {
+                if (codp == INTERRUPCION){
+                    if(strcmp(obtener_algoritmo_cola(pcb->prioridad), "RR") == 0){
+                        log_info(contexto->logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+                    } else{
+                        log_info(contexto->logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
+                    }
+                    cambiar_estado(pcb,READY);
+                    sem_post(&sem_procesos_ready);
+                    liberar_cpu(socket_cpu);
+                    vuelve_a_ejecutar = 0;
+                }else{
+                    vuelve_a_ejecutar = resolver_syscall(codp,pcb,socket_cpu,contexto->logger);
+                    if (vuelve_a_ejecutar) {
+                        if (recv(socket_cpu, &codp, sizeof(op_code), 0) <= 0) break;
+                    }
                 }
-                cambiar_estado(pcb,READY);
-                sem_post(&sem_procesos_ready);
-                liberar_cpu(socket_cpu);
-            }else{
-                resolver_syscall(codp,pcb,socket_cpu,contexto->logger);
             }
         }
         break;
@@ -179,7 +202,7 @@ void *planificador_corto_plazo(void *args){
 }
 
 
-void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
+int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
     
  switch (codp)
                 {
@@ -214,7 +237,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         //El recv de fin_io esta en el serverEscucha.c
 
-                        break;
+                        return 0;
                     }
                
                     case STDIN:{
@@ -223,8 +246,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int direccion_fisica;
 
                         recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_fisica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
-                        //DEBERIA SER FISICA
-
+                    
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
                         pcb->direccion_fisica = direccion_fisica;
@@ -249,7 +271,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         //EL recv del mensaje de la io esta en el serverEscucha.c
                         //El recv de fin_io esta en el serverEscucha.c
 
-                        break;
+                        return 0;
 
                     }
                 
@@ -285,7 +307,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         liberar_cpu(socket_cpu);
 
-                        break;
+                        return 0;
 
                         //El recv de fin_io esta en el serverEscucha.c
                     }
@@ -294,9 +316,11 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         int pid;
 
-                        recv_exit_cpu(socket_cpu, &pid); 
+                        if (!recv_exit_cpu(socket_cpu, &pid) || kernel_apagado) {
+                            return 0;
+                        }
 
-                        log_info(logger,"## (%d) - Solicitó syscall: EXIT", pid);
+                        log_info(logger,"## (%d) - Solicitó syscall: PROCESS_EXIT", pid);
                         log_info(logger, "## (%d) finalizó su ejecución con motivo de EXIT", pid);
 
                         cambiar_estado(pcb,EXIT);
@@ -311,7 +335,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         sem_post(&sem_revisar_desuspension);
 
-                        break;
+                        return 0;
                     }
                   
                     case DESALOJO_COMPACTACION:{
@@ -331,7 +355,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                     liberar_cpu(socket_cpu);
 
-                    break;
+                    return 0;
 
                     }
 
@@ -368,7 +392,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         liberar_cpu(socket_cpu);
 
-                        break;
+                        return 0;
                     }
 
                     case MUTEX_LOCK:{
@@ -422,7 +446,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         free(nombre_mutex);
 
-                        break;                         
+                        return 0;                         
 
                     }
 
@@ -480,7 +504,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         free(nombre_mutex);
 
-                        break;                         
+                        return 0;                         
 
 
                    }
@@ -503,13 +527,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
 
                         if (direccion_fisica_nuevo_segmento >= 0){
-                            
-                            //send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
-
-                            cambiar_estado(pcb,READY);
-                            sem_post(&sem_procesos_ready);
-
-                            liberar_cpu(socket_cpu); 
+                            send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+                            return 1; 
 
                         } else if(direccion_fisica_nuevo_segmento == SIN_ESPACIO){
                             log_info(logger, "## Inicio compactacion");
@@ -547,12 +566,12 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                             cambiar_estado(pcb,READY);
                             sem_post(&sem_procesos_ready);
 
-                            liberar_cpu(socket_cpu);
+                            //liberar_cpu(socket_cpu);
                         }
 
                                                         
 
-                        break;
+                        return 1;
                     }
 
                     case MEM_FREE:{
@@ -568,24 +587,16 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         send_liberar_espacio_en_memoria(socket_km_req, pid, id_segmento);
                         pthread_mutex_unlock(&mutex_km_req);
 
-                        //send_mem_free_realizado(socket_cpu); 
-
-                        cambiar_estado(pcb,READY);
-                        sem_post(&sem_procesos_ready);
-
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
-                        sem_post(&sem_cpus_libres);      
-
                         sem_post(&sem_revisar_desuspension);
 
-                        break;
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+                        return 1;
                     }
 
                     case INIT_PROC:{
                         int pid;
                         int nuevo_pid;
-                        char* path = strdup("hola.txt");
+                        char* path;
                         int prioridad;
                         t_pcb* nuevo_pcb;
 
@@ -613,7 +624,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         liberar_cpu(socket_cpu);                  
                     
-                        break;
+                        return 0;
                         
                     }
 
@@ -626,9 +637,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                 }
 
-
-  
-
+    return 0;
 }
 
 void *hilo_asincrono_stdout(void *args){

@@ -98,8 +98,15 @@ void finalizar_procesos(){
     while(!list_is_empty(cpus_usadas)){
         t_cpu_usadas* info = list_remove(cpus_usadas, 0);
         send_desalojo_cpu(info->socket, info->pid); 
-        send_liberar_estructuras(socket_km_req, info->pid);
+        close(info->socket);
         free(info);
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+    pthread_mutex_lock(&mutex_cpus);
+    while(!list_is_empty(cpus_libres)){
+        int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+        close(socket_cpu);
     }
     pthread_mutex_unlock(&mutex_cpus);
  
@@ -109,6 +116,7 @@ void finalizar_procesos(){
     vaciar_y_finalizar_cola(cola_block);
     vaciar_y_finalizar_cola(cola_susp_ready);
     vaciar_y_finalizar_cola(cola_susp_block);
+    vaciar_y_finalizar_cola(cola_exec);
 
     send_liberar_todas_las_estructuras(socket_km_req);
    
