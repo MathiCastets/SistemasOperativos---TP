@@ -54,7 +54,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
         switch (cop)
         {
-        case MENSAJE: {
+       case MENSAJE: {
             char* mensaje = NULL;
 
             if(!recv_mensajeConexion(socket_cliente, &mensaje)){
@@ -317,6 +317,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
         default:
+            log_warning(logger, "Opcode no reconocido: %d. Consumiendo payload para intentar sincronizar.", cop);
+            void* payload = obtener_payload(socket_cliente);
+            if (payload != NULL) free(payload);
             break;
         }
     }

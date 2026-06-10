@@ -591,7 +591,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         recv_new_process_cpu(socket_cpu, &pid , &path, &prioridad); 
 
-                        log_info(logger,"## (%d) - Solicitó syscall: MEM_FREE", pid);
+                        log_info(logger,"## (%d) - Solicitó syscall: INIT_PROC", pid);
 
                         log_info(logger,"##Llego un proceso con una prioridad (%d)\n", prioridad);
                         

@@ -763,14 +763,11 @@ bool recv_liberar_estructuras(int socket, int *pid){
 
 bool send_liberar_estructuras(int socket, int pid){
 
-    t_paquete *paquete = crear_paquete(EXIT_PROC);
+    t_paquete *paquete = crear_paquete(PROCESS_EXIT);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
 
     return enviar_paquete(paquete,socket);
-
-    return true;
-
 }
 
 

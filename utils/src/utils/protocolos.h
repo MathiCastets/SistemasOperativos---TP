@@ -75,7 +75,6 @@ typedef enum{
     MEM_ALLOC,
     MEM_ALLOC_OK,
     MEM_FREE,
-    EXIT_PROC,
 
     STRUCT,
 
