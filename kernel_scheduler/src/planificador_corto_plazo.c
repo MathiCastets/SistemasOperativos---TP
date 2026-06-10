@@ -109,6 +109,9 @@ void *planificador_corto_plazo(void *args){
             int vuelve_a_ejecutar = 1;
             while (vuelve_a_ejecutar) {
                 if (codp == INTERRUPCION) {
+                    int pid_recibido;
+                    recv_desalojo_cpu(socket_cpu, &pid_recibido); // Limpiamos el PID del buffer
+
                     log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
                     
                     liberar_cpu(socket_cpu);
@@ -175,6 +178,9 @@ void *planificador_corto_plazo(void *args){
             int vuelve_a_ejecutar = 1;
             while (vuelve_a_ejecutar) {
                 if (codp == INTERRUPCION){
+                    int pid_recibido;
+                    recv_desalojo_cpu(socket_cpu, &pid_recibido); // Limpiamos el PID del buffer
+
                     if(strcmp(obtener_algoritmo_cola(pcb->prioridad), "RR") == 0){
                         log_info(contexto->logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
                     } else{
@@ -747,9 +753,8 @@ void* thread_quantum(void* args) {
     pthread_mutex_unlock(&mutex_colas);
 
     if (sigue_en_exec) {
-        log_info(logger, "## (%d) - Desalojado por fin de quantum", pid);
-        op_code interrupcion = INTERRUPCION;
-        send(cpu_fd, &interrupcion, sizeof(op_code), 0);
+        log_info(logger, "## (%d) - Desalojado por fin de quantum", pid); // El log lo hace el CP al recibir la confirmacion
+        send_desalojo_por_interrupcion(cpu_fd, pid);
     }
 
     return NULL;
@@ -801,8 +806,7 @@ void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){
     
         if(pcb_ejecutando != NULL && pcb_nuevo->prioridad < pcb_ejecutando->prioridad) {
             log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria por el proceso (%d) con prioridad %d", pcb_ejecutando->pid, pcb_ejecutando->prioridad, pcb_nuevo->pid, pcb_nuevo->prioridad);
-            op_code interrupcion = INTERRUPCION;
-            send(cpu->socket, &interrupcion, sizeof(op_code), 0);
+            send_desalojo_por_interrupcion(cpu->socket, pcb_ejecutando->pid);
             break;
         }   
     }

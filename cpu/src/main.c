@@ -132,6 +132,10 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
             iniciar_ciclo_instruccion(socket_ks, socket_km, logger, contexto_actual); //Termina si hubo una syscall o interrupcion
 
             destruir_contexto(contexto_actual);//Libero el contexto local, para esperar otro proceso
+        } else if (cop == INTERRUPCION) {
+            int pid_stray;
+            recv_desalojo_cpu(socket_ks, &pid_stray);
+            log_warning(logger, "Se recibio una interrupcion huerfana para el PID %d, ignorando...", pid_stray);
         } else {
             log_error(logger,"Se recibio un codigo inesperado del Scheduler: %d", cop);
             break;
