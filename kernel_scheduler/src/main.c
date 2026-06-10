@@ -2,8 +2,35 @@
 #include "../include/main.h"
 #include "../include/serverEscucha.h"
 #include <pthread.h>
+#include <signal.h>
+
+void manejar_sigint(int sig) {
+    if (kernel_apagado) {
+        log_error(logger, "Forzando apagado del sistema...");
+        exit(1);
+    }
+
+    log_warning(logger, "Capturado SIGINT (^C), iniciando apagado controlado...");
+    kernel_apagado = true;
+    
+    // Cerramos los sockets para destrabar los accept/recv bloqueantes
+    if (socket_servidor != -1) {
+        shutdown(socket_servidor, SHUT_RDWR);
+        close(socket_servidor);
+        socket_servidor = -1;
+    }
+    if (socket_km_push != -1) close(socket_km_push);
+    if (socket_km_req != -1) close(socket_km_req);
+
+    // Despertamos semáforos para que los hilos salgan de sus esperas
+    sem_post(&sem_procesos_new);
+    sem_post(&sem_procesos_ready);
+    sem_post(&sem_cpus_libres);
+    sem_post(&sem_revisar_desuspension);
+}
 
 int main(int argc, char* argv[]) {
+    signal(SIGINT, manejar_sigint);
     saludar("kernel_scheduler");
 
     socket_servidor = -1;

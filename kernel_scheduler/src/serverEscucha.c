@@ -148,8 +148,7 @@ void* servidor_escucha(void* args){
 
         if(kernel_apagado) break;
         if (cliente_fd == -1) {
-            // Si accept falla o el socket servidor es inválido, salimos del hilo
-            break;
+            continue;
         }
 
         // Crear thread para cada cliente

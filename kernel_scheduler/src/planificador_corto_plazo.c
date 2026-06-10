@@ -110,9 +110,11 @@ void *planificador_corto_plazo(void *args){
             while (vuelve_a_ejecutar) {
                 if (codp == INTERRUPCION) {
                     log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+                    
+                    liberar_cpu(socket_cpu);
                     cambiar_estado(pcb, READY);
                     sem_post(&sem_procesos_ready);
-                    liberar_cpu(socket_cpu);
+                    
                     vuelve_a_ejecutar = 0;
                 } else {
                     vuelve_a_ejecutar = resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
@@ -613,6 +615,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         pthread_mutex_unlock(&pids);
 
                         nuevo_pcb = pcb_crear(nuevo_pid, path, prioridad);
+                        free(path);
                     
                         pthread_mutex_lock(&mutex_colas);
                         list_add(cola_new,nuevo_pcb);

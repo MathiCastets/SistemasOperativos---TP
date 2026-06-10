@@ -51,16 +51,9 @@ void *atencion_notificaciones(void *args){
                 log_warning(contexto->logger,"Blue screen, el kernel scheduler va a finalizar su ejecución");
                 kernel_apagado = true;
 
-                pthread_mutex_lock(&mutex_cpus);
-                while(!list_is_empty(cpus_usadas)){
-                    t_cpu_usadas* info = list_remove(cpus_usadas, 0);
-                    close(info->socket);
-                    free(info);
-                }
-                pthread_mutex_unlock(&mutex_cpus);
+                finalizar_procesos();
 
                 close(socket_servidor);
-                finalizar_procesos();
 
                 sem_post(&sem_procesos_new);
                 sem_post(&sem_procesos_ready);
@@ -73,7 +66,7 @@ void *atencion_notificaciones(void *args){
                 }
 
                 log_info(contexto->logger, "## Sistema apagado");
-                exit(0);
+                return NULL;
             }
             case NUEVA_MEMORIA_DISPONIBLE: {
                 int mem_nueva, mem_total;
