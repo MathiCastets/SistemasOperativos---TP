@@ -566,10 +566,13 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                             pthread_mutex_lock(&mutex_colas);
                             list_add_in_index(cola_ready, 0, pcb);
                             pthread_mutex_unlock(&mutex_colas);
-                            cambiar_estado(pcb,READY);
+                            //cambiar_estado(pcb,READY);
+                            log_info(logger, "## (%d) Pasa del estado EXECUTE al estado READY",pcb->pid);
+
                             sem_post(&sem_procesos_ready);
 
-                            //liberar_cpu(socket_cpu);
+                            liberar_cpu(socket_cpu);
+                            return 0;
                         }
 
                                                         
