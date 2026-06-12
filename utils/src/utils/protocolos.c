@@ -852,12 +852,12 @@ bool recv_segmento_alloqueado_en_memoria(int socket, int* direccion_segmento){
 }
 
 
-bool send_liberar_espacio_en_memoria(int socket,int pid,int direccion_fisica_a_liberar){
+bool send_liberar_espacio_en_memoria(int socket,int pid,int id_segmento){
     
     t_paquete *paquete = crear_paquete(MEM_FREE);
     
     agregar_a_paquete(paquete,&pid,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_fisica_a_liberar,sizeof(int));
+    agregar_a_paquete(paquete,&id_segmento,sizeof(int));
     
     
     return enviar_paquete(paquete,socket);    

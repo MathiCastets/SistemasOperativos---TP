@@ -257,9 +257,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
 
             }
+            //  TODO: HACER LOGICA DE COMPACTACION
             break;
         }
         case MEM_FREE: {
+            //
             // Recibir PID e ID de segmento a liberar
             // Buscar el segmento en la tabla de segmentos del proceso
             // Marcar el bloque de memoria correspondiente como libre

@@ -198,8 +198,8 @@ bool recv_allocar_memoria(int socket, int* pid, uint32_t* id_segmento, int* tama
 bool send_segmento_alloqueado_en_memoria(int socket, int direccion_segmento);
 bool recv_segmento_alloqueado_en_memoria(int socket, int *direccion_segmento);
 
-bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_fisica_a_liberar);
-bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_fisica_a_liberar);
+bool send_liberar_espacio_en_memoria(int socket, int pid, int id_segmento);
+bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *id_segmento);
 
 bool send_nueva_memoria_disponible(int socket, int memoria_nueva, int memoria_total);
 bool recv_nueva_memoria_disponible(int socket, int *memoria_nueva, int *memoria_total);
