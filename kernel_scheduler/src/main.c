@@ -6,7 +6,6 @@
 int main(int argc, char* argv[]) {
     saludar("kernel_scheduler");
 
-    int socket_km = -1;
     socket_servidor = -1;
     char* puerto_km;
     char* ip_km;
@@ -26,21 +25,27 @@ int main(int argc, char* argv[]) {
     iniciar_ios();
     if(obtener_algoritmo_planificacion() == ALGORITMO_CMN) colas_cmn_inicializar(obtener_num_queues());
 
-    /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
+    
     log_info(logger, "Intentando conectarse al Kernel Memory en: %s, Puerto: %s", ip_km = obtener_ip_kernel_memory(), puerto_km = obtener_puerto_kernel_memory());
-
-    socket_km = crear_conexion(logger, "Kernel Memory", ip_km, puerto_km);
-
-    socket_kernel_memory = socket_km;
-
-    if(socket_km != -1){
-        op_code handshake_kernel = HANDSHAKE_KERNEL_SCHEDULER;
-        send_mensaje_handshake(socket_km, handshake_kernel, 1);
-        log_info(logger, "## Conectado a Kernel Memory");
+    /*---------------------CONEXION COMO CLIENTE REQ/RES (a KM)-----------------------*/
+    socket_km_req = crear_conexion(logger, "Kernel Memory", ip_km,puerto_km);
+    if(socket_km_req != -1){
+        send_mensaje_handshake(socket_km_req, HANDSHAKE_KS_REQ, 1);
+        log_info(logger, "## Conectado a Kernel Memory - canal de peticiones");
     } else {
-        log_error(logger, "Fallo al conectar con Kernel Memory");
+        log_error(logger, "Fallo al conectar el canal de peticiones con Kernel Memory");
+        return EXIT_FAILURE;
     }
 
+    /*---------------------CONEXION COMO CLIENTE PUSH (a KM)-----------------------*/
+    socket_km_push = crear_conexion(logger, "Kernel Memory", ip_km,puerto_km);
+    if(socket_km_push != -1){
+        send_mensaje_handshake(socket_km_push, HANDSHAKE_KS_PUSH, 1);
+        log_info(logger, "## Conectado a Kernel Memory - canal de notificaciones");
+    } else {
+        log_error(logger, "Fallo al conectar el canal de notificaciones con Kernel Memory");
+        return EXIT_FAILURE;
+    }
     /*---------------------CONEXION COMO SERVIDOR (CPU, IO)---------------------------*/
     socket_servidor = inciarServidor(logger, "Kernel Scheduler", obtener_ip_kernel_scheduler(), obtener_puerto_kernel_scheduler());
 
@@ -60,18 +65,26 @@ int main(int argc, char* argv[]) {
     sem_post(&sem_procesos_new);
 
     // Avisar al KM sobre el PID 0
-    send_init_proc(socket_km, pcb0->pid, pcb0->path_proceso); 
+    send_init_proc(socket_km_req, pcb0->pid, pcb0->path_proceso); 
     
-    int resultadoCrearProceso;
-    // El recv debe ser antes de crear los hilos para que nadie le robe el socket
-    if (recv(socket_km, &resultadoCrearProceso, sizeof(int), 0) > 0) {
-        if(resultadoCrearProceso == 0){
+    int resultado;
+    if(recv_proceso_creado(socket_km_req, &resultado)){
+        switch (resultado){
+            case PROC_CREADO_OK: {
                 log_info(logger, "Proceso PID %d creado exitosamente en Kernel Memory", pcb0->pid);
-        } else {
+                break;
+            }
+            case PROC_CREADO_ERROR: {
                 log_error(logger, "Error al crear proceso PID %d en Kernel Memory", pcb0->pid);
-                return EXIT_FAILURE; // Si no se crea el 0, no arrancamos
+                return EXIT_FAILURE; // si no se crea el pid0, no arrancamos
+            }
+            default: {
+                log_error(logger, "Respuesta inesperada al crear PID 0: %d", resultado);
+                return EXIT_FAILURE;
+            }
         }
-    } else {
+        
+    } else{
         log_error(logger, "Desconectado de Kernel Memory al intentar crear PID 0");
         return EXIT_FAILURE;
     }
@@ -226,8 +239,8 @@ int main(int argc, char* argv[]) {
 
 
    
-    int sockets_a_cerrar[] = {socket_km, socket_servidor};
-    terminar_programa(logger, sockets_a_cerrar, 2);
+    int sockets_a_cerrar[] = {socket_km_req, socket_km_push, socket_servidor};
+    terminar_programa(logger, sockets_a_cerrar, 3);
     return 0;
 }
 

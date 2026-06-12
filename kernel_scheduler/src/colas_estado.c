@@ -1,4 +1,5 @@
 #include "../include/colas_estado.h"
+#include "../include/planificador_corto_plazo.h"
 #include <stdbool.h>
 
 t_list* cola_new;

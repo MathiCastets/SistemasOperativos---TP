@@ -220,14 +220,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     case STDIN:{
                         int pid;
                         int tamanio_a_leer;
-                        int direccion_logica;
+                        int direccion_fisica;
 
-                        recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
+                        recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_fisica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
                         //DEBERIA SER FISICA
 
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
-                        pcb->direccion_logica = direccion_logica;
+                        pcb->direccion_fisica = direccion_fisica;
 
                         cambiar_estado(pcb,BLOCK);
 
@@ -256,14 +256,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     case STDOUT:{
                         int pid;
                         int tamanio_a_leer;
-                        int direccion_logica;
+                        int direccion_fisica;
 
-                        recv_stdin_o_stdout_cpu(socket_cpu,&pid, &tamanio_a_leer, &direccion_logica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
-                        //DEBERIA SER FISICA
+                        recv_stdin_o_stdout_cpu(socket_cpu,&pid, &tamanio_a_leer, &direccion_fisica); //TODO : recibo de la cpu los registros a actualizar, el tamanio a leer y la direccion logica donde esta el dato a buscar en memoria
+                        
 
                         log_info(logger,"## (%d) - Solicitó syscall: STDOUT", pid);
 
-                        pcb->direccion_logica = direccion_logica;
+                        pcb->direccion_fisica = direccion_fisica;
 
                         cambiar_estado(pcb,BLOCK);
 
@@ -274,7 +274,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         args_io_stdout *args_stdout = malloc(sizeof(args_io_stdout));
                         args_stdout->pid = pcb->pid;
-                        args_stdout->direccion = direccion_logica;
+                        args_stdout->direccion = direccion_fisica;
                         args_stdout->tamanio = tamanio_a_leer;
                         args_stdout->logger = logger;
 
@@ -301,7 +301,9 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         cambiar_estado(pcb,EXIT);
 
-                        send_liberar_estructuras(socket_kernel_memory, pcb->pid); //TODO Por lado de memoria
+                        pthread_mutex_lock(&mutex_km_req);
+                        send_liberar_estructuras(socket_km_req, pcb->pid); //TODO Por lado de memoria
+                        pthread_mutex_unlock(&mutex_km_req);
 
                         liberar_cpu(socket_cpu);
 
@@ -491,15 +493,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         recv_mem_alloc_cpu(socket_cpu, &pid, &id_segmento, &tamanio_segmento);
                         log_info(logger,"## El proceso de pid (%d) solicita alocacion de memoria para el segmento con id (%d) y tamaño (%d)",pid,id_segmento,tamanio_segmento);
-
-                        int direccion_fisica_nuevo_segmento = solicitar_memoria(socket_kernel_memory, pid, id_segmento, tamanio_segmento);
-
-                        //send_mem_alloqueada_cpu(socket_cpu,pid, direccion_fisica_nuevo_segmento);
-                        log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
-
+                        
                         log_info(logger,"## (%d) - Solicitó syscall: MEM_ALLOC", pid);
+                        
+                        pthread_mutex_lock(&mutex_km_req);
+                        int direccion_fisica_nuevo_segmento = solicitar_memoria(socket_km_req, pid, id_segmento, tamanio_segmento);
+                        pthread_mutex_unlock(&mutex_km_req);
 
-                        //int direccion_logica_nuevo_registro = solicitar_memoria(socket_kernel_memory, pid, id_segmento, tamanio_segmento);
+                        log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
 
                         if (direccion_fisica_nuevo_segmento >= 0){
                             
@@ -530,9 +531,10 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                     pthread_mutex_unlock(&mutex_cpus);
                                 
                                 }
-
-                            send_compactacion_kernel_memory(socket_kernel_memory);
-                            recv_fin_compactacion_kernel_memory(socket_kernel_memory);
+                                pthread_mutex_lock(&mutex_km_req);
+                                send_compactacion_kernel_memory(socket_km_req);
+                                recv_fin_compactacion_kernel_memory(socket_km_req);
+                                pthread_mutex_unlock(&mutex_km_req);
                                             
                                 //sleep(3);
                                 //compactacion_realizada = 1;
@@ -562,7 +564,9 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         log_info(logger,"## (%d) - Solicitó syscall: MEM_FREE", pid);
 
-                        send_liberar_espacio_en_memoria(socket_kernel_memory, pid, id_segmento);
+                        pthread_mutex_lock(&mutex_km_req);
+                        send_liberar_espacio_en_memoria(socket_km_req, pid, id_segmento);
+                        pthread_mutex_unlock(&mutex_km_req);
 
                         //send_mem_free_realizado(socket_cpu); 
 
@@ -587,7 +591,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         recv_new_process_cpu(socket_cpu, &pid , &path, &prioridad); 
 
-                        log_info(logger,"## (%d) - Solicitó syscall: MEM_FREE", pid);
+                        log_info(logger,"## (%d) - Solicitó syscall: INIT_PROC", pid);
 
                         log_info(logger,"##Llego un proceso con una prioridad (%d)\n", prioridad);
                         
@@ -635,8 +639,9 @@ void *hilo_asincrono_stdout(void *args){
     int tamanio = args_stdout->tamanio;
     free(args_stdout);
 
-    
-    char * datos_de_memoria = pedir_datos(socket_kernel_memory,pid ,direccion, tamanio);
+    pthread_mutex_lock(&mutex_km_req);
+    char * datos_de_memoria = pedir_datos(socket_km_req,pid ,direccion, tamanio);
+    pthread_mutex_unlock(&mutex_km_req);
 
     if(datos_de_memoria == NULL) {
         log_warning(logger, "## (%d) STDOUT cancelado: memoria no respondio", pid);
@@ -664,9 +669,10 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
     while(!pcb->ya_esta_inicializado) {
             
             int resultado_segmento;
-
-            send_init_proc(socket_kernel_memory, pcb->pid, pcb->path_proceso); // TODO: KM
-            recv_proceso_creado(socket_kernel_memory, &resultado_segmento); // TODO: KM
+            pthread_mutex_lock(&mutex_km_req);
+            send_init_proc(socket_km_req, pcb->pid, pcb->path_proceso); // TODO: KM
+            recv_proceso_creado(socket_km_req, &resultado_segmento); // TODO: KM
+            pthread_mutex_unlock(&mutex_km_req);
             /*
             if (compactacion == 0) {
                 resultado_segmento = 0;
@@ -674,7 +680,7 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
                 resultado_segmento = 1;
             }
             */
-            if (resultado_segmento == RESULTADO_EXITOSO) {
+            if (resultado_segmento == PROC_CREADO_OK) {
                 pcb->ya_esta_inicializado = true;
                 log_warning(logger, "## (%d) Inicializado con éxito", pcb->pid);
             } else {
@@ -703,8 +709,10 @@ void ejecutar_compactacion(t_log *logger){
         
         }
 
-        send_compactacion_kernel_memory(socket_kernel_memory);
-        recv_fin_compactacion_kernel_memory(socket_kernel_memory);
+        pthread_mutex_lock(&mutex_km_req);
+        send_compactacion_kernel_memory(socket_km_req);
+        recv_fin_compactacion_kernel_memory(socket_km_req);
+        pthread_mutex_unlock(&mutex_km_req);
                     
         //sleep(3);
         //compactacion = 1;
