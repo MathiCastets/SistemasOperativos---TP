@@ -242,7 +242,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             log_info(logger, "## PID: %d - Pedido de Allocar Memoria - ID Segmento: %d, Tamaño Segmento: %d", pid, id_segmento, tamanio_segmento);
             
-            //int direccion_fisica_segmento_creado = mockCrearSegmento();
             int base_segmento = asignar_espacio_en_memoria(pid, id_segmento, tamanio_segmento);
             if (base_segmento == -1){
                 // Manejar caso de necesidad de compactación o falta de memoria...
@@ -254,20 +253,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 // 3. Lo agregás a la tabla de segmentos del proceso
                 t_proceso *proceso = obtener_proceso_por_pid(pid);
                 list_add(proceso->contexto.tabla_segmentos, nuevo_segmento);
-                send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento); // Le envío al CPU la dirección física del segmento creado para que pueda escribir ahí
+                log_info(logger, "## PID: %d - Se asigno memoria para el segmento DE ID %d de tamanio %d en la direccion fisica %d", pid, id_segmento, tamanio_segmento, base_segmento);
+                send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
 
-                // 4. Se lo enviás al Kernel Scheduler
-                // (Mandar la confirmación que el Scheduler espera por el socket)
             }
-
-                /*      TODO NUEVO:
-                    * HACER DESPUES: guardar el segmento en memoria (en el stick) usando la direccion fisica del bloque ocupado creado
-                        ACTUALIZACION: CREO QUE ESTO NO LO HAGO: es el cpu el que escribe en la memoria que le asigno,  
-
-                        * hacer el MEM_FREE
-                        * HACER FUNCION AUX para marcar bloques ocupados como libres y buscar coalescencias. Ponerla tambien en eliminar_proceso_de_lista
-                           * antes de hacer el listdestroyanddestroyelements, deberia recorrer la tabla y librerar cada bloque
-                    * */
             break;
         }
         case MEM_FREE: {
@@ -275,6 +264,8 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             // Buscar el segmento en la tabla de segmentos del proceso
             // Marcar el bloque de memoria correspondiente como libre
             // Enviar confirmación al CPU y al Scheduler
+            //HACER FUNCION AUX para marcar bloques ocupados como libres y buscar coalescencias. Ponerla tambien en eliminar_proceso_de_lista
+            // antes de hacer el listdestroyanddestroyelements, deberia recorrer la tabla y librerar cada bloque
             break;
         }
         case PEDIDO_LECTURA_EN_MEMORIA:{
