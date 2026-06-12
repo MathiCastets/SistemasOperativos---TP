@@ -316,6 +316,17 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             send_resultado_desuspension(socket_cliente, resultado);
             break;
         }
+        case ESTRUCTURAS_LIBERADAS:
+        {
+            log_info(logger, "Pedido de liberación de estructuras (BSOD) recibido del Scheduler");
+
+            // TODO: Acá hacés la lógica para liberar la memoria / procesos en KM si es necesario.
+
+            // Confirmar al Scheduler que ya liberaste todo
+            send_liberar_todas_las_estructuras(socket_cliente);
+            break;
+        }
+
         default:
             log_warning(logger, "Opcode no reconocido: %d. Consumiendo payload para intentar sincronizar.", cop);
             void* payload = obtener_payload(socket_cliente);
