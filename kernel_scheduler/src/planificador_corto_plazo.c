@@ -1,5 +1,7 @@
 #include "../include/planificador_corto_plazo.h"
 
+static uint64_t contador_dispatch_id = 0; //Usado para asignar valor de dispatches a nuestros procesos
+
 void *planificador_corto_plazo(void *args){
 
     args_planificador_corto_plazo *contexto = (args_planificador_corto_plazo*) args;
@@ -25,11 +27,7 @@ void *planificador_corto_plazo(void *args){
 
         if(kernel_apagado) break; 
 
-        int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-        t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
-        info->socket = socket_cpu;
-        info->pid = pcb->pid;
-        list_add(cpus_usadas, info);
+        int socket_cpu = tomar_cpu_para_pcb(pcb, NULL);
 
         cambiar_estado(pcb, EXEC);
 
@@ -79,19 +77,17 @@ void *planificador_corto_plazo(void *args){
             pcb = iniciarPcb(pcb, contexto->logger);     
 
             sem_wait(&sem_cpus_libres);
-            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-            t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
-            info->socket = socket_cpu;
-            info->pid = pcb->pid;
-            list_add(cpus_usadas, info);
+            uint64_t dispatch_id;
+            int socket_cpu = tomar_cpu_para_pcb(pcb, &dispatch_id);
             
             cambiar_estado(pcb, EXEC);
 
             send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: CPU
 
             t_args_quantum* qa = malloc(sizeof(t_args_quantum));
-            qa->pid    = pcb->pid;
+            qa->pid = pcb->pid;
             qa->cpu_fd = socket_cpu;
+            qa->dispatch_id = dispatch_id;
             pthread_t tid_quantum;
             pthread_create(&tid_quantum, NULL, thread_quantum, qa);
             pthread_detach(tid_quantum);
@@ -148,11 +144,8 @@ void *planificador_corto_plazo(void *args){
             sem_wait(&sem_cpus_libres);
             if(kernel_apagado) continue;
 
-            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-            t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
-            info->socket = socket_cpu;
-            info->pid    = pcb->pid;
-            list_add(cpus_usadas, info);
+            uint64_t dispatch_id;
+            int socket_cpu = tomar_cpu_para_pcb(pcb, &dispatch_id);
 
             cambiar_estado(pcb, EXEC);
             send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
@@ -162,6 +155,7 @@ void *planificador_corto_plazo(void *args){
                 t_args_quantum* qa = malloc(sizeof(t_args_quantum));
                 qa->pid = pcb->pid;
                 qa->cpu_fd = socket_cpu;
+                qa->dispatch_id = dispatch_id;
                 pthread_t tid_quantum;
                 pthread_create(&tid_quantum,NULL, thread_quantum,qa);
                 pthread_detach(tid_quantum);
@@ -742,22 +736,56 @@ void ejecutar_compactacion(t_log *logger){
 
 void* thread_quantum(void* args) {
     t_args_quantum* qa = (t_args_quantum*) args;
-    int pid    = qa->pid;
+    int pid = qa->pid;
     int cpu_fd = qa->cpu_fd;
+    uint64_t dispatch_id = qa->dispatch_id;
     free(qa);
 
     usleep(obtener_rr_quantum() * 1000);
 
+
+    bool sigue_en_exec = false;
+    bool dispatch_sigue_activo = false;
+
     pthread_mutex_lock(&mutex_colas);
-    bool sigue_en_exec = (find_by_pid(cola_exec, pid) != NULL);
-    pthread_mutex_unlock(&mutex_colas);
+    sigue_en_exec = (find_by_pid(cola_exec, pid) != NULL);
 
     if (sigue_en_exec) {
-        log_info(logger, "## (%d) - Desalojado por fin de quantum", pid); // El log lo hace el CP al recibir la confirmacion
-        send_desalojo_por_interrupcion(cpu_fd, pid);
+        pthread_mutex_lock(&mutex_cpus);
+        for (int i = 0; i < list_size(cpus_usadas); i++){
+            t_cpu_usadas* info = list_get(cpus_usadas, i);
+
+            if (info->socket == cpu_fd && info->pid == pid && info->dispatch_id == dispatch_id){
+                dispatch_sigue_activo = true;
+                break;
+            }
+        }
+        if(dispatch_sigue_activo) {
+            send_desalojo_por_interrupcion(cpu_fd, pid);
+        }
+        pthread_mutex_unlock(&mutex_cpus);
     }
+    pthread_mutex_unlock(&mutex_colas);
 
     return NULL;
+}
+
+int tomar_cpu_para_pcb(t_pcb *pcb, uint64_t *dispatch_id){
+    pthread_mutex_lock(&mutex_cpus);
+    int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+    t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
+    info->socket = socket_cpu;
+    info->pid = pcb->pid;
+    info->dispatch_id = ++contador_dispatch_id; //aca le agregamos el id autoincremental
+
+    list_add(cpus_usadas, info);
+
+    if (dispatch_id != NULL) {
+        *dispatch_id = info->dispatch_id;
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+    return socket_cpu;
 }
 
 void liberar_cpu(int socket){

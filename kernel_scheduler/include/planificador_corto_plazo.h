@@ -32,6 +32,7 @@ typedef struct {
 typedef struct {
     int pid;
     int cpu_fd;
+    uint64_t dispatch_id;
 } t_args_quantum;
 
 void* planificador_corto_plazo(void *args);
@@ -39,6 +40,7 @@ void* thread_quantum(void* args);
 int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger);
 void buscar_cpu_usada(int socket);
 void liberar_cpu(int socket);
+int tomar_cpu_para_pcb(t_pcb *pcb, uint64_t *dispatch_id);
 t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger);
 void ejecutar_compactacion(t_log *logger);
 void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger);

@@ -47,9 +47,9 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
 
                 //Me guardo las cpus conectadas para que cuando llegue una nueva 
                 //un proceso en la cola de listo la pueda usar
-                
+                pthread_mutex_lock(&mutex_cpus);
                 list_add(cpus_libres, (void*)(intptr_t) socket_cliente);
-
+                pthread_mutex_unlock(&mutex_cpus);
 
                 sem_post(&sem_cpus_libres);
 
