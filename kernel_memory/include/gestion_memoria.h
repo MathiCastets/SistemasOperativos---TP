@@ -73,7 +73,7 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio
 // =========================================================
 // FUNCIONES DE ASIGNACION Y SEGMENTOS
 // =========================================================
-t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento);
+t_segmento* crear_segmento(uint32_t id_segmento, uint32_t base, uint32_t limite);
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento);
 uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria* bloque_libre, int pid, int id_segmento, int tamanio_segmento);
 
