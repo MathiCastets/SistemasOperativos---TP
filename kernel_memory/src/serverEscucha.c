@@ -1,6 +1,6 @@
 #include "../include/serverEscucha.h"
 #include "../include/feature/swap.h"
-int socket_ks = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
+int socket_ks_push = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 extern char* scripts_basepath;
 
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
@@ -21,17 +21,17 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                     break;
                 case KERNEL_SCHEDULER:
                     log_info(logger,"Se desconectó cliente %s (Socket: %d)", nombre_cliente, socket_cliente);
-                    socket_ks = -1;
+                    if (socket_cliente == socket_ks_push) socket_ks_push = -1; 
                     break;
                 case MEMORY_STICK:
                     log_info(logger,"Se desconectó: %s con ID %d (Socket: %d)", nombre_cliente, id_cliente, socket_cliente);
                     eliminar_memory_stick_de_lista(id_cliente); // Elimino el memory stick de la lista al desconectarse
 
-                    if (socket_ks == -1) {
+                    if (socket_ks_push == -1) {
                         log_info(logger, "No se pudo enviar BSOD porque el Kernel Scheduler no está conectado.");
                         
                     } else {
-                        send_blue_screen(socket_ks); //no se a que se refiere facu con 'valor_fin' en la firma de la funcion
+                        send_blue_screen(socket_ks_push); //no se a que se refiere facu con 'valor_fin' en la firma de la funcion
                         log_info(logger, "BSOD enviado al Kernel Scheduler.");
 
                     }
@@ -54,7 +54,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
         switch (cop)
         {
-        case MENSAJE: {
+       case MENSAJE: {
             char* mensaje = NULL;
 
             if(!recv_mensajeConexion(socket_cliente, &mensaje)){
@@ -69,17 +69,23 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             break;
         }
-        
-        case HANDSHAKE_KERNEL_SCHEDULER:{
+        case HANDSHAKE_KS_REQ:{
             int dato;
-            recv_mensaje_handshake(socket_cliente,&dato);
-
+            recv_mensaje_handshake(socket_cliente, &dato);
             tipo_cliente = KERNEL_SCHEDULER;
-            nombre_cliente = "Kernel Scheduler";
-            log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_cliente);
-
-            socket_ks = socket_cliente;
+            nombre_cliente = "Kernel Scheduler (peticiones)";
+            log_info(logger, "## Kernel Scheduler conectado - canal peticiones - Socket: %d", socket_cliente);
             break;
+        }
+        case HANDSHAKE_KS_PUSH:{
+            int dato;
+            recv_mensaje_handshake(socket_cliente, &dato);
+            tipo_cliente = KERNEL_SCHEDULER;
+            nombre_cliente = "Kernel Scheduler (notificaciones)";
+            socket_ks_push = socket_cliente;
+            log_info(logger, "## Kernel Scheduler conectado - canal notificaciones - Socket: %d", socket_cliente);
+            break;
+
         }
         case HANDSHAKE_MEMORY_STICK:{            
             int tamanio;
@@ -95,13 +101,13 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
             
             //TODO enviar a facu memoria actualizada
-            if (socket_ks == -1)
+            if (socket_ks_push == -1)
             {
                 log_info(logger, "No se pudo enviar memoria actualizada porque el Kernel Scheduler no está conectado.");
             }
             else
             {
-                send_nueva_memoria_disponible(socket_ks, nuevo_memory_stick->tamanio, obtener_MEMORIA_REAL_TOTAL());
+                send_nueva_memoria_disponible(socket_ks_push, nuevo_memory_stick->tamanio, obtener_MEMORIA_REAL_TOTAL());
                 log_info(logger, "Se envio memoria actualizada a Kernel Scheduler con la memoria nueva y la total");
             }
 
@@ -141,12 +147,14 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             {
                 log_error(logger, "## PID: %d - Error al crear proceso", pid);
                 int result = -1;
-                send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
+                send_proceso_creado(socket_cliente, PROC_CREADO_ERROR);
+                // send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             } else
             {
                 log_info(logger, "## PID: %d - Proceso Creado", nuevoProceso->pid);
                 int result = 0;
-                send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
+                send_proceso_creado(socket_cliente, PROC_CREADO_OK);
+                // send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
                 agregar_proceso_a_lista(nuevoProceso);
             }
             free(path);
@@ -296,7 +304,22 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             free(confirmacion);
             break;
         }
+        case DESUSPENDER_PROCESO: {
+            int pid;
+            recv_desuspender_proceso(socket_cliente, &pid);
+            log_info(logger, "## PID: %d - Pedido de des-suspensión", pid);
+
+            //Queda de TODO restaurar los segmentos del proceso desde SWAP a mem principal.
+            //El resultado debera reflejar si los segmentos entraron (DESUSPENSION_OK) o si no habia espacio contiguo
+            // (DESUSPENSION_SIN_ESPACIO) de momento mockeamos la rta en DESUSPENSION_OK
+            int resultado = DESUSPENSION_OK;
+            send_resultado_desuspension(socket_cliente, resultado);
+            break;
+        }
         default:
+            log_warning(logger, "Opcode no reconocido: %d. Consumiendo payload para intentar sincronizar.", cop);
+            void* payload = obtener_payload(socket_cliente);
+            if (payload != NULL) free(payload);
             break;
         }
     }

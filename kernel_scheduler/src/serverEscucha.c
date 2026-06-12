@@ -15,11 +15,11 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
 
             case STRUCT:{
                 
-                prueba x;
+                //prueba x;
 
-                recv_struct(socket_cliente, &x);
+               // recv_struct(socket_cliente, &x);
 
-                log_info(logger, "me llego %s y %d",x.b,x.a);
+               // log_info(logger, "me llego %s y %d",x.b,x.a);
 
                 break;
             }
@@ -57,12 +57,6 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             //Aca podemos agregar nuevas conexiones por ejemplo, la de IO, siempre y cuando lo definamos en protocolos.h del utils
      
-            /*-----------------------------------------------KERNEL MEMORY--------------------------------*/
-
-            case NUEVA_MEMORIA_CONECTADA:{ 
-            sem_post(&sem_revisar_desuspension); 
-            break;
-            }
             /*----------------------------------------IO------------------------------------------*/
 
 
@@ -89,7 +83,7 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
                 t_pcb *pcb = find_by_pid(cola_block,pid);
                 pthread_mutex_unlock(&mutex_colas);
 
-               // send_guardar_dato_memoria(socket_kernel_memory,pcb->pid,pcb->direccion_logica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
+               // send_guardar_dato_memoria(socket_kernel_memory,pcb->pid,pcb->direccion_fisica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
 
                 free(mensaje);
                 break;

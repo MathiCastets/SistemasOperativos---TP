@@ -15,8 +15,10 @@ extern t_list* cpus_usadas;
 extern pthread_mutex_t mutex_io_sleep;
 extern pthread_mutex_t mutex_io_stdin;
 extern pthread_mutex_t mutex_io_stdout;
+extern pthread_mutex_t mutex_km_req;
 
-extern int socket_kernel_memory;
+extern int socket_km_req;
+extern int socket_km_push;
 extern int socket_io_sleep;
 extern int socket_io_stdin;
 extern int socket_io_stdout;

@@ -90,7 +90,7 @@ op_code obtener_op_code(int socket_cliente){
     if (bytes_recv == -1) return -1; // Error
     if (bytes_recv == 0)  return -1; // Desconexion del otro lado
     if (bytes_recv < sizeof(int)) return -1; // el buffer era mas chico
-
+    
     return codp;
 }
 
@@ -262,7 +262,7 @@ bool recv_mensajeConexion(int socket_cliente, char**mensaje){
     return true;
 
 }
-
+/*
 bool send_struct(int socket, prueba x){
 
     t_paquete *paquete = crear_paquete(STRUCT);
@@ -295,7 +295,7 @@ bool recv_struct(int socket, prueba *x){
 
 }
 
-
+*/
 
 
 
@@ -560,21 +560,6 @@ bool send_exit_proceso(int socket, uint32_t pid){
 }
 
 /*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
-bool recv_blue_screen(int socket){
-    
-    op_code codp = obtener_op_code(socket);
-
-    if(codp != BLUE_SCREEN) return false;
-
-    void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-    destruir_payload(payload);
-
-    return true;
-}
-
-
 bool send_blue_screen(int socket){
     t_paquete *paquete = crear_paquete(BLUE_SCREEN);
 
@@ -588,17 +573,14 @@ bool recv_liberar_todas_las_estructuras(int socket){
     if(codp != ESTRUCTURAS_LIBERADAS) return false;
 
     void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-    destruir_payload(payload);
+    if(payload != NULL) destruir_payload(payload);
 
     return true;
-
 }
 
 bool send_liberar_todas_las_estructuras(int socket){
     t_paquete *paquete = crear_paquete(ESTRUCTURAS_LIBERADAS);
-
+    //no agrega payload
     return enviar_paquete(paquete,socket);
 }
 
@@ -781,14 +763,11 @@ bool recv_liberar_estructuras(int socket, int *pid){
 
 bool send_liberar_estructuras(int socket, int pid){
 
-    t_paquete *paquete = crear_paquete(EXIT_PROC);
+    t_paquete *paquete = crear_paquete(PROCESS_EXIT);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
 
     return enviar_paquete(paquete,socket);
-
-    return true;
-
 }
 
 
@@ -995,7 +974,7 @@ bool send_sleep_cpu(int socket, int pid ,int tiempo_durmiendo){
 }
 
 
-bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *direccion_logica){
+bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *direccion_fisica){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
@@ -1003,7 +982,7 @@ bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *dir
 
     *pid = obtener_un_entero(payload,&offset);
     *tamanio_a_leer = obtener_un_entero(payload,&offset);
-    *direccion_logica = obtener_un_entero(payload,&offset);
+    *direccion_fisica = obtener_un_entero(payload,&offset);
 
     destruir_payload(payload);
 
@@ -1013,12 +992,12 @@ bool recv_stdin_o_stdout_cpu(int socket, int *pid ,int *tamanio_a_leer, int *dir
 }
 
 
-bool send_stdin_o_stdout_cpu(int socket, op_code handshake ,int pid ,int tamanio_a_leer, int direccion_logica){
+bool send_stdin_o_stdout_cpu(int socket, op_code handshake ,int pid ,int tamanio_a_leer, int direccion_fisica){
     t_paquete *paquete = crear_paquete(handshake);
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
     agregar_a_paquete(paquete,&tamanio_a_leer,sizeof(int));
-    agregar_a_paquete(paquete,&direccion_logica,sizeof(int));
+    agregar_a_paquete(paquete,&direccion_fisica,sizeof(int));
 
 
     return enviar_paquete(paquete,socket);
@@ -1220,7 +1199,7 @@ bool recv_mem_free_cpu(int socket,int *pid,int *id_segmento){
 
 bool send_compactacion_kernel_memory(int socket){
     t_paquete *paquete = crear_paquete(COMPACTACION);    
-
+    //no agrega payload
     return enviar_paquete(paquete,socket);
 
 }
@@ -1232,18 +1211,14 @@ bool recv_compactacion_kernel_memory(int socket){
     if(codp != COMPACTACION) return false;
 
     void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-
-    destruir_payload(payload);
+    if(payload != NULL) destruir_payload(payload);
     
     return true;
-
 }
 
 bool send_fin_kernel_memory(int socket){
     t_paquete *paquete = crear_paquete(FIN_COMPACTACION);    
-
+    //no agrega payload
     return enviar_paquete(paquete,socket);
 
 }
@@ -1254,10 +1229,7 @@ bool recv_fin_compactacion_kernel_memory(int socket){
     if(codp != FIN_COMPACTACION) return false;
 
     void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-
-    destruir_payload(payload);
+    if(payload != NULL) destruir_payload(payload);
     
     return true;
 }
@@ -1308,7 +1280,7 @@ bool recv_desuspender_proceso(int socket, int *pid){
     return true;
 }
 
-bool send_resultado_desuspencion(int socket, int resultado){
+bool send_resultado_desuspension(int socket, int resultado){
     t_paquete *paquete = crear_paquete(DESUSPENDER_PROCESO);
 
     agregar_a_paquete(paquete,&resultado,sizeof(int));
@@ -1317,7 +1289,7 @@ bool send_resultado_desuspencion(int socket, int resultado){
     return enviar_paquete(paquete,socket);
 }
 
-bool recv_resultado_desuspencion(int socket, int *resultado){
+bool recv_resultado_desuspension(int socket, int *resultado){
     op_code codp = obtener_op_code(socket);
 
     if(codp != DESUSPENDER_PROCESO) return false;
@@ -1391,10 +1363,10 @@ bool send_escritura_swap_ok(int socket){
 bool recv_escritura_swap_ok(int socket){
     op_code codp = obtener_op_code(socket);
 
-    if(codp != ESCRITURA_SWAP_OK){
-        return false;
-    }
+    if(codp != ESCRITURA_SWAP_OK) return false;
 
+    void *payload = obtener_payload(socket);
+    if(payload != NULL) destruir_payload(payload);
     return true;
 }
 

@@ -12,7 +12,6 @@
 #include <stdint.h>
 #include <unistd.h>
 
-#define RESULTADO_EXITOSO 1
 #define SIN_ESPACIO -1
 
 

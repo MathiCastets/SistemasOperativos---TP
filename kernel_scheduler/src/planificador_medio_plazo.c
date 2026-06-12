@@ -29,14 +29,15 @@ void *planificador_medio_plazo(void *args){
             
             log_info(contexto->logger, "## [PMP] Intentando des-suspender PID: %d", pcb_candidato->pid);
 
-
-            send_desuspender_proceso(socket_kernel_memory, pcb_candidato->pid);
-
+            pthread_mutex_lock(&mutex_km_req);
+            send_desuspender_proceso(socket_km_req, pcb_candidato->pid);
+            
             int resultado = 0;
             
-            recv_resultado_desuspencion(socket_kernel_memory, &resultado); 
+            recv_resultado_desuspension(socket_km_req, &resultado); 
+            pthread_mutex_unlock(&mutex_km_req);
 
-            if(resultado == 1) { // 1 = Entró
+            if(resultado == DESUSPENSION_OK) { // Usamos enum para ver que efectivamente entro
                 pthread_mutex_lock(&mutex_colas);
                 
                 
@@ -88,7 +89,9 @@ void *contador_de_tiempo_en_block(void* args){
     if(pcb != NULL){
         sin_mutex_cambiar_estado(pcb,SUSP_BLOCK); 
         pcb->ya_esta_inicializado = false;
-        send_suspender_proceso(socket_kernel_memory,pcb->pid);
+        pthread_mutex_lock(&mutex_km_req);
+        send_suspender_proceso(socket_km_req,pcb->pid);
+        pthread_mutex_unlock(&mutex_km_req);
     }
     pthread_mutex_unlock(&mutex_colas);  
 
