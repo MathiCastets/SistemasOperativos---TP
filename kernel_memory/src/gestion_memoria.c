@@ -221,11 +221,11 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio
 // FUNCIONES DE ASIGNACION Y SEGMENTOS
 // =========================================================
 
-t_segmento* crear_segmento(int pid, int id_segmento, int tamanio_segmento) {
+t_segmento* crear_segmento(uint32_t id_segmento, uint32_t base, uint32_t limite) {
     t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
     nuevo_segmento->id_segmento = id_segmento;
-
-    //TODO: crear lista bloques, buscar hueco, meter segmento ahi y guardar su dato en stick
+    nuevo_segmento->base = base;
+    nuevo_segmento->limite = limite;
     return nuevo_segmento;
 }
 
