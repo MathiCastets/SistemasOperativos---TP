@@ -261,10 +261,21 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
         case MEM_FREE: {
-            //
+
+            int pid;
+            uint32_t id_segmento;
+
             // Recibir PID e ID de segmento a liberar
+            recv_liberar_espacio_en_memoria(socket_cliente, &pid, &id_segmento);
+            log_info(logger, "## PID: %d - Pedido de Liberar Memoria - ID Segmento: %d", pid, id_segmento);
+
+            
+
             // Buscar el segmento en la tabla de segmentos del proceso
+            t_proceso *proceso = obtener_proceso_por_pid(pid);
+            
             // Marcar el bloque de memoria correspondiente como libre
+
             // Enviar confirmación al CPU y al Scheduler
             //HACER FUNCION AUX para marcar bloques ocupados como libres y buscar coalescencias. Ponerla tambien en eliminar_proceso_de_lista
             // antes de hacer el listdestroyanddestroyelements, deberia recorrer la tabla y librerar cada bloque

@@ -69,6 +69,7 @@ int calcular_tamanio_bloque(t_bloque_de_memoria* bloque);
 int obtener_espacio_libre_total_en_memoria();
 t_bloque_de_memoria* obtener_bloque_libre_mas_grande();
 t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento);
+void unir_bloques_libres(t_bloque_de_memoria* bloque);
 
 // =========================================================
 // FUNCIONES DE ASIGNACION Y SEGMENTOS
@@ -76,6 +77,7 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio
 t_segmento* crear_segmento(uint32_t id_segmento, uint32_t base, uint32_t limite);
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento);
 uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria* bloque_libre, int pid, int id_segmento, int tamanio_segmento);
+void liberar_segmento_de_la_memoria(int pid, int id_segmento);
 
 // =========================================================
 // MOCKS

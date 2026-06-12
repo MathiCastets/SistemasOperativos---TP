@@ -217,6 +217,45 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio
     return bloque_elegido;
 }
 
+void unir_bloques_libres(t_bloque_de_memoria* bloque) {
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+
+    int index = -1;
+    for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
+        if(list_get(lista_bloques_de_memoria, i) == bloque) {
+            index = i;
+            break;
+        }
+    }
+
+    if (index == -1 || bloque->tipo != LIBRE) {
+        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+        return;
+    }
+
+    // Revisar bloque siguiente
+    if (index < list_size(lista_bloques_de_memoria) - 1) {
+        t_bloque_de_memoria* bloque_siguiente = list_get(lista_bloques_de_memoria, index + 1);
+        if (bloque_siguiente->tipo == LIBRE) {
+            bloque->limite = bloque_siguiente->limite;
+            list_remove(lista_bloques_de_memoria, index + 1);
+            free(bloque_siguiente);
+        }
+    }
+
+    // Revisar bloque anterior
+    if (index > 0) {
+        t_bloque_de_memoria* bloque_anterior = list_get(lista_bloques_de_memoria, index - 1);
+        if (bloque_anterior->tipo == LIBRE) {
+            bloque_anterior->limite = bloque->limite;
+            list_remove(lista_bloques_de_memoria, index);
+            free(bloque);
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+}
+
 // =========================================================
 // FUNCIONES DE ASIGNACION Y SEGMENTOS
 // =========================================================
@@ -289,6 +328,32 @@ uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria *bloque, int pid, 
     }
     pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
     return bloque->base; // Retorna la dirección física absoluta donde se colocó el segmento
+}
+
+void liberar_segmento_de_la_memoria(int pid, int id_segmento) {
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    t_bloque_de_memoria* bloque_a_liberar = NULL;
+
+    for (int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
+        t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
+        if (bloque->tipo == OCUPADO && bloque->pid == pid && bloque->id_segmento == id_segmento) {
+            bloque_a_liberar = bloque;
+            break;
+        }
+    }
+
+    if (bloque_a_liberar != NULL) {
+        bloque_a_liberar->tipo = LIBRE;
+        bloque_a_liberar->pid = -1;
+        bloque_a_liberar->id_segmento = -1;
+        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+        
+        unir_bloques_libres(bloque_a_liberar);
+        log_info(logger, "PID: %d - Segmento: %d liberado correctamente.", pid, id_segmento);
+    } else {
+        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+        log_warning(logger, "No se encontró el segmento %d del PID %d para liberar.", id_segmento, pid);
+    }
 }
 
 // =========================================================
