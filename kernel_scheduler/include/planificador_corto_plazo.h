@@ -35,8 +35,15 @@ typedef struct {
     uint64_t dispatch_id;
 } t_args_quantum;
 
+typedef struct {
+    t_pcb* pcb;
+    int socket_cpu;
+    t_log* logger;
+} t_args_ejecucion;
+
 void* planificador_corto_plazo(void *args);
 void* thread_quantum(void* args);
+void* atender_ejecucion_proceso(void* args);
 int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger);
 void buscar_cpu_usada(int socket);
 void liberar_cpu(int socket);
