@@ -572,8 +572,8 @@ bool recv_liberar_todas_las_estructuras(int socket){
 
     if(codp != ESTRUCTURAS_LIBERADAS) return false;
 
-    void *payload = obtener_payload(socket);
-    if(payload != NULL) destruir_payload(payload);
+    ///void *payload = obtener_payload(socket);
+    //if(payload != NULL) destruir_payload(payload);
 
     return true;
 }
