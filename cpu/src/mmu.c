@@ -24,7 +24,7 @@ bool traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* context
     }
 
     //Control de error: limite de segmento rebasado
-    if((desplazamiento_segmento + tam_a_leer) > segmento_encontrado->limite){
+    if((segmento_encontrado->base + desplazamiento_segmento + tam_a_leer) > segmento_encontrado->limite){
         log_error(logger, "MMU: Segmentation Fault - dir. logica %u (Seg: %u)", dir_logica, num_segmento);
         return false;
     }
