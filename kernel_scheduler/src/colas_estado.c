@@ -1,6 +1,7 @@
 #include "../include/colas_estado.h"
 #include "../include/planificador_corto_plazo.h"
 #include <stdbool.h>
+#include <commons/string.h>
 
 t_list* cola_new;
 t_list* cola_ready;
@@ -70,8 +71,41 @@ static bool mismo_pid(void* elemento) {
     return ((t_pcb*)elemento)->pid == pid_buscado;
 }
 
+void loggear_colas_ready() {
+    char* pids = string_new();
+    string_append(&pids, "[");
+    
+    for(int i = 0; i < list_size(cola_ready); i++) {
+        t_pcb* p = list_get(cola_ready, i);
+        string_append_with_format(&pids, "%d", p->pid);
+        if (i < list_size(cola_ready) - 1) string_append(&pids, ", ");
+    }
+    
+    string_append(&pids, "]");
+    log_info(logger, "Cola Ready: %s", pids);
+    free(pids);
+
+    if (obtener_algoritmo_planificacion() == ALGORITMO_CMN && colas_cmn != NULL) {
+        for (int i = 0; i < num_colas_cmn; i++) {
+            char* pids_cmn = string_new();
+            string_append(&pids_cmn, "[");
+            for (int j = 0; j < list_size(colas_cmn[i]); j++) {
+                t_pcb* p = list_get(colas_cmn[i], j);
+                string_append_with_format(&pids_cmn, "%d", p->pid);
+                if (j < list_size(colas_cmn[i]) - 1) string_append(&pids_cmn, ", ");
+            }
+            string_append(&pids_cmn, "]");
+            log_info(logger, "Cola Ready CMN %d: %s", i, pids_cmn);
+            free(pids_cmn);
+        }
+    }
+}
+
 void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
  
+    if (pcb->estado == EXIT && nuevo_estado == EXIT) {
+        return;
+    }
 
     estado_proceso estado_anterior = pcb->estado;
 
@@ -97,6 +131,10 @@ void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
              pcb->pid,
              estado_a_string(estado_anterior),
              estado_a_string(nuevo_estado));
+    
+    if (nuevo_estado == READY) {
+        loggear_colas_ready();
+    }
 }
 
 
