@@ -247,10 +247,8 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 // Manejar caso de necesidad de compactación o falta de memoria...
             }
             else {
-                // 2. Creás el segmento (Opción A)
                 t_segmento *nuevo_segmento = crear_segmento(id_segmento, base_segmento, base_segmento + tamanio_segmento);
 
-                // 3. Lo agregás a la tabla de segmentos del proceso
                 t_proceso *proceso = obtener_proceso_por_pid(pid);
                 list_add(proceso->contexto.tabla_segmentos, nuevo_segmento);
                 log_info(logger, "## PID: %d - Se asigno memoria para el segmento DE ID %d de tamanio %d en la direccion fisica %d", pid, id_segmento, tamanio_segmento, base_segmento);
@@ -269,12 +267,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             recv_liberar_espacio_en_memoria(socket_cliente, &pid, &id_segmento);
             log_info(logger, "## PID: %d - Pedido de Liberar Memoria - ID Segmento: %d", pid, id_segmento);
 
-            
+            liberar_segmento_de_la_memoria(pid, id_segmento);
+            eliminar_segmento_de_proceso(pid, id_segmento);
 
-            // Buscar el segmento en la tabla de segmentos del proceso
-            t_proceso *proceso = obtener_proceso_por_pid(pid);
-            
-            // Marcar el bloque de memoria correspondiente como libre
+
+
 
             // Enviar confirmación al CPU y al Scheduler
             //HACER FUNCION AUX para marcar bloques ocupados como libres y buscar coalescencias. Ponerla tambien en eliminar_proceso_de_lista
