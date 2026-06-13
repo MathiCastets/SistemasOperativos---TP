@@ -245,6 +245,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             int base_segmento = asignar_espacio_en_memoria(pid, id_segmento, tamanio_segmento);
             if (base_segmento == -1){
                 // Manejar caso de necesidad de compactación o falta de memoria...
+                //  TODO: HACER LOGICA DE COMPACTACION
             }
             else {
                 t_segmento *nuevo_segmento = crear_segmento(id_segmento, base_segmento, base_segmento + tamanio_segmento);
@@ -255,7 +256,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
 
             }
-            //  TODO: HACER LOGICA DE COMPACTACION
             break;
         }
         case MEM_FREE: {
@@ -267,15 +267,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             recv_liberar_espacio_en_memoria(socket_cliente, &pid, &id_segmento);
             log_info(logger, "## PID: %d - Pedido de Liberar Memoria - ID Segmento: %d", pid, id_segmento);
 
-            liberar_segmento_de_la_memoria(pid, id_segmento);
+            int tamanio_liberado = liberar_segmento_de_la_memoria(pid, id_segmento);
             eliminar_segmento_de_proceso(pid, id_segmento);
-
-
-
-
-            // Enviar confirmación al CPU y al Scheduler
-            //HACER FUNCION AUX para marcar bloques ocupados como libres y buscar coalescencias. Ponerla tambien en eliminar_proceso_de_lista
-            // antes de hacer el listdestroyanddestroyelements, deberia recorrer la tabla y librerar cada bloque
+            send_memoria_de_segmento_liberada(socket_cliente, tamanio_liberado);
             break;
         }
         case PEDIDO_LECTURA_EN_MEMORIA:{

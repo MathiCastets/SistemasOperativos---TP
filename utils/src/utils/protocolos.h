@@ -75,6 +75,7 @@ typedef enum{
     MEM_ALLOC,
     MEM_ALLOC_OK,
     MEM_FREE,
+    MEM_FREE_OK,
 
     STRUCT,
 
@@ -200,6 +201,9 @@ bool recv_segmento_alloqueado_en_memoria(int socket, int *direccion_segmento);
 
 bool send_liberar_espacio_en_memoria(int socket, int pid, int id_segmento);
 bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *id_segmento);
+
+bool send_memoria_de_segmento_liberada(int socket, int tamanio_liberado);
+bool recv_memoria_de_segmento_liberada(int socket, int *tamanio_liberado);
 
 bool send_nueva_memoria_disponible(int socket, int memoria_nueva, int memoria_total);
 bool recv_nueva_memoria_disponible(int socket, int *memoria_nueva, int *memoria_total);

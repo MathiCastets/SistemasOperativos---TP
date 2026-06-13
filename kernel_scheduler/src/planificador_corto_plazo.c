@@ -569,6 +569,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         pthread_mutex_unlock(&mutex_km_req);
 
                         //send_mem_free_realizado(socket_cpu); 
+                        /*
+                        Facu soy leo, te dejo la firma del recv del mem free que hice (calculo que va acá). No se si tendrás que consumir el opcode antes
+                        recv_memoria_de_segmento_liberada(int socket, int* tamanio_liberado)
+                        
+                        
+                        
+                        
+                        */
 
                         cambiar_estado(pcb,READY);
                         sem_post(&sem_procesos_ready);

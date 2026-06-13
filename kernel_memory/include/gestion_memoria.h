@@ -41,6 +41,14 @@ typedef struct
     int id_segmento; // Solo si está OCUPADO
 } t_bloque_de_memoria;
 
+typedef struct
+{
+    t_tipo_bloque tipo;
+    t_segmento segmento; // Solo si está OCUPADO
+    int pid;    // Solo si está OCUPADO
+    
+
+} t_bloque_de_memoria2;
 // =========================================================
 // FUNCIONES DE INICIALIZACION
 // =========================================================
@@ -77,7 +85,7 @@ void unir_bloques_libres(t_bloque_de_memoria* bloque);
 t_segmento* crear_segmento(uint32_t id_segmento, uint32_t base, uint32_t limite);
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento);
 uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria* bloque_libre, int pid, int id_segmento, int tamanio_segmento);
-void liberar_segmento_de_la_memoria(int pid, int id_segmento);
+int liberar_segmento_de_la_memoria(int pid, int id_segmento);
 void eliminar_segmento_de_proceso(t_proceso* proceso, uint32_t id_segmento_a_eliminar);
 
 #endif
