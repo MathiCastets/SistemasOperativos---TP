@@ -8,7 +8,7 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
 
     while(seguir_ejecutando){        
         // --- FECTH --- //
-        log_info(logger, "## PID: %u - FETCH: Program Counter: %u", contexto_actual->pid, contexto_actual->pc);
+        log_info(logger, "## PID: %u - FETCH - Program Counter: %u", contexto_actual->pid, contexto_actual->pc);
 
         //Pide y recibe la instruccion a ejecutar del KMemory
         send_pedir_instruccion(socket_km, contexto_actual->pid, contexto_actual->pc);
@@ -24,7 +24,17 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
         char** instruccion_separada = string_split(instruccion_cruda, " "); //Separa la instruccion en partes
         char* operacion = instruccion_separada[0];
 
-        log_info(logger, "## PID: %d - Ejecutando: %s", contexto_actual->pid, instruccion_cruda);
+        char parametros[256] = "";
+        for(int i = 1; instruccion_separada[i] != NULL; i++) {
+            strcat(parametros, instruccion_separada[i]);
+            if(instruccion_separada[i+1] != NULL) strcat(parametros, " ");
+        }
+
+        if(strlen(parametros) > 0){
+            log_info(logger, "## PID: %d - Ejecutando: %s - %s", contexto_actual->pid, operacion, parametros);
+        } else {
+            log_info(logger, "## PID: %d - Ejecutando: %s", contexto_actual->pid, operacion);
+        }
         
         // --- EXECUTE --- //
         uint32_t valor_pc_previo = contexto_actual->pc;

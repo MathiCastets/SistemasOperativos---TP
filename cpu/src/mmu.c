@@ -83,7 +83,9 @@ bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_
         bytes_leidos += a_leer;
     }
 
-    log_info(logger, "PID: %u - Accion: LEEr - Dir. Fisica Global: %u", pid, dir_fisica_global);
+    uint32_t valor_leido = 0;
+    if(tam <= 4) memcpy(&valor_leido, destino, tam);
+    log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u", pid, dir_fisica_global, valor_leido);
     return true;
 }
 
@@ -119,6 +121,8 @@ bool mmu_escribir(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* origen,
 
     }
 
-    log_info(logger, "PID: %u - Accion: ESCRIBIR - Dir. Fisica Global: %u - Tam: %u", pid, dir_fisica_global, tam);
+    uint32_t valor_escrito = 0;
+    if(tam <= 4) memcpy(&valor_escrito, origen, tam);
+    log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u", pid, dir_fisica_global, valor_escrito);
     return true;
 }
