@@ -5,13 +5,15 @@
 #include "config_kernel.h"
 #include "colas_estado.h"
 #include "iniciar_modulos.h"
+#include "planficador_medio_plazo.h"
 #include "mutexs.h"
 #include <utils/protocolos.h>
 
 #include <stdint.h>
 #include <unistd.h>
 
-#define RESULTADO_EXITOSO 1
+#define SIN_ESPACIO -1
+
 
 typedef struct 
 {
@@ -20,10 +22,10 @@ typedef struct
 }args_planificador_corto_plazo;
 
 typedef struct {
-    t_pcb* pcb;
-    int socket_cpu;
+    int pid;
     int direccion;
     int tamanio;
+    t_log* logger;
 }args_io_stdout;
 
 
@@ -33,13 +35,14 @@ typedef struct {
 } t_args_quantum;
 
 void* planificador_corto_plazo(void *args);
-void* contador_de_tiempo_en_block(void* args);
 void* thread_quantum(void* args);
 void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger);
 void buscar_cpu_usada(int socket);
 void liberar_cpu(int socket);
-t_pcb* preparar_proceso(t_pcb *pcb, t_log *logger, int socket);
-void ejecutar_compactacion(t_log *logger,int socket);
+t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger);
+void ejecutar_compactacion(t_log *logger);
+void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger);
+t_pcb* cmn_obtener_siguiente(void);   // busca el pcb más prioritario en colas_cmn
 void *hilo_asincrono_stdout(void *args);
 
 #endif

@@ -62,7 +62,10 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
         send_mensaje_handshake(socket_ks, handshake_cpu, id_cpu_int);
         log_info(logger, "Conectado a Kernel Scheduler");
     } else {
-        log_error(logger, "Fallo al conectar a Kernel Scheduler");
+        log_error(logger, "Fallo al conectar a Kernel Scheduler. Abortando.");
+        int sockets_a_cerrar[] = {socket_ms, socket_ks};
+        terminar_programa(logger, sockets_a_cerrar, 2);
+        return EXIT_FAILURE;
     }
 
     /*---------------------CONEXION A KERNEL MEMORY---------------------------*/
@@ -85,7 +88,10 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 
         log_info(logger, "Conectado a Kernel Memory. Tam. Max. Seg: %d", tam_max_segmento_global);
     } else {
-        log_error(logger, "Fallo al conectar a Kernel Memory");
+        log_error(logger, "Fallo al conectar a Kernel Memory. Abortando.");
+        int sockets_a_cerrar[] = {socket_km, socket_ks, socket_ms};
+        terminar_programa(logger, sockets_a_cerrar, 3);
+        return EXIT_FAILURE;
     }
 
     /*---------------------CONEXION A KERNEL MEMORY (CONTROL) Y HILO---------------------------*/

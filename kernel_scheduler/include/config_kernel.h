@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 #include <commons/config.h>
 
 typedef enum {
@@ -23,6 +24,9 @@ typedef struct
     t_algoritmo_planificacion algoritmo_planificacion;
     int suspension_timeout;
     int rr_quantum;
+    char** queues_algorithms;
+    int num_queues;
+    bool queue_preemption;
 
 }t_config_kernel_scheduler;
 
@@ -38,5 +42,9 @@ char* obtener_ip_kernel_scheduler();
 t_algoritmo_planificacion obtener_algoritmo_planificacion();
 int obtener_suspension_timeout();
 int obtener_rr_quantum();
+char** obtener_queues_algorithms();
+int    obtener_num_queues();
+bool   obtener_queue_preemption();
+char*  obtener_algoritmo_cola(int prioridad);
 
 #endif

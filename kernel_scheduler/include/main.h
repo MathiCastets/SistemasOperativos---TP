@@ -17,8 +17,9 @@
 #include "colas_estado.h"
 #include "planificador_largo_plazo.h"
 #include "planificador_corto_plazo.h"
+#include "planficador_medio_plazo.h"
 #include "mutexs.h"
 
-
+void* mock_liberador_cpu(void* args);
 
 #endif 
