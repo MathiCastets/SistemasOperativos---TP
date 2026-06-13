@@ -358,16 +358,28 @@ int liberar_segmento_de_la_memoria(int pid, int id_segmento) {
     }
 }
 
-void eliminar_segmento_de_proceso(t_proceso* proceso, uint32_t id_segmento_a_eliminar) {                                                                                                     
-        t_list* tabla = proceso->contexto.tabla_segmentos;                                                                                                                                                     
-                                                                                                                                                                                                               
-        for (int i = 0; i < list_size(tabla); i++) {                                                                                                                                                           
-            t_segmento* segmento = list_get(tabla, i);                                                                                                                                                         
-                                                                                                                                                                                                               
-            if (segmento->id_segmento == id_segmento_a_eliminar) {                                                                                                                                             
-                                                                                                               
-                list_remove_and_destroy_element(tabla, i, free);                                                                                                                                               
-                break;                                                                                                                           
-            }                                                                                                                                                                                                  
-        }                                                                                                                                                                                                      
+void agregar_segmento_a_proceso(int pid, uint32_t id_segmento, uint32_t base_segmento, int tamanio_segmento) {
+    t_proceso *proceso = obtener_proceso_por_pid(pid);
+    if (proceso != NULL) {
+        t_segmento *nuevo_segmento = crear_segmento(id_segmento, base_segmento, base_segmento + tamanio_segmento);
+        list_add(proceso->contexto.tabla_segmentos, nuevo_segmento);
+    } else {
+        log_warning(logger, "No se pudo agregar el segmento: Proceso con PID %d no encontrado.", pid);
     }
+}
+
+void eliminar_segmento_de_proceso(int pid, uint32_t id_segmento_a_eliminar) {
+    t_proceso* proceso = obtener_proceso_por_pid(pid);
+    if (proceso != NULL) {
+        t_list* tabla = proceso->contexto.tabla_segmentos;
+        for (int i = 0; i < list_size(tabla); i++) {
+            t_segmento* segmento = list_get(tabla, i);
+            if (segmento->id_segmento == id_segmento_a_eliminar) {
+                list_remove_and_destroy_element(tabla, i, free);
+                break;
+            }
+        }
+    } else {
+        log_warning(logger, "No se pudo eliminar el segmento: Proceso con PID %d no encontrado.", pid);
+    }
+}

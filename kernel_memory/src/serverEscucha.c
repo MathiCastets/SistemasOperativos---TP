@@ -248,13 +248,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 //  TODO: HACER LOGICA DE COMPACTACION
             }
             else {
-                t_segmento *nuevo_segmento = crear_segmento(id_segmento, base_segmento, base_segmento + tamanio_segmento);
-
-                t_proceso *proceso = obtener_proceso_por_pid(pid);
-                list_add(proceso->contexto.tabla_segmentos, nuevo_segmento);
+                agregar_segmento_a_proceso(pid, id_segmento, base_segmento, tamanio_segmento);
                 log_info(logger, "## PID: %d - Se asigno memoria para el segmento DE ID %d de tamanio %d en la direccion fisica %d", pid, id_segmento, tamanio_segmento, base_segmento);
                 send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
-
             }
             break;
         }
@@ -268,8 +264,14 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "## PID: %d - Pedido de Liberar Memoria - ID Segmento: %d", pid, id_segmento);
 
             int tamanio_liberado = liberar_segmento_de_la_memoria(pid, id_segmento);
-            eliminar_segmento_de_proceso(pid, id_segmento);
-            send_memoria_de_segmento_liberada(socket_cliente, tamanio_liberado);
+            if(tamanio_liberado == -1){
+                log_error(logger, "## PID: %d - Error al liberar segmento de memoria. Segmento no encontrado o ya liberado.", pid);
+            }
+            else {
+                eliminar_segmento_de_proceso(pid, id_segmento);
+                log_info(logger, "## PID: %d - Segmento de ID %d liberado correctamente. Tamaño liberado: %d bytes.", pid, id_segmento, tamanio_liberado);
+                send_memoria_de_segmento_liberada(socket_cliente, tamanio_liberado);
+            }
             break;
         }
         case PEDIDO_LECTURA_EN_MEMORIA:{
