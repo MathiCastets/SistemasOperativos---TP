@@ -101,10 +101,27 @@ void *planificador_corto_plazo(void *args){
             pthread_mutex_unlock(&mutex_colas);
 
             if (pcb == NULL) continue;
+            char* algoritmo_cola = obtener_algoritmo_cola(pcb->prioridad);
+            if (algoritmo_cola == NULL) {
+                log_error(contexto->logger,
+                    "## (%d) No se puede planificar en CMN: prioridad %d fuera de rango",
+                    pcb->pid,
+                    pcb->prioridad
+                );
 
+                if (pcb->ya_esta_inicializado) { //si vamos a matar el proceso por no tener configurado, que libere la estructura de este pcb
+                    pthread_mutex_lock(&mutex_km_req); //muy poco probable que se entre alguna vez por aca, pero mejor tenerlo
+                    send_liberar_estructuras(socket_km_req, pcb->pid);
+                    pthread_mutex_unlock(&mutex_km_req);
+                }
+
+                cambiar_estado(pcb, EXIT);
+                continue;
+            }
             log_info(contexto->logger, "(%d) [CMN] Cola prioridad %d - Algoritmo: %s",
                  pcb->pid, pcb->prioridad,
-                 obtener_algoritmo_cola(pcb->prioridad));
+                 algoritmo_cola;
+            );
 
             pcb = iniciarPcb(pcb, contexto->logger);
             sem_wait(&sem_cpus_libres);
@@ -120,7 +137,7 @@ void *planificador_corto_plazo(void *args){
             send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
 
             //Lanzamos quantum si esta cola tiene RR
-            if(strcmp(obtener_algoritmo_cola(pcb->prioridad),"RR") == 0) {
+            if(strcmp(algoritmo_cola,"RR") == 0) {
                 t_args_quantum* qa = malloc(sizeof(t_args_quantum));
                 qa->pid = pcb->pid;
                 qa->cpu_fd = socket_cpu;

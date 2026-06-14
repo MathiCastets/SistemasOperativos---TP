@@ -88,7 +88,10 @@ bool obtener_queue_preemption() {
 }
 
 char* obtener_algoritmo_cola(int prioridad) {
-    if (config.queues_algorithms == NULL || prioridad < 0 || prioridad >= config.num_queues)
-        return "FIFO";
+
+    if (config.queues_algorithms == NULL) return NULL;
+
+    if(prioridad < 0 || prioridad >= config.num_queues) return NULL;
+    
     return config.queues_algorithms[prioridad];
 }
