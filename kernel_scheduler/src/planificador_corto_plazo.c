@@ -170,24 +170,27 @@ void* atender_ejecucion_proceso(void* args) {
     int vuelve_a_ejecutar = 1;
     while (vuelve_a_ejecutar && !kernel_apagado) {
         if (codp == INTERRUPCION) {
-            int pid_recibido;
-            recv_desalojo_cpu(socket_cpu, &pid_recibido);
-
-            if (obtener_algoritmo_planificacion() == ALGORITMO_CMN) {
-                if(strcmp(obtener_algoritmo_cola(pcb->prioridad), "RR") == 0){
-                    log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
-                } else{
-                    log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
-                }
-            } else {
-                log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
-            }
+            uint32_t pid_recibido;
+            recv_desalojo_quantum(socket_cpu, &pid_recibido);
+            log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
 
             cambiar_estado(pcb, READY);
             liberar_cpu(socket_cpu);
             sem_post(&sem_procesos_ready);
             vuelve_a_ejecutar = 0;
-        } else {
+        }
+        else if (codp == DESALOJO_PRIORIDAD){
+            uint32_t pid_recibido;
+            recv_desalojo_prioridad(socket_cpu, &pid_recibido);
+
+            log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
+
+            cambiar_estado(pcb, READY);
+            liberar_cpu(socket_cpu);
+            sem_post(&sem_procesos_ready);
+            vuelve_a_ejecutar = 0;
+        }
+        else {
             vuelve_a_ejecutar = resolver_syscall(codp, pcb, socket_cpu, logger);
             if (vuelve_a_ejecutar && !kernel_apagado) {
                 if (recv(socket_cpu, &codp, sizeof(op_code), 0) <= 0) {
@@ -765,7 +768,7 @@ void* thread_quantum(void* args) {
             }
         }
         if(dispatch_sigue_activo) {
-            send_desalojo_por_interrupcion(cpu_fd, pid);
+            send_desalojo_quantum(cpu_fd, pid);
         }
         pthread_mutex_unlock(&mutex_cpus);
     }
@@ -864,7 +867,7 @@ void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){
             pcb_nuevo->prioridad
         );
     
-        send_desalojo_por_interrupcion(cpu_a_desalojar->socket, pcb_a_desalojar->pid);
+        send_desalojo_prioridad(cpu_a_desalojar->socket, pcb_a_desalojar->pid);
     }
 
     pthread_mutex_unlock(&mutex_cpus);
