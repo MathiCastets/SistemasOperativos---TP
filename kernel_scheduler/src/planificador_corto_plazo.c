@@ -200,7 +200,10 @@ void* atender_ejecucion_proceso(void* args) {
             uint32_t pid_recibido;
             recv_desalojo_prioridad(socket_cpu, &pid_recibido);
 
-            log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
+            log_debug(logger,
+                "CPU confirmó desalojo por prioridad del PID %d", //no le damos el formato de siempre porque no es un log obligatorio, y si le damos ese puede confundirse con uno, que no seguiria el formato pedido
+                pcb->pid
+            );
 
             cambiar_estado(pcb, READY, false);
             liberar_cpu(socket_cpu);
