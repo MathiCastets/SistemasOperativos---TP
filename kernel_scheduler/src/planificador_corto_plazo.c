@@ -29,7 +29,7 @@ void *planificador_corto_plazo(void *args){
 
         pthread_mutex_lock(&mutex_colas);
         int socket_cpu = tomar_cpu_para_pcb(pcb, NULL);
-        sin_mutex_cambiar_estado(pcb, EXEC);
+        sin_mutex_cambiar_estado(pcb, EXEC, false);
         pthread_mutex_unlock(&mutex_colas);
 
 
@@ -67,7 +67,7 @@ void *planificador_corto_plazo(void *args){
             
             pthread_mutex_lock(&mutex_colas);
             int socket_cpu = tomar_cpu_para_pcb(pcb, &dispatch_id);
-            sin_mutex_cambiar_estado(pcb, EXEC);
+            sin_mutex_cambiar_estado(pcb, EXEC, false);
             pthread_mutex_unlock(&mutex_colas);
 
             send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: CPU
@@ -115,7 +115,7 @@ void *planificador_corto_plazo(void *args){
                     pthread_mutex_unlock(&mutex_km_req);
                 }
 
-                cambiar_estado(pcb, EXIT);
+                cambiar_estado(pcb, EXIT, false);
                 continue;
             }
             log_info(contexto->logger, "(%d) [CMN] Cola prioridad %d - Algoritmo: %s",
@@ -131,7 +131,7 @@ void *planificador_corto_plazo(void *args){
             
             pthread_mutex_lock(&mutex_colas);
             int socket_cpu = tomar_cpu_para_pcb(pcb, &dispatch_id);
-            sin_mutex_cambiar_estado(pcb, EXEC);
+            sin_mutex_cambiar_estado(pcb, EXEC, false);
             pthread_mutex_unlock(&mutex_colas);
 
             send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
@@ -179,7 +179,7 @@ void* atender_ejecucion_proceso(void* args) {
     if (bytes_recv <= 0) {
         log_warning(logger, "La CPU (socket %d) se desconectó o hubo un error en la recepción", socket_cpu);
         liberar_cpu(socket_cpu);
-        cambiar_estado(pcb, EXIT);
+        cambiar_estado(pcb, EXIT, false);
         free(args_exec);
         return NULL;
     }
@@ -191,7 +191,7 @@ void* atender_ejecucion_proceso(void* args) {
             recv_desalojo_quantum(socket_cpu, &pid_recibido);
             log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
 
-            cambiar_estado(pcb, READY);
+            cambiar_estado(pcb, READY, false);
             liberar_cpu(socket_cpu);
             sem_post(&sem_procesos_ready);
             vuelve_a_ejecutar = 0;
@@ -202,7 +202,7 @@ void* atender_ejecucion_proceso(void* args) {
 
             log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
 
-            cambiar_estado(pcb, READY);
+            cambiar_estado(pcb, READY, false);
             liberar_cpu(socket_cpu);
             sem_post(&sem_procesos_ready);
             vuelve_a_ejecutar = 0;
@@ -213,7 +213,7 @@ void* atender_ejecucion_proceso(void* args) {
                 if (recv(socket_cpu, &codp, sizeof(op_code), 0) <= 0) {
                     log_warning(logger, "La CPU (socket %d) se desconectó durante la ejecución", socket_cpu);
                     liberar_cpu(socket_cpu);
-                    cambiar_estado(pcb, EXIT);
+                    cambiar_estado(pcb, EXIT, false);
                     vuelve_a_ejecutar = 0;
                 }
             }
@@ -237,7 +237,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         log_info(logger,"## (%d) - Solicitó syscall: SLEEP", pid_cpu); 
 
-                        cambiar_estado(pcb,BLOCK);
+                        cambiar_estado(pcb,BLOCK, false);
 
 
                         //Controlo el tiempo que el proceso se encuentra bloqueado, dado por archivo
@@ -274,7 +274,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         pcb->direccion_fisica = direccion_fisica;
 
-                        cambiar_estado(pcb,BLOCK);
+                        cambiar_estado(pcb,BLOCK, false);
 
                         pthread_t tid_proceso;
                     
@@ -310,7 +310,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         pcb->direccion_fisica = direccion_fisica;
 
-                        cambiar_estado(pcb,BLOCK);
+                        cambiar_estado(pcb,BLOCK, false);
 
                         pthread_t tid_proceso;
                     
@@ -346,7 +346,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         log_info(logger,"## (%d) - Solicitó syscall: PROCESS_EXIT", pid);
                         log_info(logger, "## (%d) finalizó su ejecución con motivo de EXIT", pid);
 
-                        cambiar_estado(pcb,EXIT);
+                        cambiar_estado(pcb,EXIT, false);
 
                         pthread_mutex_lock(&mutex_km_req);
                         send_liberar_estructuras(socket_km_req, pcb->pid); //TODO Por lado de memoria
@@ -367,7 +367,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     
                     recv_desalojo_cpu(socket_cpu, &pid);
 
-                    cambiar_estado_al_principio(pcb, READY);
+                    cambiar_estado_al_principio(pcb, READY, false);
 
                     sem_post(&sem_procesos_ready);
 
@@ -405,7 +405,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         free(nombre_mutex);
 
-                        cambiar_estado(pcb,READY);
+                        cambiar_estado(pcb,READY, false);
                         sem_post(&sem_procesos_ready);
 
                         liberar_cpu(socket_cpu);
@@ -438,7 +438,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 log_info(logger," ## (%d) Toma el Mutex %s",pcb->pid,mutex->nombre_mutex);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                                cambiar_estado(pcb,READY);
+                                cambiar_estado(pcb,READY, false);
                                 sem_post(&sem_procesos_ready);
 
                             }else{
@@ -448,7 +448,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 list_add(mutex->cola_de_procesos_bloqueados,pcb);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                                cambiar_estado(pcb, BLOCK);
+                                cambiar_estado(pcb, BLOCK, false);
 
 
                                 pthread_t tid_proceso;
@@ -496,9 +496,9 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                            
 
                                     if(pcb_a_despertar->estado == BLOCK){
-                                        cambiar_estado(pcb_a_despertar,READY);
+                                        cambiar_estado(pcb_a_despertar,READY, true);
                                     }else{
-                                        cambiar_estado(pcb_a_despertar,SUSP_READY);
+                                        cambiar_estado(pcb_a_despertar,SUSP_READY, false);
                                         pcb_a_despertar->tiempo_en_suspension = time(NULL);
                                     }
                                     sem_post(&sem_procesos_ready);
@@ -510,7 +510,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 log_info(logger," ## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
                                
 
-                                cambiar_estado(pcb,READY);
+                                cambiar_estado(pcb,READY, false);
                                 sem_post(&sem_procesos_ready);
                             }   
 
@@ -578,7 +578,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                             log_info(logger, "## Fin compactacion");
                             
-                            cambiar_estado_al_principio(pcb, READY);
+                            cambiar_estado_al_principio(pcb, READY, false);
 
                             sem_post(&sem_procesos_ready);
 
@@ -652,7 +652,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         pthread_mutex_unlock(&mutex_colas);
                         sem_post(&sem_procesos_new);
 
-                        cambiar_estado(pcb,READY);
+                        cambiar_estado(pcb,READY, true);
                         sem_post(&sem_procesos_ready);
 
                         liberar_cpu(socket_cpu);                  

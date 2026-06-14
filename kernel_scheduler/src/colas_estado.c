@@ -101,7 +101,7 @@ void loggear_colas_ready() {
     }
 }
 
-void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
+void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption) {
  
     if (pcb->estado == EXIT && nuevo_estado == EXIT) {
         return;
@@ -122,7 +122,10 @@ void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
         if (estado_anterior == READY && pcb->prioridad < num_colas_cmn) list_remove_element(colas_cmn[pcb->prioridad], pcb);
         if (nuevo_estado == READY && pcb->prioridad < num_colas_cmn){
             list_add(colas_cmn[pcb->prioridad], pcb);
-            cmn_verificar_preemption(pcb, logger);
+
+            if(verificar_preemption){
+                cmn_verificar_preemption(pcb, logger);
+            }
         } 
     }
 
@@ -138,13 +141,13 @@ void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado) {
 }
 
 
-void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado){
+void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption){
     pthread_mutex_lock(&mutex_colas);
-    sin_mutex_cambiar_estado(pcb,nuevo_estado);
+    sin_mutex_cambiar_estado(pcb,nuevo_estado, verificar_preemption);
     pthread_mutex_unlock(&mutex_colas);
 }
 //Cuando hacemos cambios de estado por desalojo, deben moverse al principio (lo pide el enunciado) ! por lo que necesitamos esa funcionalidad
-void cambiar_estado_al_principio(t_pcb* pcb, estado_proceso nuevo_estado){
+void cambiar_estado_al_principio(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption){
     pthread_mutex_lock(&mutex_colas);
 
     estado_proceso estado_anterior = pcb->estado;
@@ -162,7 +165,9 @@ void cambiar_estado_al_principio(t_pcb* pcb, estado_proceso nuevo_estado){
     if(obtener_algoritmo_planificacion() == ALGORITMO_CMN){
         if(colas_cmn != NULL && pcb->prioridad < num_colas_cmn && nuevo_estado == READY){
             list_add_in_index(colas_cmn[pcb->prioridad], 0, pcb);
-            cmn_verificar_preemption(pcb, logger);
+            if(verificar_preemption){
+                cmn_verificar_preemption(pcb, logger);
+            }
         }
     }
 
