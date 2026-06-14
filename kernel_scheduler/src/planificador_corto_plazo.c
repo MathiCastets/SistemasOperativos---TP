@@ -500,11 +500,12 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                                     if(pcb_a_despertar->estado == BLOCK){
                                         cambiar_estado(pcb_a_despertar,READY, true);
+                                        sem_post(&sem_procesos_ready);
                                     }else{
                                         cambiar_estado(pcb_a_despertar,SUSP_READY, false);
                                         pcb_a_despertar->tiempo_en_suspension = time(NULL);
+                                        sem_post(&sem_revisar_desuspension);
                                     }
-                                    sem_post(&sem_procesos_ready);
 
                                 }else{
                                     mutex->pid_duenio_del_mutex = -1;
