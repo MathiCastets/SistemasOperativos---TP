@@ -535,7 +535,7 @@ char* recibir_instruccion(int socket){ //Recibe el texto que representa la instr
 
     return instruccion;
 }
-
+/*
 bool recv_dispatch(int socket, int *pid) { //Recibe el mensaje del scheduler para ordenarle a la CPU la ejecucion de un proceso
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false; //Control de errores
@@ -545,18 +545,12 @@ bool recv_dispatch(int socket, int *pid) { //Recibe el mensaje del scheduler par
     
     destruir_payload(payload);
     return true;
-}
+}*/
    
-bool send_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop){ //Para comunicarle al scheduler el proceso desalojado
+bool send_motivo_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop){ //Para comunicarle al scheduler el proceso desalojado
     t_paquete* paquete = crear_paquete(cop);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
     return enviar_paquete(paquete, socket_ks);
-}
-
-bool send_exit_proceso(int socket, uint32_t pid){
-    t_paquete* paquete = crear_paquete(PROCESS_EXIT);
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    return enviar_paquete(paquete,socket);
 }
 
 /*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
@@ -1235,7 +1229,7 @@ bool recv_fin_compactacion_kernel_memory(int socket){
 }
 
 bool send_desalojo_cpu(int socket, int pid){
-    t_paquete *paquete = crear_paquete(DESALOJO);    
+    t_paquete *paquete = crear_paquete(DESALOJO_COMPACTACION);    
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
 

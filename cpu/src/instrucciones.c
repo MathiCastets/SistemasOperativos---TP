@@ -126,7 +126,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             log_info(logger, "EXECUTE: Ejecutando MUTEX_UNLOCK | Mutex: %s", nombre_mutex);
             return finalizar_por_syscall(contexto, socket_km);
         }
-        else if (strcmp(operacion, "MEM_ALLOC") == 0) { //TODO
+        else if (strcmp(operacion, "MEM_ALLOC") == 0) {
             // MEM_ALLOC (Id del Segmento, Tamaño)
             int id_segmento = atoi(instruccion_separada[1]); 
             int tam = atoi(instruccion_separada[2]);
@@ -135,7 +135,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
 
             return finalizar_por_syscall(contexto, socket_km);
         }
-        else if (strcmp(operacion, "MEM_FREE") == 0) {//TODO
+        else if (strcmp(operacion, "MEM_FREE") == 0) {
             // MEM_FREE (Id del Segmento)
             int id_segmento = atoi(instruccion_separada[1]);
 
@@ -251,7 +251,7 @@ bool finalizar_por_syscall(t_contexto* contexto, int socket_km){
 bool manejar_seg_fault(t_log* logger, t_contexto* contexto, int socket_ks){
     log_error(logger, "## PID: %u - Error: Segmentation Fault", contexto->pid);
 
-    send_exit_proceso(socket_ks, contexto->pid);
+    send_exit_cpu(socket_ks, contexto->pid);
     
     return false;
 }

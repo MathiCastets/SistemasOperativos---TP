@@ -167,11 +167,10 @@ bool recv_contexto(int socket, t_contexto** contexto_ptr);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
 
-bool recv_dispatch(int socket, int *pid); //DEPRECADO, USA "send_executar_proceso_en_cpu"
+//bool recv_dispatch(int socket, int *pid); //DEPRECADO, USA "send_executar_proceso_en_cpu"
 
 //TODO CORREGIRLO
-bool send_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop);
-bool send_exit_proceso(int socket, uint32_t pid);
+//bool send_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop);
 
 
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
@@ -265,6 +264,7 @@ bool send_mem_free_cpu(int socket,int pid,int id_segmento);
 bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
 
 bool send_desalojo_cpu(int socket, int pid);
+bool send_motivo_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop);
 bool recv_desalojo_cpu(int socket, int *pid);
 // ==============================Kernel Scheduler(CORTO PLAZO) <-> CPU============================================
 

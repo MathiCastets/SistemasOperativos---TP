@@ -112,7 +112,7 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
 
         if(cop == EXECUTE_PROC){
             int pid;
-            recv_dispatch(socket_ks, &pid); //Recibo el PID desde el scheduler
+            recv_executar_proceso_en_cpu(socket_ks, &pid); //Recibo el PID desde el scheduler
             log_info(logger, "PID recibido del Scheduler: %d", pid);
 
             //Pide y recibe el contexto del KMemory
