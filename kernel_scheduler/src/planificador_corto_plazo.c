@@ -615,7 +615,23 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         log_info(logger,"##Llego un proceso con una prioridad (%d)\n", prioridad);
                         
-                        
+                        //Validamos si estamos usando cola multinivel, y si la prioridad esta en el rango permitido
+                        if (obtener_algoritmo_planificacion() == ALGORITMO_CMN){
+                            if(prioridad < 0 || prioridad >= obtener_num_queues()){
+                                    log_error(logger,
+                                    "## (%d) INIT_PROC rechazado: prioridad %d fuera de rango CMN [0, %d]",
+                                    pid,
+                                    prioridad,
+                                    obtener_num_queues() - 1
+                                );
+
+                                free(path);
+
+                                send_executar_proceso_en_cpu(socket_cpu, pcb->pid); //Lo mando par que siga ejecutando el proceso padre, esto no deberia de bloquearlo
+                                return 1;
+                            }
+                        }
+
                         pthread_mutex_lock(&pids);
                         contador_pid++;
                         nuevo_pid = contador_pid;
