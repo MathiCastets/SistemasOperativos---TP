@@ -172,7 +172,9 @@ void cambiar_estado_al_principio(t_pcb* pcb, estado_proceso nuevo_estado){
         estado_a_string(nuevo_estado)
     );
 
-    loggear_colas_ready();
+    if (nuevo_estado == READY) {
+        loggear_colas_ready();
+    }
 
     pthread_mutex_unlock(&mutex_colas);
 }
