@@ -24,7 +24,7 @@ void *planificador_largo_plazo(void *args){
         t_pcb* pcb= list_remove(cola_new,0);
         pthread_mutex_unlock(&mutex_colas); //Desbloqueo para que otro hilo lo pueda usar
 
-        cambiar_estado(pcb,READY);
+        cambiar_estado(pcb,READY,true); //verificamos preemption (si corresponde)
         
         log_info(contexto->logger, "(%d) Proceso entrando a la cola de ready desde largo plazo a corto plazo",pcb->pid);
 
@@ -124,7 +124,7 @@ void vaciar_y_finalizar_cola(t_list* cola){
             send_liberar_estructuras(socket_km_req, pcb->pid);
         }
 
-        sin_mutex_cambiar_estado(pcb, EXIT);
+        sin_mutex_cambiar_estado(pcb, EXIT, false);
 
         log_info(logger, "## (%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
     }

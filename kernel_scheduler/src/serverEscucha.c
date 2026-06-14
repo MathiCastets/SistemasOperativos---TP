@@ -101,14 +101,16 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
                 pthread_mutex_unlock(&mutex_colas);
 
                 if(pcb !=NULL){
-                    cambiar_estado(pcb,READY);
+                    cambiar_estado(pcb,READY, true);
                     sem_post(&sem_procesos_ready);
                 }else{
                     pcb = find_by_pid(cola_susp_block,pid);
-                    if(pcb) cambiar_estado(pcb,SUSP_READY);
-                    pcb->tiempo_en_suspension = time(NULL);
-                    sem_post(&sem_revisar_desuspension);
-                    //sem_post(&sem_procesos_susp_ready);
+                    if(pcb != NULL){
+                        cambiar_estado(pcb, SUSP_READY, false);
+                        pcb->tiempo_en_suspension = time(NULL); //devuelve el timestamp actual del sistema
+                        sem_post(&sem_revisar_desuspension);
+                        //sem_post(&sem_procesos_susp_ready);
+                    }
                 }
 
                 break;

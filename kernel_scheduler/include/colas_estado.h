@@ -40,8 +40,11 @@ void colas_cmn_inicializar(int n);
 void colas_cmn_destruir();
 t_pcb *find_by_pid(t_list *list, int pid);
 
-void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado);
-void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado);
+void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption);
+void cambiar_estado_al_principio(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption);
+void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption);
+
+
 void loggear_colas_ready();
 
 #endif
