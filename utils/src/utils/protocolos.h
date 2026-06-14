@@ -46,6 +46,7 @@ typedef enum{
     FETCH_INSTRUCCION,
     INTERRUPCION,
     PROCESS_EXIT,
+    DESALOJO_PRIORIDAD,
 
     //Mensaje entre largo plazo y kernel memory
     BLUE_SCREEN,
@@ -172,6 +173,11 @@ char* recibir_instruccion(int socket);
 //TODO CORREGIRLO
 //bool send_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop);
 
+bool send_desalojo_quantum(int socket, uint32_t pid);
+bool recv_desalojo_quantum(int socket, uint32_t *pid);
+
+bool send_desalojo_prioridad(int socket, uint32_t pid);
+bool recv_desalojo_prioridad(int socket, uint32_t *pid);
 
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
 bool send_blue_screen(int socket);
@@ -264,7 +270,6 @@ bool send_mem_free_cpu(int socket,int pid,int id_segmento);
 bool recv_mem_free_cpu(int socket, int *pid, int *id_segmento);
 
 bool send_desalojo_cpu(int socket, int pid);
-bool send_motivo_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop);
 bool recv_desalojo_cpu(int socket, int *pid);
 // ==============================Kernel Scheduler(CORTO PLAZO) <-> CPU============================================
 

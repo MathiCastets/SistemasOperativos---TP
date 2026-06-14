@@ -547,10 +547,39 @@ bool recv_dispatch(int socket, int *pid) { //Recibe el mensaje del scheduler par
     return true;
 }*/
    
-bool send_motivo_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop){ //Para comunicarle al scheduler el proceso desalojado
-    t_paquete* paquete = crear_paquete(cop);
+bool send_desalojo_quantum(int socket, uint32_t pid){
+    t_paquete* paquete = crear_paquete(INTERRUPCION);
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    return enviar_paquete(paquete, socket_ks);
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_desalojo_quantum(int socket, uint32_t* pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+    *pid = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+bool send_desalojo_prioridad(int socket, uint32_t pid) {
+    t_paquete* paquete = crear_paquete(DESALOJO_PRIORIDAD);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_desalojo_prioridad(int socket, uint32_t *pid) {
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+    *pid = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+    return true;
 }
 
 /*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
@@ -1412,6 +1441,22 @@ bool recv_nuevo_memstick(int socket, char** ip, char** puerto, uint32_t* base, u
     *base = obtener_un_uint32(payload, &offset);
     *limite = obtener_un_uint32(payload, &offset);
 
+    destruir_payload(payload);
+    return true;
+}
+
+bool send_suspender_proceso(int socket, int pid){
+    t_paquete *paquete = crear_paquete(SUSPENDER_PROCESO);
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    return enviar_paquete(paquete,socket);
+}
+
+bool recv_suspender_proceso(int socket, int *pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+    int offset = 0;
+
+    *pid = obtener_un_entero(payload,&offset);
     destruir_payload(payload);
     return true;
 }
