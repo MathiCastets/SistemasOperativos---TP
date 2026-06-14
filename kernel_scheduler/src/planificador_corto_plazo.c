@@ -120,7 +120,7 @@ void *planificador_corto_plazo(void *args){
             }
             log_info(contexto->logger, "(%d) [CMN] Cola prioridad %d - Algoritmo: %s",
                  pcb->pid, pcb->prioridad,
-                 algoritmo_cola;
+                 algoritmo_cola
             );
 
             pcb = iniciarPcb(pcb, contexto->logger);
