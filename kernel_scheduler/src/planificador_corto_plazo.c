@@ -824,24 +824,49 @@ t_pcb* cmn_obtener_siguiente(void){
     return NULL;
 }
 
-//Busca entre las CPU en uso si alguna tiene un proceso con menor prioridad que el que buscamos correr para desalojarlo
+// Busca entre las CPU en uso el proceso menos prioritario que pueda ser desalojado.
 // IMPORTANTE: Se debe llamar con mutex_colas ya tomado
 void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){ 
     if(!obtener_queue_preemption()) return;
 
     pthread_mutex_lock(&mutex_cpus);
-    for(int i = 0;i<list_size(cpus_usadas);i++){
-        t_cpu_usadas* cpu = list_get(cpus_usadas, i);
+    t_cpu_usadas* cpu_a_desalojar = NULL;
+    t_pcb* pcb_a_desalojar = NULL;
 
-        // No bloqueamos mutex_colas porque ya lo tiene quien nos llamó (sin_mutex_cambiar_estado)
+    for(int i = 0; i < list_size(cpus_usadas); i++){
+        t_cpu_usadas* cpu = list_get(cpus_usadas, i);
         t_pcb* pcb_ejecutando = find_by_pid(cola_exec, cpu->pid);
-    
-        if(pcb_ejecutando != NULL && pcb_nuevo->prioridad < pcb_ejecutando->prioridad) {
-            log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria por el proceso (%d) con prioridad %d", pcb_ejecutando->pid, pcb_ejecutando->prioridad, pcb_nuevo->pid, pcb_nuevo->prioridad);
-            send_desalojo_por_interrupcion(cpu->socket, pcb_ejecutando->pid);
-            break;
-        }   
+
+        if(pcb_ejecutando == NULL) continue;
+
+        bool es_menos_prioritario_que_nuevo = pcb_nuevo->prioridad < pcb_ejecutando->prioridad;
+
+        if(!es_menos_prioritario_que_nuevo) {
+            continue;
+        }
+
+        if(cpu_a_desalojar == NULL && pcb_a_desalojar == NULL){ //Con chequear uno nos alcanza, pero con el fin de ser mas declarativo dejo ambos
+            pcb_a_desalojar = pcb_ejecutando;
+            cpu_a_desalojar = cpu;
+        }
+        else if(pcb_ejecutando->prioridad > pcb_a_desalojar->prioridad){
+            pcb_a_desalojar = pcb_ejecutando;
+            cpu_a_desalojar = cpu;
+        }
     }
+
+    if(cpu_a_desalojar != NULL && pcb_a_desalojar != NULL){ //Con validar uno alcanza, pero pongo ambos por declaratividad
+        log_info(logger,
+            "## (%d) Prioridad: %d - Desalojado por cola más prioritaria por el proceso (%d) con prioridad %d",
+            pcb_a_desalojar->pid,
+            pcb_a_desalojar->prioridad,
+            pcb_nuevo->pid,
+            pcb_nuevo->prioridad
+        );
+    
+        send_desalojo_por_interrupcion(cpu_a_desalojar->socket, pcb_a_desalojar->pid);
+    }
+
     pthread_mutex_unlock(&mutex_cpus);
 
 }
