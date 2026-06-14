@@ -53,16 +53,29 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log *logger, t_co
             if (bytes_recibidos > 0 && cop == INTERRUPCION)
             { // Si hay una interrupcion
                 obtener_op_code(socket_ks);
-                void *payload = obtener_payload(socket_ks);
-                if (payload)
-                    free(payload);
+                uint32_t pid_desalojo;
+                recv_desalojo_quantum(socket_ks, &pid_desalojo);
 
-                log_info(logger, "## Interrupción recibida");
+                log_info(logger, "## Interrupción recibida por fin de quantum para PID %u", pid_desalojo);
                 // Mismo flujo que la syscall: guardamos contexto y devolvemos PID
                 send_contexto(socket_km, contexto_actual);
-                send_desalojo_por_interrupcion(socket_ks, contexto_actual->pid);
+                send_desalojo_quantum(socket_ks, contexto_actual->pid);
 
                 seguir_ejecutando = false; // Rompemos el bucle
+            }
+            else if (bytes_recibidos > 0 && cop == DESALOJO_PRIORIDAD)
+            {
+                obtener_op_code(socket_ks);
+
+                uint32_t pid_desalojo;
+                recv_desalojo_prioridad(socket_ks, &pid_desalojo);
+
+                log_info(logger, "## Desalojo recibido por cola más prioritaria para PID %u", pid_desalojo);
+
+                send_contexto(socket_km, contexto_actual);
+                send_desalojo_prioridad(socket_ks, contexto_actual->pid);
+
+                seguir_ejecutando = false;
             }
             else if (bytes_recibidos > 0 && cop == DESALOJO)
             {
