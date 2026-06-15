@@ -19,6 +19,9 @@ typedef struct t_mutex_scheduler{
     int pid_duenio_del_mutex;
     t_list* cola_de_procesos_bloqueados;
 
+    void (*agregar_bloqueado)(struct t_mutex_scheduler* self, t_pcb* pcb);
+    t_pcb* (*remover_siguiente_bloqueado)(struct t_mutex_scheduler* self);
+    t_pcb* (*obtener_bloqueado_mas_prioritario)(struct t_mutex_scheduler* self);
     int(*calcular_prioridad_donada)(struct t_mutex_scheduler* self, int pid_duenio, int prioridad_actual);
 
 }t_mutex_scheduler;
@@ -26,9 +29,6 @@ typedef struct t_mutex_scheduler{
 void mutexs_iniciar();
 t_mutex_scheduler *buscar_mutex(t_list *list, char* nombre);
 t_mutex_scheduler* crear_mutex(char *nombre);
-void mutex_agregar_bloqueado(t_mutex_scheduler* mutex, t_pcb* pcb);
-t_pcb* mutex_remover_siguiente_bloqueado(t_mutex_scheduler* mutex);
-t_pcb* mutex_obtener_bloqueado_mas_prioritario(t_mutex_scheduler* mutex);
 
 int mutex_calcular_prioridad_heredada(t_list* mutexs, int pid_duenio, int prioridad_base);
 

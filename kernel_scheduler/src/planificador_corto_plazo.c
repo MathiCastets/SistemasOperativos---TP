@@ -453,7 +453,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                     mutex->pid_duenio_del_mutex
                                 );
 
-                                mutex_agregar_bloqueado(mutex, pcb);
+                                mutex->agregar_bloqueado(mutex, pcb);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
                                 pthread_mutex_lock(&mutex_colas);
@@ -522,7 +522,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                           }else{
 
                             if(mutex->pid_duenio_del_mutex == pcb->pid){
-                                t_pcb *pcb_a_despertar = mutex_remover_siguiente_bloqueado(mutex);
+                                t_pcb *pcb_a_despertar = mutex->remover_siguiente_bloqueado(mutex);
                                 if(pcb_a_despertar == NULL){
                                     mutex->pid_duenio_del_mutex = -1;
                                 }
