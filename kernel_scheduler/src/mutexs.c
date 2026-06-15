@@ -14,7 +14,7 @@ static void mutex_agregar_bloqueado_impl(t_mutex_scheduler* self, t_pcb* pcb){
     for(int i = 0; i < list_size(self->cola_de_procesos_bloqueados); i++){
         t_pcb* actual = list_get(self->cola_de_procesos_bloqueados, i);
 
-        if(pcb->temp_prioridad < actual->temp_prioridad){
+        if(pcb->temp_prioridad < actual->temp_prioridad){ //al no hacer <= hacemos que, si hay empate, conserve el que ya estaba, respetando el fifo (tal como pide la consigna)
             posicion = i;
             break;
         }
