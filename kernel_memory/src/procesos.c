@@ -43,6 +43,7 @@ void eliminar_proceso_de_lista(uint32_t pid) {
         }
 
         list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
+        pthread_mutex_destroy(&proceso->contexto.mutex_tabla_segmentos);
         free(proceso->path_instrucciones);
         free(proceso);
         log_info(logger, "## PID: %d - Estructuras del proceso liberadas", pid);
@@ -79,7 +80,7 @@ t_contexto* crear_contexto(int pid) {
     contexto->ax = contexto->bx = contexto->cx = contexto->dx = 0;
     contexto->eax = contexto->ebx = contexto->ecx = contexto->edx = 0;
     contexto->si = contexto->di = 0;
-    contexto->tabla_segmentos = list_create();
+    inicializar_lista_segmentos(contexto);
     return contexto;
 }
 

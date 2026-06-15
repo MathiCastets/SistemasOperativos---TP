@@ -479,7 +479,7 @@ bool recv_contexto(int socket, t_contexto** contexto_ptr){
     int offset = 0;
 
     t_contexto* contexto = malloc(sizeof(t_contexto));
-    contexto->tabla_segmentos = list_create();
+    inicializar_lista_segmentos(contexto);
     
     //Desempaquetacion de PID y PC
     contexto->pid = obtener_un_uint32(payload, &offset);

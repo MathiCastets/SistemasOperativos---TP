@@ -158,11 +158,11 @@ void agregar_bloque_libre_a_lista(int tamanio) {
         list_add(lista_bloques_de_memoria, bloque_libre);
         log_trace(logger, "Nuevo bloque libre creado: Base = %d, Límite = %d", bloque_libre->base, bloque_libre->limite);
     }
-    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
-
+    
     if (bloque_libre != NULL) {
         unir_bloques_libres(bloque_libre);
     }
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
 }
 
 int calcular_tamanio_bloque(t_bloque_de_memoria* bloque) {
@@ -171,21 +171,18 @@ int calcular_tamanio_bloque(t_bloque_de_memoria* bloque) {
 
 int obtener_espacio_libre_total_en_memoria() {
     int total_libre = 0;
-    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
     for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
         t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
         if(bloque->tipo == LIBRE) {
             total_libre += calcular_tamanio_bloque(bloque);
         }
     }
-    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
     return total_libre;
 }
 
 t_bloque_de_memoria* obtener_bloque_libre_mas_grande() {
     t_bloque_de_memoria* bloque_mas_grande = NULL;
 
-    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
     
     t_list* bloques_libres = list_filter(lista_bloques_de_memoria, _es_bloque_libre);
     if (!list_is_empty(bloques_libres)) {
@@ -193,7 +190,6 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_grande() {
     }
     list_destroy(bloques_libres);
 
-    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
 
     return bloque_mas_grande;
 }
@@ -201,7 +197,6 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_grande() {
 t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio_segmento) {
     t_bloque_de_memoria* bloque_elegido = NULL;
 
-    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
     
     tamanio_segmento_buscado = tamanio_segmento;
     t_list* bloques_validos = list_filter(lista_bloques_de_memoria, _es_bloque_libre_y_mayor_o_igual);
@@ -210,13 +205,11 @@ t_bloque_de_memoria* obtener_bloque_libre_mas_chico_mayor_a_segmento(int tamanio
     }
     list_destroy(bloques_validos);
 
-    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
 
     return bloque_elegido;
 }
 
 void unir_bloques_libres(t_bloque_de_memoria* bloque) {
-    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
 
     int index = -1;
     for(int i = 0; i < list_size(lista_bloques_de_memoria); i++) {
@@ -227,7 +220,6 @@ void unir_bloques_libres(t_bloque_de_memoria* bloque) {
     }
 
     if (index == -1 || bloque->tipo != LIBRE) {
-        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
         return;
     }
 
@@ -250,8 +242,6 @@ void unir_bloques_libres(t_bloque_de_memoria* bloque) {
             free(bloque);
         }
     }
-
-    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
 }
 
 // =========================================================
@@ -267,6 +257,7 @@ t_segmento* crear_segmento(uint32_t id_segmento, uint32_t base, uint32_t limite)
 }
 
 int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
     int espacio_libre_total_en_memoria = obtener_espacio_libre_total_en_memoria();
     t_bloque_de_memoria *bloque_libre_mas_grande = NULL;
     t_bloque_de_memoria *bloque_libre_mas_chico_mayor_a_segmento = NULL;
@@ -274,6 +265,7 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
     if (espacio_libre_total_en_memoria < tamanio_segmento) { // si el espacio libre total en memoria < tamanio_segmento
         // NO HAY ESPACIO EN MEMORIA, devolver opcode SIN_ESPACIO (segun el issue de facu este escenario no lo van a testear)
         log_error(logger, "No hay espacio suficiente en memoria para asignar el segmento. Espacio libre total: %d bytes, Tamaño del segmento: %d bytes", espacio_libre_total_en_memoria, tamanio_segmento);
+        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
         return -1;
     }
 
@@ -283,6 +275,7 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
             // DISPARAR COMPACTACION: implementar despues
             /* code */
             log_error(logger, "compactacion necesaria pero no implementada");
+            pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
             return -1;
         }
         else { // sino (si el hueco mas grande es >= tamanio_segmento --> en algun bloque libre (hueco) el segmento sí va a entrar)
@@ -291,16 +284,19 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
                 bloque_libre_mas_chico_mayor_a_segmento = obtener_bloque_libre_mas_chico_mayor_a_segmento(tamanio_segmento);
 
                 base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_chico_mayor_a_segmento, pid, id_segmento, tamanio_segmento);
+                pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
                 agregar_segmento_a_proceso(pid, id_segmento, base_nuevo_segmento, tamanio_segmento);
                 return base_nuevo_segmento;
             }
             else if (string_equals_ignore_case(obtener_allocation_strategy(), "WORST")) { // hueco mas grande ya calculado al ppio
                 base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_grande, pid, id_segmento, tamanio_segmento);
+                pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
                 agregar_segmento_a_proceso(pid, id_segmento, base_nuevo_segmento, tamanio_segmento);
                 return base_nuevo_segmento;
             }
             else {
                 log_error(logger, "Algoritmo de asignación desconocido: %s", obtener_allocation_strategy());
+                pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
                 return -1;
             }
         }
@@ -308,7 +304,6 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
 }
 
 uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria *bloque, int pid, int id_segmento, int tamanio_segmento) {
-    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
     bloque->tipo = OCUPADO;
     bloque->pid = pid;
     bloque->id_segmento = id_segmento;
@@ -326,7 +321,6 @@ uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria *bloque, int pid, 
         list_iterator_destroy(iterador);
         bloque->limite = bloque->base + tamanio_segmento; // ajustar el límite del bloque ocupado al tamaño del segmento
     }
-    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
     return bloque->base; // Retorna la dirección física absoluta donde se colocó el segmento
 }
 
@@ -348,14 +342,16 @@ int liberar_espacio_de_la_memoria(int pid, int id_segmento) {
         bloque_a_liberar->tipo = LIBRE;
         bloque_a_liberar->pid = -1;
         bloque_a_liberar->id_segmento = -1;
-        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
         unir_bloques_libres(bloque_a_liberar);
+        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
         eliminar_segmento_de_proceso(pid, id_segmento);
         log_info(logger, "PID: %d - Segmento: %d liberado correctamente (tamaño: %d bytes).", pid, id_segmento, tamanio_liberado);
+       
         return tamanio_liberado;
     } else {
-        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+        
         log_warning(logger, "No se encontró el segmento %d del PID %d para liberar.", id_segmento, pid);
+        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
         return -1;
     }
 }
@@ -364,7 +360,9 @@ void agregar_segmento_a_proceso(int pid, uint32_t id_segmento, uint32_t base_seg
     t_proceso *proceso = obtener_proceso_por_pid(pid);
     if (proceso != NULL) {
         t_segmento *nuevo_segmento = crear_segmento(id_segmento, base_segmento, base_segmento + tamanio_segmento);
+        pthread_mutex_lock(&proceso->contexto.mutex_tabla_segmentos);
         list_add(proceso->contexto.tabla_segmentos, nuevo_segmento);
+        pthread_mutex_unlock(&proceso->contexto.mutex_tabla_segmentos);
     } else {
         log_warning(logger, "No se pudo agregar el segmento: Proceso con PID %d no encontrado.", pid);
     }
@@ -375,6 +373,7 @@ void eliminar_segmento_de_proceso(int pid, uint32_t id_segmento_a_eliminar) {
     t_proceso* proceso = obtener_proceso_por_pid(pid);
     if (proceso != NULL) {
         t_list* tabla = proceso->contexto.tabla_segmentos;
+        pthread_mutex_lock(&proceso->contexto.mutex_tabla_segmentos);
         for (int i = 0; i < list_size(tabla); i++) {
             t_segmento* segmento = list_get(tabla, i);
             if (segmento->id_segmento == id_segmento_a_eliminar) {
@@ -382,6 +381,7 @@ void eliminar_segmento_de_proceso(int pid, uint32_t id_segmento_a_eliminar) {
                 break;
             }
         }
+        pthread_mutex_unlock(&proceso->contexto.mutex_tabla_segmentos);
     } else {
         log_warning(logger, "No se pudo eliminar el segmento: Proceso con PID %d no encontrado.", pid);
     }
