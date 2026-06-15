@@ -70,8 +70,8 @@ bool comparador_prioridad_y_tiempo(void* a, void* b){
     t_pcb* pcb1 = (t_pcb*) a;
     t_pcb* pcb2 = (t_pcb*) b;
 
-    if(pcb1->prioridad != pcb2->prioridad){
-        return pcb1->prioridad < pcb2->prioridad; 
+    if(pcb1->temp_prioridad != pcb2->temp_prioridad){
+        return pcb1->temp_prioridad < pcb2->temp_prioridad; 
     }else{
         return pcb1->tiempo_en_suspension < pcb2->tiempo_en_suspension;
     }
