@@ -46,6 +46,7 @@ t_pcb *find_by_pid_en_colas(int pid);
 void cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption);
 void cambiar_estado_al_principio(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption);
 void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, bool verificar_preemption);
+void reubicar_pcb_ready_por_prioridad(t_pcb* pcb, int prioridad_anterior, bool verificar_preemption);
 
 
 void loggear_colas_ready();

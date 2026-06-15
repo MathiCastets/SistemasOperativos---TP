@@ -437,7 +437,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         }else{
 
-                            if(mutex->pid_duenio_del_mutex == -1){
+                            if(mutex->pid_duenio_del_mutex == -1){ //no tiene dueño, lo puede tomar
                                 mutex->pid_duenio_del_mutex = pcb->pid;
                                 log_info(logger," ## (%d) Toma el Mutex %s",pcb->pid,mutex->nombre_mutex);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
@@ -445,7 +445,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 cambiar_estado(pcb,READY, false);
                                 sem_post(&sem_procesos_ready);
 
-                            }else{
+                            }else{ //el mutex ya tiene dueño, tiene que esperar
                                 int pid_duenio = mutex->pid_duenio_del_mutex;
 
                                 log_info(logger,
@@ -472,8 +472,13 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                         pid_duenio
                                     );
                                 }
-                                else if(pcb->temp_prioridad < pcb_duenio->temp_prioridad){
+                                else if(pcb->temp_prioridad < pcb_duenio->temp_prioridad){ //mientras espera, le asignamos a quien esta usando el mutex la prioridad mayor que tiene quien esta esperando
+                                    int prioridad_anterior = pcb_duenio->temp_prioridad;
+
                                     pcb_duenio->set_temp_prioridad(pcb_duenio, pcb->temp_prioridad, logger);
+
+                                    reubicar_pcb_ready_por_prioridad(pcb_duenio, prioridad_anterior, true);
+
                                 }
                                 pthread_mutex_unlock(&mutex_colas);
 

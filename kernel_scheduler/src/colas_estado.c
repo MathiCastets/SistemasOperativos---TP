@@ -244,3 +244,26 @@ void colas_cmn_destruir(){
     free(colas_cmn);
     colas_cmn = NULL;
 }
+
+//Lo removemos de la cola en la que estaba y lo agregamos en la nueva que pertenece!
+//PRECONDICION: llamar siempre con mutex_colas tomado
+void reubicar_pcb_ready_por_prioridad(t_pcb* pcb, int prioridad_anterior, bool verificar_preemption){
+    if(pcb == NULL) return;
+    if(obtener_algoritmo_planificacion() != ALGORITMO_CMN || colas_cmn == NULL) return;
+    if(pcb->estado != READY) return;
+    if(prioridad_anterior == pcb->temp_prioridad) return;
+
+    if(prioridad_anterior >= 0 && prioridad_anterior < num_colas_cmn){ //validacion casi innecesaria, siempre deberia de estar en este rango, pero mejor cuidarlo por las dudas
+        list_remove_element(colas_cmn[prioridad_anterior], pcb);
+    }
+
+    if(pcb->temp_prioridad >= 0 && pcb->temp_prioridad < num_colas_cmn){
+        list_add(colas_cmn[pcb->temp_prioridad], pcb);
+
+        if(verificar_preemption){
+            cmn_verificar_preemption(pcb, logger);
+        }
+    }
+
+    loggear_colas_ready();
+}
