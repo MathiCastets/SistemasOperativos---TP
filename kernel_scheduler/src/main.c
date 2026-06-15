@@ -85,9 +85,14 @@ int main(int argc, char* argv[]) {
     t_pcb* pcb0 = pcb_crear(0, argv[2], 0);
 
     pthread_mutex_lock(&mutex_colas);
+      log_error(logger,"hola11");
     list_add(cola_new,pcb0);
     pcb0->ya_esta_inicializado = true;
+      log_error(logger,"hola2");
     pthread_mutex_unlock(&mutex_colas);
+      log_error(logger,"hola3");
+
+    log_error(logger,"hola4");
 
     sem_post(&sem_procesos_new);
 
