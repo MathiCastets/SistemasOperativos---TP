@@ -9,7 +9,7 @@ t_list* cola_exec;
 t_list* cola_exit;
 t_list* cola_block;
 t_list* cola_susp_block;
-
+t_list* colas_de_estado;
 t_list* cola_susp_ready;
 
 t_list** colas_cmn = NULL;

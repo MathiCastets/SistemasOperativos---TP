@@ -409,12 +409,14 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         free(nombre_mutex);
 
-                        cambiar_estado(pcb,READY, false);
-                        sem_post(&sem_procesos_ready);
+                        //cambiar_estado(pcb,READY, false);
+                        //sem_post(&sem_procesos_ready);
 
-                        liberar_cpu(socket_cpu);
+                        //liberar_cpu(socket_cpu);
 
-                        return 0;
+                        send_executar_proceso_en_cpu(socket_cpu,pcb->pid);
+
+                        return 1;
                     }
 
                     case MUTEX_LOCK:{
@@ -442,8 +444,10 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 log_info(logger," ## (%d) Toma el Mutex %s",pcb->pid,mutex->nombre_mutex);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                                cambiar_estado(pcb,READY, false);
-                                sem_post(&sem_procesos_ready);
+                                //cambiar_estado(pcb,READY, false);
+                                //sem_post(&sem_procesos_ready);
+                                send_executar_proceso_en_cpu(socket_cpu,pcb->pid);
+                                return 1;
 
                             }else{ //el mutex ya tiene dueño, tiene que esperar
                                 int pid_duenio = mutex->pid_duenio_del_mutex;
@@ -547,19 +551,21 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                                 log_info(logger," ## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
 
-                                cambiar_estado(pcb,READY, false);
-                                sem_post(&sem_procesos_ready);
+                                //cambiar_estado(pcb,READY, false);
+                                //sem_post(&sem_procesos_ready);
                             }   
 
                           }
 
                         pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                        liberar_cpu(socket_cpu);
+                        //liberar_cpu(socket_cpu);
+
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
 
                         free(nombre_mutex);
 
-                        return 0;                         
+                        return 1;                         
 
 
                    }
@@ -619,11 +625,11 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                             sem_post(&sem_procesos_ready);
 
-                            liberar_cpu(socket_cpu);
+                           liberar_cpu(socket_cpu);
                             return 0;
                         }
 
-                                                        
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);                        
 
                         return 1;
                     }
@@ -689,12 +695,14 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         pthread_mutex_unlock(&mutex_colas);
                         sem_post(&sem_procesos_new);
 
-                        cambiar_estado(pcb,READY, true);
-                        sem_post(&sem_procesos_ready);
+                        //cambiar_estado(pcb,READY, true);
+                        //sem_post(&sem_procesos_ready);
 
-                        liberar_cpu(socket_cpu);                  
+                        //liberar_cpu(socket_cpu);                  
                     
-                        return 0;
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+
+                        return 1;
                         
                     }
 
