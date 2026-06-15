@@ -43,7 +43,7 @@ void *planificador_medio_plazo(void *args){
                 
                 t_pcb* pcb = find_by_pid(cola_susp_ready, pcb_candidato->pid);
                 if (pcb != NULL) {
-                    sin_mutex_cambiar_estado(pcb_candidato, READY);
+                    sin_mutex_cambiar_estado(pcb_candidato, READY,true);
 
                     log_info(contexto->logger, "## [PMP] PID: %d ya está en READY", pcb_candidato->pid);
 
@@ -70,8 +70,8 @@ bool comparador_prioridad_y_tiempo(void* a, void* b){
     t_pcb* pcb1 = (t_pcb*) a;
     t_pcb* pcb2 = (t_pcb*) b;
 
-    if(pcb1->prioridad != pcb2->prioridad){
-        return pcb1->prioridad < pcb2->prioridad; 
+    if(pcb1->temp_prioridad != pcb2->temp_prioridad){
+        return pcb1->temp_prioridad < pcb2->temp_prioridad; 
     }else{
         return pcb1->tiempo_en_suspension < pcb2->tiempo_en_suspension;
     }
@@ -87,7 +87,7 @@ void *contador_de_tiempo_en_block(void* args){
     pthread_mutex_lock(&mutex_colas); 
     t_pcb *pcb = find_by_pid(cola_block,pid);   
     if(pcb != NULL){
-        sin_mutex_cambiar_estado(pcb,SUSP_BLOCK); 
+        sin_mutex_cambiar_estado(pcb,SUSP_BLOCK, false); 
         pcb->ya_esta_inicializado = false;
         pthread_mutex_lock(&mutex_km_req);
         send_suspender_proceso(socket_km_req,pcb->pid);

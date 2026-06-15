@@ -179,6 +179,7 @@ bool recv_desalojo_quantum(int socket, uint32_t *pid);
 bool send_desalojo_prioridad(int socket, uint32_t pid);
 bool recv_desalojo_prioridad(int socket, uint32_t *pid);
 
+
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================
 bool send_blue_screen(int socket);
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================

@@ -1,12 +1,14 @@
 #include "../include/ciclo_instruccion.h"
 #include "../include/instrucciones.h"
-#include <utils/protocolos.h> 
+#include <utils/protocolos.h>
 #include <sys/socket.h>
 
-void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_contexto* contexto_actual) {    
+void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log *logger, t_contexto *contexto_actual)
+{
     bool seguir_ejecutando = true;
 
-    while(seguir_ejecutando){        
+    while (seguir_ejecutando)
+    {
         // --- FECTH --- //
         log_info(logger, "## PID: %u - FETCH - Program Counter: %u", contexto_actual->pid, contexto_actual->pc);
 
@@ -15,7 +17,8 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
         char *instruccion_cruda = recibir_instruccion(socket_km);
 
         // Control de errores para evitar un SF si la memoria se desconecta/falla
-        if (instruccion_cruda == NULL) {
+        if (instruccion_cruda == NULL)
+        {
             log_error(logger, "PID: %d - Error al recibir instruccion. Abortando", contexto_actual->pid);
             break;
         }
@@ -51,7 +54,7 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log* logger, t_co
         free(instruccion_cruda);
 
         // --- Cheackear Interrupciones --- //
-        if(seguir_ejecutando)
+        if (seguir_ejecutando)
         {
             op_code cop;
 

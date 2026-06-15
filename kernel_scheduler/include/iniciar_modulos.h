@@ -4,6 +4,7 @@
 #include <semaphore.h>
 #include <commons/collections/list.h>
 #include <pthread.h>
+#include <stdint.h>
 
 extern pthread_mutex_t mutex_cpus;
 
@@ -29,6 +30,7 @@ extern bool kernel_apagado;
 typedef struct{
     int socket;
     int pid;
+    uint64_t dispatch_id; // Identifica esta ejecucion concreta en CPU; evita que un quantum viejo desaloje un dispatch nuevo del mismo PID.
 }t_cpu_usadas;
 
 void cpus_inicializar();
