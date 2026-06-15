@@ -1,4 +1,5 @@
 #include "../include/procesos.h"
+#include "../include/gestion_memoria.h"
 
 
  // Al ponerle 'static', la variable se vuelve PRIVADA de este archivo.
@@ -36,6 +37,11 @@ void eliminar_proceso_de_lista(uint32_t pid) {
     pthread_mutex_unlock(&mutex_lista_procesos);
 
     if (proceso != NULL) {
+        for (int i = 0; i < list_size(proceso->contexto.tabla_segmentos); i++) {
+            t_segmento* seg = list_get(proceso->contexto.tabla_segmentos, i);
+            liberar_espacio_de_la_memoria(proceso->pid, seg->id_segmento);
+        }
+
         list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
         free(proceso->path_instrucciones);
         free(proceso);
@@ -85,6 +91,10 @@ t_proceso* obtener_proceso_por_pid(uint32_t pid) {
     pthread_mutex_unlock(&mutex_lista_procesos);
 
     return proceso;
+}
+
+t_list* obtener_todos_los_procesos(void) {
+    return lista_procesos;
 }
 
 char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {

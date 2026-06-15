@@ -248,7 +248,6 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 //  TODO: HACER LOGICA DE COMPACTACION
             }
             else {
-                agregar_segmento_a_proceso(pid, id_segmento, base_segmento, tamanio_segmento);
                 log_info(logger, "## PID: %d - Se asigno memoria para el segmento DE ID %d de tamanio %d en la direccion fisica %d", pid, id_segmento, tamanio_segmento, base_segmento);
                 send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
             }
@@ -263,12 +262,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             recv_liberar_espacio_en_memoria(socket_cliente, &pid, &id_segmento);
             log_info(logger, "## PID: %d - Pedido de Liberar Memoria - ID Segmento: %d", pid, id_segmento);
 
-            int tamanio_liberado = liberar_segmento_de_la_memoria(pid, id_segmento);
+            int tamanio_liberado = liberar_espacio_de_la_memoria(pid, id_segmento);
             if(tamanio_liberado == -1){
                 log_error(logger, "## PID: %d - Error al liberar segmento de memoria. Segmento no encontrado o ya liberado.", pid);
             }
             else {
-                eliminar_segmento_de_proceso(pid, id_segmento);
                 log_info(logger, "## PID: %d - Segmento de ID %d liberado correctamente. Tamaño liberado: %d bytes.", pid, id_segmento, tamanio_liberado);
                 send_memoria_de_segmento_liberada(socket_cliente, tamanio_liberado);
             }
@@ -320,6 +318,13 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "Pedido de liberación de estructuras (BSOD) recibido del Scheduler");
 
             // TODO: Acá hacés la lógica para liberar la memoria / procesos en KM si es necesario.
+            t_list* procesos = obtener_todos_los_procesos();
+            if (procesos != NULL) {
+                while (!list_is_empty(procesos)) {
+                    t_proceso* p = list_get(procesos, 0);
+                    eliminar_proceso_de_lista(p->pid);
+                }
+            }
 
             // Confirmar al Scheduler que ya liberaste todo
             send_liberar_todas_las_estructuras(socket_cliente);

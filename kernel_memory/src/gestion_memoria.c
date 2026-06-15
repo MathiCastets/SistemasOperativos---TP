@@ -291,10 +291,12 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
                 bloque_libre_mas_chico_mayor_a_segmento = obtener_bloque_libre_mas_chico_mayor_a_segmento(tamanio_segmento);
 
                 base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_chico_mayor_a_segmento, pid, id_segmento, tamanio_segmento);
+                agregar_segmento_a_proceso(pid, id_segmento, base_nuevo_segmento, tamanio_segmento);
                 return base_nuevo_segmento;
             }
             else if (string_equals_ignore_case(obtener_allocation_strategy(), "WORST")) { // hueco mas grande ya calculado al ppio
                 base_nuevo_segmento = colocar_segmento_en_bloque_libre(bloque_libre_mas_grande, pid, id_segmento, tamanio_segmento);
+                agregar_segmento_a_proceso(pid, id_segmento, base_nuevo_segmento, tamanio_segmento);
                 return base_nuevo_segmento;
             }
             else {
@@ -328,7 +330,7 @@ uint32_t colocar_segmento_en_bloque_libre(t_bloque_de_memoria *bloque, int pid, 
     return bloque->base; // Retorna la dirección física absoluta donde se colocó el segmento
 }
 
-int liberar_segmento_de_la_memoria(int pid, int id_segmento) {
+int liberar_espacio_de_la_memoria(int pid, int id_segmento) {
     pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
     t_bloque_de_memoria* bloque_a_liberar = NULL;
     int tamanio_liberado = 0;
@@ -347,8 +349,8 @@ int liberar_segmento_de_la_memoria(int pid, int id_segmento) {
         bloque_a_liberar->pid = -1;
         bloque_a_liberar->id_segmento = -1;
         pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
-        
         unir_bloques_libres(bloque_a_liberar);
+        eliminar_segmento_de_proceso(pid, id_segmento);
         log_info(logger, "PID: %d - Segmento: %d liberado correctamente (tamaño: %d bytes).", pid, id_segmento, tamanio_liberado);
         return tamanio_liberado;
     } else {
@@ -369,6 +371,7 @@ void agregar_segmento_a_proceso(int pid, uint32_t id_segmento, uint32_t base_seg
 }
 
 void eliminar_segmento_de_proceso(int pid, uint32_t id_segmento_a_eliminar) {
+
     t_proceso* proceso = obtener_proceso_por_pid(pid);
     if (proceso != NULL) {
         t_list* tabla = proceso->contexto.tabla_segmentos;
