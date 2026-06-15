@@ -423,7 +423,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         char*nombre_mutex;
                         t_mutex_scheduler* mutex;
 
-                        recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex); //TODO, por lado del cpu
+                        recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex);
 
                         log_info(logger,"## (%d) - Solicitó syscall: MUTEX_LOCK", pid);
 
@@ -449,7 +449,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 
                                 log_info(logger,"## El mutex se encuentra tomado por el proceso de pid (%d)",mutex->pid_duenio_del_mutex);
 
-                                list_add(mutex->cola_de_procesos_bloqueados,pcb);
+                                mutex_agregar_bloqueado(mutex, pcb);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
                                 cambiar_estado(pcb, BLOCK, false);
@@ -492,12 +492,12 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                           }else{
 
                             if(mutex->pid_duenio_del_mutex == pcb->pid){
-                                
-                                if(!list_is_empty (mutex->cola_de_procesos_bloqueados)){
-
-                                    t_pcb *pcb_a_despertar = list_remove(mutex->cola_de_procesos_bloqueados,0);
+                                t_pcb *pcb_a_despertar = mutex_remover_siguiente_bloqueado(mutex);
+                                if(pcb_a_despertar == NULL){
+                                    mutex->pid_duenio_del_mutex = -1;
+                                }
+                                else{
                                     mutex->pid_duenio_del_mutex = pcb_a_despertar->pid;
-                           
 
                                     if(pcb_a_despertar->estado == BLOCK){
                                         cambiar_estado(pcb_a_despertar,READY, true);
@@ -507,10 +507,8 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                         pcb_a_despertar->tiempo_en_suspension = time(NULL);
                                         sem_post(&sem_revisar_desuspension);
                                     }
-
-                                }else{
-                                    mutex->pid_duenio_del_mutex = -1;
                                 }
+
 
                                 log_info(logger," ## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
                                
