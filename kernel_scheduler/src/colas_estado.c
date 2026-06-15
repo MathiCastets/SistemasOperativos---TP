@@ -119,9 +119,9 @@ void sin_mutex_cambiar_estado(t_pcb* pcb, estado_proceso nuevo_estado, bool veri
     list_add(lista_de_estado(nuevo_estado), pcb);
 
     if (obtener_algoritmo_planificacion() == ALGORITMO_CMN && colas_cmn != NULL){
-        if (estado_anterior == READY && pcb->prioridad < num_colas_cmn) list_remove_element(colas_cmn[pcb->prioridad], pcb);
-        if (nuevo_estado == READY && pcb->prioridad < num_colas_cmn){
-            list_add(colas_cmn[pcb->prioridad], pcb);
+        if (estado_anterior == READY && pcb->temp_prioridad < num_colas_cmn) list_remove_element(colas_cmn[pcb->temp_prioridad], pcb);
+        if (nuevo_estado == READY && pcb->temp_prioridad < num_colas_cmn){
+            list_add(colas_cmn[pcb->temp_prioridad], pcb);
 
             if(verificar_preemption){
                 cmn_verificar_preemption(pcb, logger);
@@ -163,8 +163,8 @@ void cambiar_estado_al_principio(t_pcb* pcb, estado_proceso nuevo_estado, bool v
     list_add_in_index(destino,0,pcb);
 
     if(obtener_algoritmo_planificacion() == ALGORITMO_CMN){
-        if(colas_cmn != NULL && pcb->prioridad < num_colas_cmn && nuevo_estado == READY){
-            list_add_in_index(colas_cmn[pcb->prioridad], 0, pcb);
+        if(colas_cmn != NULL && pcb->temp_prioridad < num_colas_cmn && nuevo_estado == READY){
+            list_add_in_index(colas_cmn[pcb->temp_prioridad], 0, pcb);
             if(verificar_preemption){
                 cmn_verificar_preemption(pcb, logger);
             }

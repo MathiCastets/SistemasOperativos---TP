@@ -19,6 +19,7 @@ typedef struct {
     int pid;
     estado_proceso estado;
     int prioridad;
+    int temp_prioridad; //campo utilizado como prioridad temporal para cuando la hereda de otro proceso
     int fd_cpu;         // socket de la CPU que lo ejecuta (-1 si no está en EXEC)
     char* path_proceso; // path al archivo de pseudocódigo
     long tiempo_en_suspension; // timestamp (ms) de cuando entró a SUSP-BLOCK, para el mediano plazo

@@ -5,7 +5,8 @@ t_pcb* pcb_crear(int pid, char* path, int prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
     pcb->pid = pid;
     pcb->estado = NEW;
-    pcb->prioridad = prioridad;
+    pcb->prioridad = prioridad; //prioridad base/inicial
+    pcb->temp_prioridad = prioridad; //prioridad actual
     pcb->fd_cpu = -1;
     pcb->path_proceso = strdup(path);
     pcb->tiempo_en_suspension = 0;

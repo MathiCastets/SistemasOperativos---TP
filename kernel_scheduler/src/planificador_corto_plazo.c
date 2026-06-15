@@ -101,12 +101,12 @@ void *planificador_corto_plazo(void *args){
             pthread_mutex_unlock(&mutex_colas);
 
             if (pcb == NULL) continue;
-            char* algoritmo_cola = obtener_algoritmo_cola(pcb->prioridad);
+            char* algoritmo_cola = obtener_algoritmo_cola(pcb->temp_prioridad);
             if (algoritmo_cola == NULL) {
                 log_error(contexto->logger,
                     "## (%d) No se puede planificar en CMN: prioridad %d fuera de rango",
                     pcb->pid,
-                    pcb->prioridad
+                    pcb->temp_prioridad
                 );
 
                 if (pcb->ya_esta_inicializado) { //si vamos a matar el proceso por no tener configurado, que libere la estructura de este pcb
@@ -119,8 +119,9 @@ void *planificador_corto_plazo(void *args){
                 continue;
             }
             log_info(contexto->logger, "(%d) [CMN] Cola prioridad %d - Algoritmo: %s",
-                 pcb->pid, pcb->prioridad,
-                 algoritmo_cola;
+                pcb->pid,
+                pcb->temp_prioridad,
+                algoritmo_cola
             );
 
             pcb = iniciarPcb(pcb, contexto->logger);
@@ -869,7 +870,7 @@ void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){
 
         if(pcb_ejecutando == NULL) continue;
 
-        bool es_menos_prioritario_que_nuevo = pcb_nuevo->prioridad < pcb_ejecutando->prioridad;
+        bool es_menos_prioritario_que_nuevo = pcb_nuevo->temp_prioridad < pcb_ejecutando->temp_prioridad;
 
         if(!es_menos_prioritario_que_nuevo) {
             continue;
@@ -879,7 +880,7 @@ void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){
             pcb_a_desalojar = pcb_ejecutando;
             cpu_a_desalojar = cpu;
         }
-        else if(pcb_ejecutando->prioridad > pcb_a_desalojar->prioridad){
+        else if(pcb_ejecutando->temp_prioridad > pcb_a_desalojar->temp_prioridad){
             pcb_a_desalojar = pcb_ejecutando;
             cpu_a_desalojar = cpu;
         }
@@ -889,9 +890,9 @@ void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){
         log_info(logger,
             "## (%d) Prioridad: %d - Desalojado por cola más prioritaria por el proceso (%d) con prioridad %d",
             pcb_a_desalojar->pid,
-            pcb_a_desalojar->prioridad,
+            pcb_a_desalojar->temp_prioridad,
             pcb_nuevo->pid,
-            pcb_nuevo->prioridad
+            pcb_nuevo->temp_prioridad
         );
     
         send_desalojo_prioridad(cpu_a_desalojar->socket, pcb_a_desalojar->pid);
