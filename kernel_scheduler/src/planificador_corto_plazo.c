@@ -508,7 +508,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         char*nombre_mutex;
                         t_mutex_scheduler* mutex;
 
-                        recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex); //TODO
+                        recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex);
 
                         log_info(logger,"## (%d) - Solicitó syscall: MUTEX_UNLOCK", pid);
 
@@ -517,8 +517,6 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                           if(mutex == NULL){
                             log_info(logger,"##El mutex con nombre %s no se encuentra creado",nombre_mutex);
-                            pthread_mutex_unlock(&mutexs_mutex_scheduler);
-
                           }else{
 
                             if(mutex->pid_duenio_del_mutex == pcb->pid){
