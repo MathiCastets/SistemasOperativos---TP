@@ -446,11 +446,36 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 sem_post(&sem_procesos_ready);
 
                             }else{
-                                
-                                log_info(logger,"## El mutex se encuentra tomado por el proceso de pid (%d)",mutex->pid_duenio_del_mutex);
+                                int pid_duenio = mutex->pid_duenio_del_mutex;
+
+                                log_info(logger,
+                                    "## El mutex se encuentra tomado por el proceso de pid (%d)",
+                                    mutex->pid_duenio_del_mutex
+                                );
 
                                 mutex_agregar_bloqueado(mutex, pcb);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
+
+                                pthread_mutex_lock(&mutex_colas);
+                                t_pcb* pcb_duenio = find_by_pid_en_colas(pid_duenio);
+                                if(pcb_duenio == NULL){
+                                    log_warning(logger,
+                                        "No se encontro el PCB duenio del mutex %s con PID %d",
+                                        nombre_mutex,
+                                        pid_duenio
+                                    );
+                                }
+                                else if(pcb_duenio->estado == EXIT){
+                                    log_warning(logger,
+                                        "El PCB duenio del mutex %s con PID %d ya esta en EXIT",
+                                        nombre_mutex,
+                                        pid_duenio
+                                    );
+                                }
+                                else if(pcb->temp_prioridad < pcb_duenio->temp_prioridad){
+                                    pcb_duenio->set_temp_prioridad(pcb_duenio, pcb->temp_prioridad, logger);
+                                }
+                                pthread_mutex_unlock(&mutex_colas);
 
                                 cambiar_estado(pcb, BLOCK, false);
 

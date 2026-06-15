@@ -9,6 +9,7 @@ t_list* cola_exec;
 t_list* cola_exit;
 t_list* cola_block;
 t_list* cola_susp_block;
+
 t_list* cola_susp_ready;
 
 t_list** colas_cmn = NULL;
@@ -39,6 +40,16 @@ void colas_inicializar() {
     cola_block      = list_create();
     cola_susp_block = list_create();
     cola_susp_ready = list_create();
+
+    colas_de_estado = list_create();
+
+    list_add(colas_de_estado, cola_new);
+    list_add(colas_de_estado, cola_ready);
+    list_add(colas_de_estado, cola_exec);
+    list_add(colas_de_estado, cola_exit);
+    list_add(colas_de_estado, cola_block);
+    list_add(colas_de_estado, cola_susp_block);
+    list_add(colas_de_estado, cola_susp_ready);
 
     pthread_mutex_init(&mutex_colas, NULL);
     pthread_mutex_init(&pids, NULL);
@@ -194,6 +205,8 @@ void colas_destruir() {
     list_destroy(cola_susp_block);
     list_destroy(cola_susp_ready);
 
+    list_destroy(colas_de_estado);
+
     pthread_mutex_destroy(&mutex_colas);
 }
 
@@ -207,7 +220,17 @@ t_pcb *find_by_pid(t_list *list, int pid){
     }
 
     return list_find(list, contain_pid);
-;
+}
+
+//Buscamos de entre todas las colas, si alguna tiene el pid que queremos
+t_pcb* find_by_pid_en_colas(int pid){
+    for(int i = 0; i < list_size(colas_de_estado); i++){
+        t_list* cola = list_get(colas_de_estado, i);
+        t_pcb* pcb = find_by_pid(cola, pid);
+
+        if(pcb != NULL) return pcb;
+    }
+    return NULL;
 }
 
 void colas_cmn_inicializar(int n){
