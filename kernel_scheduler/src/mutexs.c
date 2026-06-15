@@ -4,6 +4,18 @@ t_list* mutexs_scheduler;
 
 pthread_mutex_t mutexs_mutex_scheduler;
 
+//
+static int mutex_calcular_prioridad_donada_impl(t_mutex_scheduler* self, int pid_duenio, int prioridad_actual){
+    if (self == NULL) return prioridad_actual;
+    if(self->pid_duenio_del_mutex != pid_duenio) return prioridad_actual;
+
+    t_pcb* bloqueado = mutex_obtener_bloqueado_mas_prioritario(self);
+
+    if(bloqueado == NULL) return prioridad_actual;
+
+    return (bloqueado->temp_prioridad < prioridad_actual) ? bloqueado->temp_prioridad : prioridad_actual;
+}
+
 
 void mutexs_iniciar(){
     mutexs_scheduler = list_create();
@@ -21,6 +33,7 @@ t_mutex_scheduler* crear_mutex(char *nombre){
     mutex->pid_duenio_del_mutex = -1;
     mutex->cola_de_procesos_bloqueados = list_create();
 
+    mutex->calcular_prioridad_donada = mutex_calcular_prioridad_donada_impl;
 
     return mutex;
 }
@@ -68,4 +81,15 @@ t_pcb* mutex_obtener_bloqueado_mas_prioritario(t_mutex_scheduler* mutex){
     if(mutex == NULL || list_is_empty(mutex->cola_de_procesos_bloqueados)) return NULL;
 
     return list_get(mutex->cola_de_procesos_bloqueados, 0);
+}
+
+int mutex_calcular_prioridad_heredada(t_list* mutexs, int pid_duenio, int prioridad_base){
+    int prioridad_resultante = prioridad_base;
+    for(int i = 0; i < list_size(mutexs); i++){
+        t_mutex_scheduler* mutex = list_get(mutexs,i);
+
+        prioridad_resultante = mutex->calcular_prioridad_donada(mutex, pid_duenio,prioridad_resultante);
+    }
+
+    return prioridad_resultante;
 }

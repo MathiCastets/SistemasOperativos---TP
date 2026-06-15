@@ -539,9 +539,15 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                     }
                                 }
 
+                                int nueva_prioridad = mutex_calcular_prioridad_heredada(
+                                    mutexs_scheduler,
+                                    pcb->pid,
+                                    pcb->prioridad
+                                );
+                                
+                                pcb->set_temp_prioridad(pcb, nueva_prioridad, logger);
 
                                 log_info(logger," ## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
-                               
 
                                 cambiar_estado(pcb,READY, false);
                                 sem_post(&sem_procesos_ready);
