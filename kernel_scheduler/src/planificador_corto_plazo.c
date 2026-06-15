@@ -549,7 +549,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 
                                 pcb->set_temp_prioridad(pcb, nueva_prioridad, logger);
 
-                                log_info(logger," ## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
+                                log_info(logger,"## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
 
                                 //cambiar_estado(pcb,READY, false);
                                 //sem_post(&sem_procesos_ready);
