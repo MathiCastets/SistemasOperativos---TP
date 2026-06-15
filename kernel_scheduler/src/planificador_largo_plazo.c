@@ -24,7 +24,7 @@ void *planificador_largo_plazo(void *args){
         t_pcb* pcb= list_remove(cola_new,0);
         pthread_mutex_unlock(&mutex_colas); //Desbloqueo para que otro hilo lo pueda usar
 
-        cambiar_estado(pcb,READY);
+        cambiar_estado(pcb,READY,true); //verificamos preemption (si corresponde)
         
         log_info(contexto->logger, "(%d) Proceso entrando a la cola de ready desde largo plazo a corto plazo",pcb->pid);
 
@@ -51,16 +51,9 @@ void *atencion_notificaciones(void *args){
                 log_warning(contexto->logger,"Blue screen, el kernel scheduler va a finalizar su ejecución");
                 kernel_apagado = true;
 
-                pthread_mutex_lock(&mutex_cpus);
-                while(!list_is_empty(cpus_usadas)){
-                    t_cpu_usadas* info = list_remove(cpus_usadas, 0);
-                    close(info->socket);
-                    free(info);
-                }
-                pthread_mutex_unlock(&mutex_cpus);
+                finalizar_procesos();
 
                 close(socket_servidor);
-                finalizar_procesos();
 
                 sem_post(&sem_procesos_new);
                 sem_post(&sem_procesos_ready);
@@ -73,7 +66,7 @@ void *atencion_notificaciones(void *args){
                 }
 
                 log_info(contexto->logger, "## Sistema apagado");
-                exit(0);
+                return NULL;
             }
             case NUEVA_MEMORIA_DISPONIBLE: {
                 int mem_nueva, mem_total;
@@ -98,8 +91,15 @@ void finalizar_procesos(){
     while(!list_is_empty(cpus_usadas)){
         t_cpu_usadas* info = list_remove(cpus_usadas, 0);
         send_desalojo_cpu(info->socket, info->pid); 
-        send_liberar_estructuras(socket_km_req, info->pid);
+        close(info->socket);
         free(info);
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+    pthread_mutex_lock(&mutex_cpus);
+    while(!list_is_empty(cpus_libres)){
+        int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+        close(socket_cpu);
     }
     pthread_mutex_unlock(&mutex_cpus);
  
@@ -109,6 +109,7 @@ void finalizar_procesos(){
     vaciar_y_finalizar_cola(cola_block);
     vaciar_y_finalizar_cola(cola_susp_ready);
     vaciar_y_finalizar_cola(cola_susp_block);
+    vaciar_y_finalizar_cola(cola_exec);
 
     send_liberar_todas_las_estructuras(socket_km_req);
    
@@ -123,7 +124,7 @@ void vaciar_y_finalizar_cola(t_list* cola){
             send_liberar_estructuras(socket_km_req, pcb->pid);
         }
 
-        sin_mutex_cambiar_estado(pcb, EXIT);
+        sin_mutex_cambiar_estado(pcb, EXIT, false);
 
         log_info(logger, "## (%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
     }
