@@ -1260,10 +1260,6 @@ bool send_compactacion_kernel_memory(int socket){
 
 bool recv_compactacion_kernel_memory(int socket){
     
-    op_code codp = obtener_op_code(socket);
-
-    if(codp != DESALOJO_POR_COMPACTACION_FINALIZADO) return false;
-
     void *payload = obtener_payload(socket);
     if(payload != NULL) destruir_payload(payload);
     

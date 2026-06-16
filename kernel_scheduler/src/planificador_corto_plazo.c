@@ -364,22 +364,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         return 0;
                     }
-                  
-                    case DESALOJO_COMPACTACION:{
 
-                    int pid;
-                    
-                    recv_desalojo_cpu(socket_cpu, &pid);
-
-                    cambiar_estado_al_principio(pcb, READY, false);
-
-                    sem_post(&sem_procesos_ready);
-
-                    liberar_cpu(socket_cpu);
-
-                    return 0;
-
-                    }
 
                     case MUTEX_CREATE:{
                         

@@ -54,8 +54,6 @@ typedef enum{
     ESTRUCTURAS_LIBERADAS,
 
     //Interrupcion
-    DESALOJO_COMPACTACION,
-    DESALOJO_FINALIZAR,
     COMPACTACION_FINALIZADA,
 
     //Mensajes entre corto plazo y kernel memory
@@ -105,8 +103,7 @@ typedef struct {
 
 typedef enum {
     PROC_CREADO_OK = 0, //exitoso
-    PROC_CREADO_ERROR = -1, // fallo al crear
-    PROC_NECESITA_COMPACTACION = 1 //no hay espacio contiguo, requerimos compactacion
+    PROC_CREADO_ERROR = -1 // fallo al crear
 } t_resultado_proc;
 
 typedef enum {
