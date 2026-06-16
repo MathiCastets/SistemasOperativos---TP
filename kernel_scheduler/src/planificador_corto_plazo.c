@@ -1,5 +1,7 @@
 #include "../include/planificador_corto_plazo.h"
 
+static uint64_t contador_dispatch_id = 0; //Usado para asignar valor de dispatches a nuestros procesos
+
 void *planificador_corto_plazo(void *args){
 
     args_planificador_corto_plazo *contexto = (args_planificador_corto_plazo*) args;
@@ -25,32 +27,24 @@ void *planificador_corto_plazo(void *args){
 
         if(kernel_apagado) break; 
 
-        int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-        t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
-        info->socket = socket_cpu;
-        info->pid = pcb->pid;
-        list_add(cpus_usadas, info);
-
-        cambiar_estado(pcb, EXEC);
+        pthread_mutex_lock(&mutex_colas);
+        int socket_cpu = tomar_cpu_para_pcb(pcb, NULL);
+        sin_mutex_cambiar_estado(pcb, EXEC, false);
+        pthread_mutex_unlock(&mutex_colas);
 
 
         send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: Que lo implemente CPU
 
         log_info(contexto->logger,"Proceso enviado a ejecutar en la cpu");
 
-        op_code codp;
-        int bytes_recv = recv(socket_cpu, &codp, sizeof(op_code), 0);
+        t_args_ejecucion* args_exec = malloc(sizeof(t_args_ejecucion));
+        args_exec->pcb = pcb;
+        args_exec->socket_cpu = socket_cpu;
+        args_exec->logger = contexto->logger;
 
-        if (bytes_recv <= 0) {
-            log_warning(contexto->logger, "La CPU (socket %d) se desconectó o hubo un error en la recepción", socket_cpu);
-            liberar_cpu(socket_cpu);
-            cambiar_estado(pcb, EXIT);
-            continue;
-        }
-
-
-        resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
-        
+        pthread_t tid_exec;
+        pthread_create(&tid_exec, NULL, atender_ejecucion_proceso, args_exec);
+        pthread_detach(tid_exec);
     }   
     break;
 
@@ -69,42 +63,31 @@ void *planificador_corto_plazo(void *args){
             pcb = iniciarPcb(pcb, contexto->logger);     
 
             sem_wait(&sem_cpus_libres);
-            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-            t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
-            info->socket = socket_cpu;
-            info->pid = pcb->pid;
-            list_add(cpus_usadas, info);
+            uint64_t dispatch_id;
             
-            cambiar_estado(pcb, EXEC);
+            pthread_mutex_lock(&mutex_colas);
+            int socket_cpu = tomar_cpu_para_pcb(pcb, &dispatch_id);
+            sin_mutex_cambiar_estado(pcb, EXEC, false);
+            pthread_mutex_unlock(&mutex_colas);
 
             send_executar_proceso_en_cpu(socket_cpu, pcb->pid); // TODO: CPU
 
             t_args_quantum* qa = malloc(sizeof(t_args_quantum));
-            qa->pid    = pcb->pid;
+            qa->pid = pcb->pid;
             qa->cpu_fd = socket_cpu;
+            qa->dispatch_id = dispatch_id;
             pthread_t tid_quantum;
             pthread_create(&tid_quantum, NULL, thread_quantum, qa);
             pthread_detach(tid_quantum);
 
-            op_code codp;
-            int bytes_recv = recv(socket_cpu, &codp, sizeof(op_code), 0);
+            t_args_ejecucion* args_exec = malloc(sizeof(t_args_ejecucion));
+            args_exec->pcb = pcb;
+            args_exec->socket_cpu = socket_cpu;
+            args_exec->logger = contexto->logger;
 
-            if (bytes_recv <= 0) {
-                log_warning(contexto->logger, "La CPU (socket %d) se desconectó o hubo un error en la recepción", socket_cpu);
-                liberar_cpu(socket_cpu);
-                cambiar_estado(pcb, EXIT);
-                continue;
-            }
-
-            if (codp == INTERRUPCION) {
-                log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
-                cambiar_estado(pcb, READY);
-                sem_post(&sem_procesos_ready);
-                list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-                sem_post(&sem_cpus_libres);
-            } else {
-                resolver_syscall(codp, pcb, socket_cpu, contexto->logger);
-            }
+            pthread_t tid_exec;
+            pthread_create(&tid_exec, NULL, atender_ejecucion_proceso, args_exec);
+            pthread_detach(tid_exec);
         }
         break;
 
@@ -118,54 +101,61 @@ void *planificador_corto_plazo(void *args){
             pthread_mutex_unlock(&mutex_colas);
 
             if (pcb == NULL) continue;
+            char* algoritmo_cola = obtener_algoritmo_cola(pcb->temp_prioridad);
+            if (algoritmo_cola == NULL) {
+                log_error(contexto->logger,
+                    "## (%d) No se puede planificar en CMN: prioridad %d fuera de rango",
+                    pcb->pid,
+                    pcb->temp_prioridad
+                );
 
+                if (pcb->ya_esta_inicializado) { //si vamos a matar el proceso por no tener configurado, que libere la estructura de este pcb
+                    pthread_mutex_lock(&mutex_km_req); //muy poco probable que se entre alguna vez por aca, pero mejor tenerlo
+                    send_liberar_estructuras(socket_km_req, pcb->pid);
+                    pthread_mutex_unlock(&mutex_km_req);
+                }
+
+                cambiar_estado(pcb, EXIT, false);
+                continue;
+            }
             log_info(contexto->logger, "(%d) [CMN] Cola prioridad %d - Algoritmo: %s",
-                 pcb->pid, pcb->prioridad,
-                 obtener_algoritmo_cola(pcb->prioridad));
+                pcb->pid,
+                pcb->temp_prioridad,
+                algoritmo_cola
+            );
 
             pcb = iniciarPcb(pcb, contexto->logger);
             sem_wait(&sem_cpus_libres);
             if(kernel_apagado) continue;
 
-            int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
-            t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
-            info->socket = socket_cpu;
-            info->pid    = pcb->pid;
-            list_add(cpus_usadas, info);
+            uint64_t dispatch_id;
+            
+            pthread_mutex_lock(&mutex_colas);
+            int socket_cpu = tomar_cpu_para_pcb(pcb, &dispatch_id);
+            sin_mutex_cambiar_estado(pcb, EXEC, false);
+            pthread_mutex_unlock(&mutex_colas);
 
-            cambiar_estado(pcb, EXEC);
             send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
 
             //Lanzamos quantum si esta cola tiene RR
-            if(strcmp(obtener_algoritmo_cola(pcb->prioridad),"RR") == 0) {
+            if(strcmp(algoritmo_cola,"RR") == 0) {
                 t_args_quantum* qa = malloc(sizeof(t_args_quantum));
                 qa->pid = pcb->pid;
                 qa->cpu_fd = socket_cpu;
+                qa->dispatch_id = dispatch_id;
                 pthread_t tid_quantum;
                 pthread_create(&tid_quantum,NULL, thread_quantum,qa);
                 pthread_detach(tid_quantum);
             }
 
-            op_code codp;
-            int bytes_recv = recv(socket_cpu, &codp, sizeof(op_code), 0);
-            if (bytes_recv <= 0){
-                log_warning(contexto->logger, "CPU (socket %d) desconectado", socket_cpu);
-                liberar_cpu(socket_cpu);
-                cambiar_estado(pcb,EXIT);
-                continue;
-            }
-            if (codp == INTERRUPCION){
-                if(strcmp(obtener_algoritmo_cola(pcb->prioridad), "RR") == 0){
-                    log_info(contexto->logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
-                } else{
-                    log_info(contexto->logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria", pcb->pid, pcb->prioridad);
-                }
-                cambiar_estado(pcb,READY);
-                sem_post(&sem_procesos_ready);
-                liberar_cpu(socket_cpu);
-            }else{
-                resolver_syscall(codp,pcb,socket_cpu,contexto->logger);
-            }
+            t_args_ejecucion* args_exec = malloc(sizeof(t_args_ejecucion));
+            args_exec->pcb = pcb;
+            args_exec->socket_cpu = socket_cpu;
+            args_exec->logger = contexto->logger;
+
+            pthread_t tid_exec;
+            pthread_create(&tid_exec, NULL, atender_ejecucion_proceso, args_exec);
+            pthread_detach(tid_exec);
         }
         break;
 
@@ -178,8 +168,68 @@ void *planificador_corto_plazo(void *args){
     return NULL;
 }
 
+void* atender_ejecucion_proceso(void* args) {
+    t_args_ejecucion* args_exec = (t_args_ejecucion*) args;
+    t_pcb* pcb = args_exec->pcb;
+    int socket_cpu = args_exec->socket_cpu;
+    t_log* logger = args_exec->logger;
 
-void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
+    op_code codp;
+    int bytes_recv = recv(socket_cpu, &codp, sizeof(op_code), 0);
+
+    if (bytes_recv <= 0) {
+        log_warning(logger, "La CPU (socket %d) se desconectó o hubo un error en la recepción", socket_cpu);
+        liberar_cpu(socket_cpu);
+        cambiar_estado(pcb, EXIT, false);
+        free(args_exec);
+        return NULL;
+    }
+
+    int vuelve_a_ejecutar = 1;
+    while (vuelve_a_ejecutar && !kernel_apagado) {
+        if (codp == INTERRUPCION) {
+            uint32_t pid_recibido;
+            recv_desalojo_quantum(socket_cpu, &pid_recibido);
+            log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+
+            cambiar_estado(pcb, READY, false);
+            liberar_cpu(socket_cpu);
+            sem_post(&sem_procesos_ready);
+            vuelve_a_ejecutar = 0;
+        }
+        else if (codp == DESALOJO_PRIORIDAD){
+            uint32_t pid_recibido;
+            recv_desalojo_prioridad(socket_cpu, &pid_recibido);
+
+            log_debug(logger,
+                "CPU confirmó desalojo por prioridad del PID %d", //no le damos el formato de siempre porque no es un log obligatorio, y si le damos ese puede confundirse con uno, que no seguiria el formato pedido
+                pcb->pid
+            );
+
+            cambiar_estado(pcb, READY, false);
+            liberar_cpu(socket_cpu);
+            sem_post(&sem_procesos_ready);
+            vuelve_a_ejecutar = 0;
+        }
+        else {
+            vuelve_a_ejecutar = resolver_syscall(codp, pcb, socket_cpu, logger);
+            if (vuelve_a_ejecutar && !kernel_apagado) {
+                if (recv(socket_cpu, &codp, sizeof(op_code), 0) <= 0) {
+                    log_warning(logger, "La CPU (socket %d) se desconectó durante la ejecución", socket_cpu);
+                    liberar_cpu(socket_cpu);
+                    cambiar_estado(pcb, EXIT, false);
+                    vuelve_a_ejecutar = 0;
+                }
+            }
+        }
+    }
+
+    free(args_exec);
+    return NULL;
+}
+
+
+int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
     
  switch (codp)
                 {
@@ -191,7 +241,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         log_info(logger,"## (%d) - Solicitó syscall: SLEEP", pid_cpu); 
 
-                        cambiar_estado(pcb,BLOCK);
+                        cambiar_estado(pcb,BLOCK, false);
 
 
                         //Controlo el tiempo que el proceso se encuentra bloqueado, dado por archivo
@@ -214,7 +264,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         //El recv de fin_io esta en el serverEscucha.c
 
-                        break;
+                        return 0;
                     }
                
                     case STDIN:{
@@ -223,13 +273,12 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         int direccion_fisica;
 
                         recv_stdin_o_stdout_cpu(socket_cpu,&pid,&tamanio_a_leer, &direccion_fisica); //TODO : recibo de la cpu los registros actualizados y el tamaño a leer en memoria y la direccion logica donde debo guardar ese dato
-                        //DEBERIA SER FISICA
-
+                    
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
                         pcb->direccion_fisica = direccion_fisica;
 
-                        cambiar_estado(pcb,BLOCK);
+                        cambiar_estado(pcb,BLOCK, false);
 
                         pthread_t tid_proceso;
                     
@@ -249,7 +298,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         //EL recv del mensaje de la io esta en el serverEscucha.c
                         //El recv de fin_io esta en el serverEscucha.c
 
-                        break;
+                        return 0;
 
                     }
                 
@@ -265,7 +314,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         pcb->direccion_fisica = direccion_fisica;
 
-                        cambiar_estado(pcb,BLOCK);
+                        cambiar_estado(pcb,BLOCK, false);
 
                         pthread_t tid_proceso;
                     
@@ -285,7 +334,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         liberar_cpu(socket_cpu);
 
-                        break;
+                        return 0;
 
                         //El recv de fin_io esta en el serverEscucha.c
                     }
@@ -294,12 +343,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         int pid;
 
-                        recv_exit_cpu(socket_cpu, &pid); 
+                        if (!recv_exit_cpu(socket_cpu, &pid) || kernel_apagado) {
+                            return 0;
+                        }
 
-                        log_info(logger,"## (%d) - Solicitó syscall: EXIT", pid);
+                        log_info(logger,"## (%d) - Solicitó syscall: PROCESS_EXIT", pid);
                         log_info(logger, "## (%d) finalizó su ejecución con motivo de EXIT", pid);
 
-                        cambiar_estado(pcb,EXIT);
+                        cambiar_estado(pcb,EXIT, false);
 
                         pthread_mutex_lock(&mutex_km_req);
                         send_liberar_estructuras(socket_km_req, pcb->pid); //TODO Por lado de memoria
@@ -311,7 +362,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         sem_post(&sem_revisar_desuspension);
 
-                        break;
+                        return 0;
                     }
                   
                     case DESALOJO_COMPACTACION:{
@@ -320,18 +371,13 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                     
                     recv_desalojo_cpu(socket_cpu, &pid);
 
-                    cambiar_estado(pcb,READY);
-
-                    pthread_mutex_lock(&mutex_colas);
-                    list_remove_element(cola_ready, pcb); 
-                    list_add_in_index(cola_ready, 0, pcb);
-                    pthread_mutex_unlock(&mutex_colas);
+                    cambiar_estado_al_principio(pcb, READY, false);
 
                     sem_post(&sem_procesos_ready);
 
                     liberar_cpu(socket_cpu);
 
-                    break;
+                    return 0;
 
                     }
 
@@ -363,12 +409,14 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         free(nombre_mutex);
 
-                        cambiar_estado(pcb,READY);
-                        sem_post(&sem_procesos_ready);
+                        //cambiar_estado(pcb,READY, false);
+                        //sem_post(&sem_procesos_ready);
 
-                        liberar_cpu(socket_cpu);
+                        //liberar_cpu(socket_cpu);
 
-                        break;
+                        send_executar_proceso_en_cpu(socket_cpu,pcb->pid);
+
+                        return 1;
                     }
 
                     case MUTEX_LOCK:{
@@ -377,7 +425,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         char*nombre_mutex;
                         t_mutex_scheduler* mutex;
 
-                        recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex); //TODO, por lado del cpu
+                        recv_mutex_lock_cpu(socket_cpu, &pid, &nombre_mutex);
 
                         log_info(logger,"## (%d) - Solicitó syscall: MUTEX_LOCK", pid);
 
@@ -391,22 +439,54 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         }else{
 
-                            if(mutex->pid_duenio_del_mutex == -1){
+                            if(mutex->pid_duenio_del_mutex == -1){ //no tiene dueño, lo puede tomar
                                 mutex->pid_duenio_del_mutex = pcb->pid;
                                 log_info(logger," ## (%d) Toma el Mutex %s",pcb->pid,mutex->nombre_mutex);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                                cambiar_estado(pcb,READY);
-                                sem_post(&sem_procesos_ready);
+                                //cambiar_estado(pcb,READY, false);
+                                //sem_post(&sem_procesos_ready);
+                                send_executar_proceso_en_cpu(socket_cpu,pcb->pid);
+                                return 1;
 
-                            }else{
-                                
-                                log_info(logger,"## El mutex se encuentra tomado por el proceso de pid (%d)",mutex->pid_duenio_del_mutex);
+                            }else{ //el mutex ya tiene dueño, tiene que esperar
+                                int pid_duenio = mutex->pid_duenio_del_mutex;
 
-                                list_add(mutex->cola_de_procesos_bloqueados,pcb);
+                                log_info(logger,
+                                    "## El mutex se encuentra tomado por el proceso de pid (%d)",
+                                    mutex->pid_duenio_del_mutex
+                                );
+
+                                mutex->agregar_bloqueado(mutex, pcb);
                                 pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                                cambiar_estado(pcb, BLOCK);
+                                pthread_mutex_lock(&mutex_colas);
+                                t_pcb* pcb_duenio = find_by_pid_en_colas(pid_duenio);
+                                if(pcb_duenio == NULL){
+                                    log_warning(logger,
+                                        "No se encontro el PCB duenio del mutex %s con PID %d",
+                                        nombre_mutex,
+                                        pid_duenio
+                                    );
+                                }
+                                else if(pcb_duenio->estado == EXIT){
+                                    log_warning(logger,
+                                        "El PCB duenio del mutex %s con PID %d ya esta en EXIT",
+                                        nombre_mutex,
+                                        pid_duenio
+                                    );
+                                }
+                                else if(pcb->temp_prioridad < pcb_duenio->temp_prioridad){ //mientras espera, le asignamos a quien esta usando el mutex la prioridad mayor que tiene quien esta esperando
+                                    int prioridad_anterior = pcb_duenio->temp_prioridad;
+
+                                    pcb_duenio->set_temp_prioridad(pcb_duenio, pcb->temp_prioridad, logger);
+
+                                    reubicar_pcb_ready_por_prioridad(pcb_duenio, prioridad_anterior, true);
+
+                                }
+                                pthread_mutex_unlock(&mutex_colas);
+
+                                cambiar_estado(pcb, BLOCK, false);
 
 
                                 pthread_t tid_proceso;
@@ -422,7 +502,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         free(nombre_mutex);
 
-                        break;                         
+                        return 0;                         
 
                     }
 
@@ -432,7 +512,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         char*nombre_mutex;
                         t_mutex_scheduler* mutex;
 
-                        recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex); //TODO
+                        recv_mutex_unlock_cpu(socket_cpu, &pid, &nombre_mutex);
 
                         log_info(logger,"## (%d) - Solicitó syscall: MUTEX_UNLOCK", pid);
 
@@ -441,46 +521,51 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                           if(mutex == NULL){
                             log_info(logger,"##El mutex con nombre %s no se encuentra creado",nombre_mutex);
-                            pthread_mutex_unlock(&mutexs_mutex_scheduler);
-
                           }else{
 
                             if(mutex->pid_duenio_del_mutex == pcb->pid){
-                                
-                                if(!list_is_empty (mutex->cola_de_procesos_bloqueados)){
-
-                                    t_pcb *pcb_a_despertar = list_remove(mutex->cola_de_procesos_bloqueados,0);
-                                    mutex->pid_duenio_del_mutex = pcb_a_despertar->pid;
-                           
-
-                                    if(pcb_a_despertar->estado == BLOCK){
-                                        cambiar_estado(pcb_a_despertar,READY);
-                                    }else{
-                                        cambiar_estado(pcb_a_despertar,SUSP_READY);
-                                        pcb_a_despertar->tiempo_en_suspension = time(NULL);
-                                    }
-                                    sem_post(&sem_procesos_ready);
-
-                                }else{
+                                t_pcb *pcb_a_despertar = mutex->remover_siguiente_bloqueado(mutex);
+                                if(pcb_a_despertar == NULL){
                                     mutex->pid_duenio_del_mutex = -1;
                                 }
+                                else{
+                                    mutex->pid_duenio_del_mutex = pcb_a_despertar->pid;
 
-                                log_info(logger," ## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
-                               
+                                    if(pcb_a_despertar->estado == BLOCK){
+                                        cambiar_estado(pcb_a_despertar,READY, true);
+                                        sem_post(&sem_procesos_ready);
+                                    }else{
+                                        cambiar_estado(pcb_a_despertar,SUSP_READY, false);
+                                        pcb_a_despertar->tiempo_en_suspension = time(NULL);
+                                        sem_post(&sem_revisar_desuspension);
+                                    }
+                                }
 
-                                cambiar_estado(pcb,READY);
-                                sem_post(&sem_procesos_ready);
+                                int nueva_prioridad = mutex_calcular_prioridad_heredada(
+                                    mutexs_scheduler,
+                                    pcb->pid,
+                                    pcb->prioridad
+                                );
+                                
+                                pcb->set_temp_prioridad(pcb, nueva_prioridad, logger);
+
+                                log_info(logger,"## (%d) Libera el Mutex %s",pcb->pid,mutex->nombre_mutex);
+
+                                //cambiar_estado(pcb,READY, false);
+                                //sem_post(&sem_procesos_ready);
                             }   
 
                           }
 
                         pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
-                        liberar_cpu(socket_cpu);
+                        //liberar_cpu(socket_cpu);
+
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
 
                         free(nombre_mutex);
 
-                        break;                         
+                        return 1;                         
 
 
                    }
@@ -503,13 +588,8 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
 
                         if (direccion_fisica_nuevo_segmento >= 0){
-                            
-                            //send_mem_alloqueada_cpu(socket_cpu,pid, direccion_logica_nuevo_registro);
-
-                            cambiar_estado(pcb,READY);
-                            sem_post(&sem_procesos_ready);
-
-                            liberar_cpu(socket_cpu); 
+                            send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+                            return 1; 
 
                         } else if(direccion_fisica_nuevo_segmento == SIN_ESPACIO){
                             log_info(logger, "## Inicio compactacion");
@@ -541,18 +621,17 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                             log_info(logger, "## Fin compactacion");
                             
-                            pthread_mutex_lock(&mutex_colas);
-                            list_add_in_index(cola_ready, 0, pcb);
-                            pthread_mutex_unlock(&mutex_colas);
-                            cambiar_estado(pcb,READY);
+                            cambiar_estado_al_principio(pcb, READY, false);
+
                             sem_post(&sem_procesos_ready);
 
-                            liberar_cpu(socket_cpu);
+                           liberar_cpu(socket_cpu);
+                            return 0;
                         }
 
-                                                        
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);                        
 
-                        break;
+                        return 1;
                     }
 
                     case MEM_FREE:{
@@ -568,24 +647,16 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         send_liberar_espacio_en_memoria(socket_km_req, pid, id_segmento);
                         pthread_mutex_unlock(&mutex_km_req);
 
-                        //send_mem_free_realizado(socket_cpu); 
-
-                        cambiar_estado(pcb,READY);
-                        sem_post(&sem_procesos_ready);
-
-                        list_add(cpus_libres, (void*)(intptr_t)socket_cpu);
-
-                        sem_post(&sem_cpus_libres);      
-
                         sem_post(&sem_revisar_desuspension);
 
-                        break;
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+                        return 1;
                     }
 
                     case INIT_PROC:{
                         int pid;
                         int nuevo_pid;
-                        char* path = strdup("hola.txt");
+                        char* path;
                         int prioridad;
                         t_pcb* nuevo_pcb;
 
@@ -595,25 +666,43 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         log_info(logger,"##Llego un proceso con una prioridad (%d)\n", prioridad);
                         
-                        
+                        //Validamos si estamos usando cola multinivel, y si la prioridad esta en el rango permitido
+                        if (obtener_algoritmo_planificacion() == ALGORITMO_CMN){
+                            if(prioridad < 0 || prioridad >= obtener_num_queues()){
+                                log_error(logger,
+                                "## (%d) INIT_PROC rechazado: prioridad %d fuera de rango CMN [0, %d]",
+                                pid,
+                                prioridad,
+                                obtener_num_queues() - 1
+                            );
+                            free(path);
+
+                            send_executar_proceso_en_cpu(socket_cpu, pcb->pid); //Lo mando par que siga ejecutando el proceso padre, esto no deberia de bloquearlo
+                            return 1;
+                            }
+                        }
+
                         pthread_mutex_lock(&pids);
                         contador_pid++;
                         nuevo_pid = contador_pid;
                         pthread_mutex_unlock(&pids);
 
                         nuevo_pcb = pcb_crear(nuevo_pid, path, prioridad);
+                        free(path);
                     
                         pthread_mutex_lock(&mutex_colas);
                         list_add(cola_new,nuevo_pcb);
                         pthread_mutex_unlock(&mutex_colas);
                         sem_post(&sem_procesos_new);
 
-                        cambiar_estado(pcb,READY);
-                        sem_post(&sem_procesos_ready);
+                        //cambiar_estado(pcb,READY, true);
+                        //sem_post(&sem_procesos_ready);
 
-                        liberar_cpu(socket_cpu);                  
+                        //liberar_cpu(socket_cpu);                  
                     
-                        break;
+                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+
+                        return 1;
                         
                     }
 
@@ -626,9 +715,7 @@ void resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                 }
 
-
-  
-
+    return 0;
 }
 
 void *hilo_asincrono_stdout(void *args){
@@ -724,23 +811,56 @@ void ejecutar_compactacion(t_log *logger){
 
 void* thread_quantum(void* args) {
     t_args_quantum* qa = (t_args_quantum*) args;
-    int pid    = qa->pid;
+    int pid = qa->pid;
     int cpu_fd = qa->cpu_fd;
+    uint64_t dispatch_id = qa->dispatch_id;
     free(qa);
 
     usleep(obtener_rr_quantum() * 1000);
 
+
+    bool sigue_en_exec = false;
+    bool dispatch_sigue_activo = false;
+
     pthread_mutex_lock(&mutex_colas);
-    bool sigue_en_exec = (find_by_pid(cola_exec, pid) != NULL);
-    pthread_mutex_unlock(&mutex_colas);
+    sigue_en_exec = (find_by_pid(cola_exec, pid) != NULL);
 
     if (sigue_en_exec) {
-        log_info(logger, "## (%d) - Desalojado por fin de quantum", pid);
-        op_code interrupcion = INTERRUPCION;
-        send(cpu_fd, &interrupcion, sizeof(op_code), 0);
+        pthread_mutex_lock(&mutex_cpus);
+        for (int i = 0; i < list_size(cpus_usadas); i++){
+            t_cpu_usadas* info = list_get(cpus_usadas, i);
+
+            if (info->socket == cpu_fd && info->pid == pid && info->dispatch_id == dispatch_id){
+                dispatch_sigue_activo = true;
+                break;
+            }
+        }
+        if(dispatch_sigue_activo) {
+            send_desalojo_quantum(cpu_fd, pid);
+        }
+        pthread_mutex_unlock(&mutex_cpus);
     }
+    pthread_mutex_unlock(&mutex_colas);
 
     return NULL;
+}
+
+int tomar_cpu_para_pcb(t_pcb *pcb, uint64_t *dispatch_id){
+    pthread_mutex_lock(&mutex_cpus);
+    int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
+    t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));
+    info->socket = socket_cpu;
+    info->pid = pcb->pid;
+    info->dispatch_id = ++contador_dispatch_id; //aca le agregamos el id autoincremental
+
+    list_add(cpus_usadas, info);
+
+    if (dispatch_id != NULL) {
+        *dispatch_id = info->dispatch_id;
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+    return socket_cpu;
 }
 
 void liberar_cpu(int socket){
@@ -775,25 +895,49 @@ t_pcb* cmn_obtener_siguiente(void){
     return NULL;
 }
 
-//Busca entre las CPU en uso si alguna tiene un proceso con menor prioridad que el que buscamos correr para desalojarlo
+// Busca entre las CPU en uso el proceso menos prioritario que pueda ser desalojado.
+// IMPORTANTE: Se debe llamar con mutex_colas ya tomado
 void cmn_verificar_preemption(t_pcb* pcb_nuevo, t_log* logger){ 
     if(!obtener_queue_preemption()) return;
 
     pthread_mutex_lock(&mutex_cpus);
-    for(int i = 0;i<list_size(cpus_usadas);i++){
-        t_cpu_usadas* cpu = list_get(cpus_usadas, i);
+    t_cpu_usadas* cpu_a_desalojar = NULL;
+    t_pcb* pcb_a_desalojar = NULL;
 
-        pthread_mutex_lock(&mutex_colas);
+    for(int i = 0; i < list_size(cpus_usadas); i++){
+        t_cpu_usadas* cpu = list_get(cpus_usadas, i);
         t_pcb* pcb_ejecutando = find_by_pid(cola_exec, cpu->pid);
-        pthread_mutex_unlock(&mutex_colas);
-    
-        if(pcb_ejecutando != NULL && pcb_nuevo->prioridad < pcb_ejecutando->prioridad) {
-            log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola más prioritaria por el proceso (%d) con prioridad %d", pcb_ejecutando->pid, pcb_ejecutando->prioridad, pcb_nuevo->pid, pcb_nuevo->prioridad);
-            op_code interrupcion = INTERRUPCION;
-            send(cpu->socket, &interrupcion, sizeof(op_code), 0);
-            break;
-        }   
+
+        if(pcb_ejecutando == NULL) continue;
+
+        bool es_menos_prioritario_que_nuevo = pcb_nuevo->temp_prioridad < pcb_ejecutando->temp_prioridad;
+
+        if(!es_menos_prioritario_que_nuevo) {
+            continue;
+        }
+
+        if(cpu_a_desalojar == NULL && pcb_a_desalojar == NULL){ //Con chequear uno nos alcanza, pero con el fin de ser mas declarativo dejo ambos
+            pcb_a_desalojar = pcb_ejecutando;
+            cpu_a_desalojar = cpu;
+        }
+        else if(pcb_ejecutando->temp_prioridad > pcb_a_desalojar->temp_prioridad){
+            pcb_a_desalojar = pcb_ejecutando;
+            cpu_a_desalojar = cpu;
+        }
     }
+
+    if(cpu_a_desalojar != NULL && pcb_a_desalojar != NULL){ //Con validar uno alcanza, pero pongo ambos por declaratividad
+        log_info(logger,
+            "## (%d) Prioridad: %d - Desalojado por cola más prioritaria por el proceso (%d) con prioridad %d",
+            pcb_a_desalojar->pid,
+            pcb_a_desalojar->temp_prioridad,
+            pcb_nuevo->pid,
+            pcb_nuevo->temp_prioridad
+        );
+    
+        send_desalojo_prioridad(cpu_a_desalojar->socket, pcb_a_desalojar->pid);
+    }
+
     pthread_mutex_unlock(&mutex_cpus);
 
 }
