@@ -47,9 +47,9 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
 
                 //Me guardo las cpus conectadas para que cuando llegue una nueva 
                 //un proceso en la cola de listo la pueda usar
-                
+                pthread_mutex_lock(&mutex_cpus);
                 list_add(cpus_libres, (void*)(intptr_t) socket_cliente);
-
+                pthread_mutex_unlock(&mutex_cpus);
 
                 sem_post(&sem_cpus_libres);
 
@@ -101,14 +101,16 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
                 pthread_mutex_unlock(&mutex_colas);
 
                 if(pcb !=NULL){
-                    cambiar_estado(pcb,READY);
+                    cambiar_estado(pcb,READY, true);
                     sem_post(&sem_procesos_ready);
                 }else{
                     pcb = find_by_pid(cola_susp_block,pid);
-                    if(pcb) cambiar_estado(pcb,SUSP_READY);
-                    pcb->tiempo_en_suspension = time(NULL);
-                    sem_post(&sem_revisar_desuspension);
-                    //sem_post(&sem_procesos_susp_ready);
+                    if(pcb != NULL){
+                        cambiar_estado(pcb, SUSP_READY, false);
+                        pcb->tiempo_en_suspension = time(NULL); //devuelve el timestamp actual del sistema
+                        sem_post(&sem_revisar_desuspension);
+                        //sem_post(&sem_procesos_susp_ready);
+                    }
                 }
 
                 break;
@@ -148,8 +150,7 @@ void* servidor_escucha(void* args){
 
         if(kernel_apagado) break;
         if (cliente_fd == -1) {
-            // Si accept falla o el socket servidor es inválido, salimos del hilo
-            break;
+            continue;
         }
 
         // Crear thread para cada cliente

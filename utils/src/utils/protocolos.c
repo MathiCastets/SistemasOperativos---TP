@@ -559,6 +559,41 @@ bool send_exit_proceso(int socket, uint32_t pid){
     return enviar_paquete(paquete,socket);
 }
 
+bool send_desalojo_quantum(int socket, uint32_t pid){
+    t_paquete* paquete = crear_paquete(INTERRUPCION);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_desalojo_quantum(int socket, uint32_t* pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+    *pid = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+bool send_desalojo_prioridad(int socket, uint32_t pid) {
+    t_paquete* paquete = crear_paquete(DESALOJO_PRIORIDAD);
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_desalojo_prioridad(int socket, uint32_t *pid) {
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+    *pid = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+    return true;
+}
+
 /*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
 bool send_blue_screen(int socket){
     t_paquete *paquete = crear_paquete(BLUE_SCREEN);
@@ -572,8 +607,8 @@ bool recv_liberar_todas_las_estructuras(int socket){
 
     if(codp != ESTRUCTURAS_LIBERADAS) return false;
 
-    void *payload = obtener_payload(socket);
-    if(payload != NULL) destruir_payload(payload);
+    ///void *payload = obtener_payload(socket);
+    //if(payload != NULL) destruir_payload(payload);
 
     return true;
 }

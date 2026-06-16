@@ -46,6 +46,7 @@ typedef enum{
     FETCH_INSTRUCCION,
     INTERRUPCION,
     PROCESS_EXIT,
+    DESALOJO_PRIORIDAD,
 
     //Mensaje entre largo plazo y kernel memory
     BLUE_SCREEN,
@@ -167,6 +168,12 @@ bool recv_dispatch(int socket, int *pid); //DEPRECADO, USA "send_executar_proces
 //TODO CORREGIRLO
 bool send_desalojo_por_interrupcion(int socket, uint32_t pid);
 bool send_exit_proceso(int socket, uint32_t pid);
+
+bool send_desalojo_quantum(int socket, uint32_t pid);
+bool recv_desalojo_quantum(int socket, uint32_t *pid);
+
+bool send_desalojo_prioridad(int socket, uint32_t pid);
+bool recv_desalojo_prioridad(int socket, uint32_t *pid);
 
 
 // ============================Kernel Scheduler(LARGO PLAZO) <-> Kernel Memory============================

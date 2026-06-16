@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <commons/log.h>
 
 typedef enum {
     NEW,
@@ -15,15 +16,18 @@ typedef enum {
     SUSP_READY
 } estado_proceso;
 
-typedef struct {
+typedef struct t_pcb {
     int pid;
     estado_proceso estado;
-    int prioridad;
+    int prioridad; //prioridad inicial
+    int temp_prioridad; // prioridad efectiva; puede cambiar temporalmente por herencia
     int fd_cpu;         // socket de la CPU que lo ejecuta (-1 si no está en EXEC)
     char* path_proceso; // path al archivo de pseudocódigo
     long tiempo_en_suspension; // timestamp (ms) de cuando entró a SUSP-BLOCK, para el mediano plazo
     int direccion_fisica; //Para la stdin y stdout
     bool ya_esta_inicializado;
+
+    void (*set_temp_prioridad)(struct t_pcb* self, int nueva_prioridad, t_log* logger); //creamos un setter para la variable!
 } t_pcb;
 
 
