@@ -110,10 +110,17 @@ char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
 
     char* path_archivo = proceso->path_instrucciones;
     char* full_path;
-    if (string_ends_with(path_archivo, ".txt")) {
+    if (string_ends_with(path_archivo, ".prc") || string_ends_with(path_archivo, ".txt")) {
         full_path = string_from_format("%s/%s", obtener_scripts_basepath(), path_archivo);
     } else {
-        full_path = string_from_format("%s/%s.txt", obtener_scripts_basepath(), path_archivo);
+        full_path = string_from_format("%s/%s.prc", obtener_scripts_basepath(), path_archivo);
+        FILE* tmp_f = fopen(full_path, "r");
+        if (!tmp_f) {
+            free(full_path);
+            full_path = string_from_format("%s/%s.txt", obtener_scripts_basepath(), path_archivo);
+        } else {
+            fclose(tmp_f);
+        }
     }
 
     FILE* f = fopen(full_path, "r");
