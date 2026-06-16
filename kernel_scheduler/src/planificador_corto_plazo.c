@@ -591,7 +591,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                             send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
                             return 1; 
 
-                        } else if(direccion_fisica_nuevo_segmento == SIN_ESPACIO){
+                        } else if(direccion_fisica_nuevo_segmento == SE_REQUIERE_DESALOJO_POR_COMPACTACION){
                             log_info(logger, "## Inicio compactacion");
 
                             if(!list_is_empty(cpus_usadas)) {

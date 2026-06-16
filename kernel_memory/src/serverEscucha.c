@@ -243,9 +243,12 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "## PID: %d - Pedido de Allocar Memoria - ID Segmento: %d, Tamaño Segmento: %d", pid, id_segmento, tamanio_segmento);
             
             int base_segmento = asignar_espacio_en_memoria(pid, id_segmento, tamanio_segmento);
-            if (base_segmento == -1){
-                // Manejar caso de necesidad de compactación o falta de memoria...
-                //  TODO: HACER LOGICA DE COMPACTACION
+            if (base_segmento == OUT_OF_MEMORY){
+                send_out_of_memory(socket_cliente);
+            }
+            else if (base_segmento == SE_REQUIERE_DESALOJO_POR_COMPACTACION){
+                log_info(logger, "## PID: %d - Compactacion necesaria: se realiza el pedido de desalojo por compactacion al kernel scheduler enviando -1", pid);
+                send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
             }
             else {
                 log_info(logger, "## PID: %d - Se asigno memoria para el segmento DE ID %d de tamanio %d en la direccion fisica %d", pid, id_segmento, tamanio_segmento, base_segmento);
