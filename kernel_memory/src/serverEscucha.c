@@ -92,7 +92,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             recv_mensaje_handshake(socket_cliente,&tamanio);
             log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
             
-            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio);
+            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio, socket_cliente);
+            if(nuevo_memory_stick == NULL){
+                log_error(logger, "No se pudo crear metadata para Memory Stick");
+                break;
+            }
             agregar_memory_stick_a_lista(nuevo_memory_stick);
             tipo_cliente = MEMORY_STICK;
             nombre_cliente = "Memory Stick";

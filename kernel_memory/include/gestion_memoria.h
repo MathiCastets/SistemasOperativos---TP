@@ -20,9 +20,16 @@
 
 
 // MEMORY STICK
-typedef struct {
+typedef struct t_memory_stick{
     int id_stick;
     int tamanio;
+    int socket;
+
+    uint32_t base_global;
+    uint32_t limite_global;
+
+    bool (*contiene_direccion)(struct t_memory_stick* self, uint32_t direccion);
+    int (*offset_local)(struct t_memory_stick* self, uint32_t direccion);
 } t_memory_stick;
 
 //bloques de memoria fisica TOTAL (libre u ocupado). Representan como el kernel memory ve a las sticks (como 1 sola memoria contigua)
@@ -58,7 +65,7 @@ void inicializar_lista_bloques_de_memoria();
 // =========================================================
 // FUNCIONES DE MEMORY STICKS
 // =========================================================
-t_memory_stick* crear_memory_stick(int tamanio);
+t_memory_stick* crear_memory_stick(int tamanio, int socket);
 int obtener_nuevo_id_memory_stick();
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
 void eliminar_memory_stick_de_lista(int id_stick);

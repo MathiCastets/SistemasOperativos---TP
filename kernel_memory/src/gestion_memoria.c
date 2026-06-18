@@ -63,10 +63,33 @@ void inicializar_lista_bloques_de_memoria() {
 // FUNCIONES DE MEMORY STICKS
 // =========================================================
 
-t_memory_stick* crear_memory_stick(int tamanio) {
+static bool memory_stick_contiene_direccion_impl(t_memory_stick* self, uint32_t direccion){
+    if(self == NULL) return false;
+
+    return direccion >= self->base_global && direccion < self->limite_global;
+}
+
+static int memory_stick_offset_local_impl(t_memory_stick* self, uint32_t direccion){
+    if (self == NULL) return -1;
+    if (!self->contiene_direccion(self, direccion)) return -1;
+
+    return direccion - self->base_global;
+}
+
+t_memory_stick* crear_memory_stick(int tamanio, int socket) {
     t_memory_stick* nuevo_memory_stick = malloc(sizeof(t_memory_stick));
+    if(nuevo_memory_stick == NULL) return NULL;
+
+    uint32_t base_global = obtener_MEMORIA_REAL_TOTAL();
+
     nuevo_memory_stick->id_stick = obtener_nuevo_id_memory_stick();
     nuevo_memory_stick->tamanio = tamanio;
+    nuevo_memory_stick->socket = socket;
+    nuevo_memory_stick->base_global = base_global;
+    nuevo_memory_stick->limite_global = base_global + tamanio;
+
+    nuevo_memory_stick->contiene_direccion = memory_stick_contiene_direccion_impl;
+    nuevo_memory_stick->offset_local = memory_stick_offset_local_impl;
     return nuevo_memory_stick;
 }
 
@@ -82,7 +105,13 @@ int obtener_nuevo_id_memory_stick() {
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick) {
     pthread_mutex_lock(&mutex_lista_memory_sticks);
     list_add(lista_memory_sticks, nuevo_memory_stick);
-    log_info(logger, "Memory Stick de %d bytes con ID %d agregado a la lista", nuevo_memory_stick->tamanio, nuevo_memory_stick->id_stick);
+    log_info(logger,
+        "Memory Stick de %d bytes con ID %d agregado a la lista. Rango global: [%d, %d)",
+        nuevo_memory_stick->tamanio,
+        nuevo_memory_stick->id_stick,
+        nuevo_memory_stick->base_global,
+        nuevo_memory_stick->limite_global
+    );
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
     agregar_bloque_libre_a_lista(nuevo_memory_stick->tamanio);
