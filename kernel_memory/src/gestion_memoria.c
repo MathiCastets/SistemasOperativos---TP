@@ -185,7 +185,77 @@ bool rango_memoria_global_valido(uint32_t direccion_fisica, int tam){
 }
 
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
-    return strdup("DATO_MOCK");
+    if(!rango_memoria_global_valido( (uint32_t)dir_fisica, tamanio_a_leer)) {
+        log_error(logger, "Lectura fuera de rango. Dir fisica: %d, tamanio: %d", dir_fisica, tamanio_a_leer);
+        return strdup("");
+    }
+
+    char* buffer_final = malloc(tamanio_a_leer + 1);
+    if (buffer_final == NULL) {
+        log_error(logger, "No se pudo reservar buffer para lectura de memoria");
+        return strdup("");
+    }
+
+    uint32_t direccion_actual = (uint32_t) dir_fisica;
+    int bytes_restantes = tamanio_a_leer;
+    int offset_buffer = 0;
+
+    while (bytes_restantes > 0){
+        t_memory_stick* stick = buscar_memory_stick_por_direccion(direccion_actual);
+        if (stick == NULL) {
+            log_error(logger, "No se encontro Memory Stick para direccion fisica %u", direccion_actual);
+            free(buffer_final);
+            return strdup("");
+        }
+
+        int disponibles = stick->bytes_disponibles_desde(stick, direccion_actual);
+        int bytes_a_leer = bytes_restantes < disponibles ? bytes_restantes: disponibles;
+        int offset_local = stick->offset_local(stick, direccion_actual);
+
+        if(!send_mem_stick_read(stick->socket, offset_local, bytes_a_leer)) {
+            log_error(logger, "Error enviando pedido de lectura a Memory Stick %d", stick->id_stick);
+            free(buffer_final);
+            return strdup(""); 
+        }
+
+        void* contenido = NULL;
+        int bytes_leidos = 0;
+
+        if (!recv_mem_stick_read_ok(stick->socket, &contenido, &bytes_leidos)) {
+            log_error(logger, "Error recibiendo lectura de Memory Stick %d", stick->id_stick);
+            free(buffer_final);
+            return strdup("");
+        }
+
+        if (bytes_leidos != bytes_a_leer) {
+            log_error(logger,
+                "Memory Stick %d devolvio tamanio inesperado. Esperado: %d, recibido: %d",
+                stick->id_stick,
+                bytes_a_leer,
+                bytes_leidos
+            );
+            free(contenido);
+            free(buffer_final);
+            return strdup("");
+        }        
+
+        memcpy(buffer_final + offset_buffer, contenido, bytes_leidos);
+        free(contenido);
+
+        log_info(logger,
+            "Lectura Memory Stick %d - Dir global: %u, Offset local: %d, Tamanio: %d",
+            stick->id_stick,
+            direccion_actual,
+            offset_local,
+            bytes_a_leer
+        );
+
+        direccion_actual += bytes_a_leer;
+        offset_buffer += bytes_a_leer;
+        bytes_restantes -= bytes_a_leer;
+    }
+    buffer_final[tamanio_a_leer] = '\0';
+    return buffer_final;
 }
 
 char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {

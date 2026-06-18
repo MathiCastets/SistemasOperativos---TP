@@ -82,3 +82,19 @@ int server_escuchar(t_log*logger, char* server_name,int socket_servidor, t_memor
     return 0; // Terminate loop if accept fails
 }
 
+void* escuchar_kernel_memory(void* args) {
+    t_args_kernel_memory* contexto = (t_args_kernel_memory*) args;
+
+    log_info(contexto->logger, "Memory Stick escuchando pedidos de Kernel Memory");
+
+    procesarConexion(
+        contexto->logger,
+        "Kernel Memory",
+        contexto->socket_km,
+        contexto->storage
+    );
+
+    free(contexto);
+    return NULL;
+}
+

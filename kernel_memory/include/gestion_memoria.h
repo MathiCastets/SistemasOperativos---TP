@@ -12,6 +12,7 @@
 #include <utils/contexto.h>
 #include "../include/logger_kernel_memory.h"
 #include "main.h"
+#include <utils/protocolos.h>
 
 #include "procesos.h"
 

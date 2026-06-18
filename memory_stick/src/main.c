@@ -48,8 +48,24 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     socket_km= crear_conexion(logger, "Kernel Memory", obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
 
     if(socket_km != -1){ //Si crear_conexion no fallo
-            op_code handshake_memory_stick = HANDSHAKE_MEMORY_STICK;
-            send_mensaje_handshake(socket_km, handshake_memory_stick, tam_memoria);
+        op_code handshake_memory_stick = HANDSHAKE_MEMORY_STICK;
+        send_mensaje_handshake(socket_km, handshake_memory_stick, tam_memoria);
+
+        t_args_kernel_memory* args_km = malloc(sizeof(t_args_kernel_memory));
+        args_km->logger = logger;
+        args_km->socket_km = socket_km;
+        args_km->storage = storage;
+
+        pthread_t tid_kernel_memory;
+        if (pthread_create(&tid_kernel_memory, NULL, escuchar_kernel_memory, args_km) != 0){
+            log_error(logger, "No se pudo crear hilo para escuchar Kernel Memory");
+            free(args_km);
+            if (storage != NULL) storage->destruir(storage);
+            int sockets_a_cerrar[] = {socket_km};
+            terminar_programa(logger, sockets_a_cerrar, 1);
+            return EXIT_FAILURE;   
+        }
+        pthread_detach(tid_kernel_memory);
     } else {
         log_error(logger, "Fallo al conectar con KM. Abortando.");
         int sockets_a_cerrar[] = {socket_km};
