@@ -1449,3 +1449,131 @@ bool recv_suspender_proceso(int socket, int *pid){
 
     return true;
 }
+
+//km pide bytes
+bool send_mem_stick_read(int socket, int offset_local, int tam){
+    t_paquete* paquete = crear_paquete(MEM_STICK_READ);
+
+    agregar_a_paquete(paquete, &offset_local, sizeof(int));
+    agregar_a_paquete(paquete, &tam, sizeof(int));
+
+    return enviar_paquete(paquete,socket);
+}
+
+//ms recibe el pedido
+bool recv_mem_stick_read(int socket, int* offset_local, int* tam){
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+    *offset_local = obtener_un_entero(payload, &offset);
+    *tam = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}
+
+//ms devuelve bytes que le pidieron
+bool send_mem_stick_read_ok(int socket, void* content, int tam){
+    t_paquete* paquete = crear_paquete(MEM_STICK_READ_OK);
+
+    agregar_a_paquete(paquete,content,tam);
+
+    return enviar_paquete(paquete, socket);
+}
+
+//km recibe los bytes que pidio
+bool recv_mem_stick_read_ok(int socket, void** content, int* tam){
+    op_code codp = obtener_op_code(socket);
+    if(codp != MEM_STICK_READ_OK) return false;
+
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *tam = obtener_size(payload, &offset);
+    *content = malloc(*tam);
+    memcpy(*content, payload + offset, *tam);
+    offset += *tam;
+    
+    destruir_payload(payload);
+
+    return true;
+}
+
+//km manda bytes a guardar
+bool send_mem_stick_write(int socket, int offset_local, void* content, int tam){
+    t_paquete* paquete = crear_paquete(MEM_STICK_WRITE);
+
+    agregar_a_paquete(paquete, &offset_local, sizeof(int));
+    agregar_a_paquete(paquete, content, tam);
+
+    return enviar_paquete(paquete, socket);
+}
+
+//ms recibe bytes para guardar
+bool recv_mem_stick_write(int socket, int* offset_local, void** content, int* tam){
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+
+    *offset_local = obtener_un_entero(payload, &offset);
+
+    *tam = obtener_size(payload, &offset);
+    *content = malloc(*tam);
+    memcpy(*content, payload + offset, *tam);
+    offset += *tam;
+    
+    destruir_payload(payload);
+
+    return true;
+}
+
+//ms confirma que escribio
+bool send_mem_stick_write_ok(int socket){
+    t_paquete* paquete = crear_paquete(MEM_STICK_WRITE_OK);
+
+    return enviar_paquete(paquete, socket);
+}
+
+//km recibe la confirmacion que ms escribio
+bool recv_mem_stick_write_ok(int socket){
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != MEM_STICK_WRITE_OK) return false;
+
+    void* payload = obtener_payload(socket);
+
+    if(payload != NULL) destruir_payload(payload);
+
+    return true;
+}
+
+//ms avisa error que tuvo
+bool send_mem_stick_err(int socket, int error_code){
+    t_paquete* paquete = crear_paquete(MEM_STICK_ERR);
+
+    agregar_a_paquete(paquete, &error_code, sizeof(int));
+
+    return enviar_paquete(paquete, socket);
+}
+
+//km recibe el error que tuvo el ms
+bool recv_mem_stick_err(int socket, int* error_code){
+    op_code codp = obtener_op_code(socket);
+
+    if(codp != MEM_STICK_ERR) return false;
+
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+    *error_code = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+
+    return true;
+}

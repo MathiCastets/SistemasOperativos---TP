@@ -85,7 +85,14 @@ typedef enum{
 
     //Handhsakes para req/resp y pushes
     HANDSHAKE_KS_REQ,
-    HANDSHAKE_KS_PUSH
+    HANDSHAKE_KS_PUSH,
+
+    //Mensajes entre KM y MS
+    MEM_STICK_READ,
+    MEM_STICK_READ_OK,
+    MEM_STICK_WRITE,
+    MEM_STICK_WRITE_OK,
+    MEM_STICK_ERR
 
 }op_code;
 
@@ -292,7 +299,21 @@ bool recv_suspender_proceso(int socket, int *pid);
 //bool send_struct(int socket, prueba x);
 //bool recv_struct(int socket, prueba *x);
 
+// ================================Kernel Memory y Memory Sticks=================================
+bool send_mem_stick_read(int socket, int offset_local, int tam);
+bool recv_mem_stick_read(int socket, int* offset_local, int* tam);
 
+bool send_mem_stick_read_ok(int socket, void*content, int tam);
+bool recv_mem_stick_read_ok(int socket, void** content, int* tam);
+
+bool send_mem_stick_write(int socket, int offset_local, void* content, int tam);
+bool recv_mem_stick_write(int socket, int* offset_local, void** content, int* tam);
+
+bool send_mem_stick_write_ok(int socket);
+bool recv_mem_stick_write_ok(int socket);
+
+bool send_mem_stick_err(int socket, int error_code);//a definir con un #define o enum los codigos de errores
+bool recv_mem_stick_err(int socket, int* error_code);
 
 
 #endif
