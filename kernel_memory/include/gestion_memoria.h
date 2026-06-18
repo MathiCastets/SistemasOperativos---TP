@@ -29,6 +29,8 @@ typedef struct t_memory_stick{
 
     bool (*contiene_direccion)(struct t_memory_stick* self, uint32_t direccion);
     int (*offset_local)(struct t_memory_stick* self, uint32_t direccion);
+    int (*bytes_disponibles_desde)(struct t_memory_stick* self, uint32_t direccion);
+    bool (*puede_atender_rango)(struct t_memory_stick* self, uint32_t direccion, int tam);
 } t_memory_stick;
 
 //bloques de memoria fisica TOTAL (libre u ocupado). Representan como el kernel memory ve a las sticks (como 1 sola memoria contigua)
@@ -63,6 +65,8 @@ void eliminar_memory_stick_de_lista(int id_stick);
 uint32_t obtener_memoria_real_total();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
 char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar);
+t_memory_stick* buscar_memory_stick_por_direccion(uint32_t direccion);
+bool rango_memoria_global_valido(uint32_t direccion_fisica, int tamanio);
 
 // =========================================================
 // FUNCIONES DE BLOQUES DE MEMORIA

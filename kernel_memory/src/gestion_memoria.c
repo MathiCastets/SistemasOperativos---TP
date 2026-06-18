@@ -76,21 +76,37 @@ static int memory_stick_offset_local_impl(t_memory_stick* self, uint32_t direcci
     return direccion - self->base_global;
 }
 
+static int memory_stick_bytes_disponibles_desde_impl(t_memory_stick* self, uint32_t direccion){
+    if(self == NULL || !self->contiene_direccion(self, direccion)) return -1;
+
+    return self->limite_global - direccion;
+}
+
+static bool memory_stick_puede_atender_rango_impl(t_memory_stick* self, uint32_t direccion, int tam){
+    if(self == NULL || tam<=0 || !self->contiene_direccion(self, direccion)) return false;
+
+    int bytes_disponibles = self->bytes_disponibles_desde(self,direccion);
+    return bytes_disponibles >= tam;
+}
+
 t_memory_stick* crear_memory_stick(int tamanio, int socket) {
-    t_memory_stick* nuevo_memory_stick = malloc(sizeof(t_memory_stick));
-    if(nuevo_memory_stick == NULL) return NULL;
+    t_memory_stick* nms = malloc(sizeof(t_memory_stick)); //nms = nuevo memory stick
+    if(nms == NULL) return NULL;
 
     uint32_t base_global = obtener_memoria_real_total();
 
-    nuevo_memory_stick->id_stick = obtener_nuevo_id_memory_stick();
-    nuevo_memory_stick->tamanio = tamanio;
-    nuevo_memory_stick->socket = socket;
-    nuevo_memory_stick->base_global = base_global;
-    nuevo_memory_stick->limite_global = base_global + tamanio;
+    nms->id_stick = obtener_nuevo_id_memory_stick();
+    nms->tamanio = tamanio;
+    nms->socket = socket;
+    nms->base_global = base_global;
+    nms->limite_global = base_global + tamanio;
 
-    nuevo_memory_stick->contiene_direccion = memory_stick_contiene_direccion_impl;
-    nuevo_memory_stick->offset_local = memory_stick_offset_local_impl;
-    return nuevo_memory_stick;
+    nms->contiene_direccion = memory_stick_contiene_direccion_impl;
+    nms->offset_local = memory_stick_offset_local_impl;
+    nms->bytes_disponibles_desde = memory_stick_bytes_disponibles_desde_impl;
+    nms->puede_atender_rango = memory_stick_puede_atender_rango_impl;
+
+    return nms;
 }
 
 int obtener_nuevo_id_memory_stick() {
@@ -140,6 +156,32 @@ uint32_t obtener_memoria_real_total() {
     }
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
     return total;
+}
+
+t_memory_stick* buscar_memory_stick_por_direccion(uint32_t direccion){
+    t_memory_stick* encontrado = NULL;
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    for (int i = 0; i < list_size(lista_memory_sticks); i++) {
+        t_memory_stick* stick = list_get(lista_memory_sticks, i);
+
+        if (stick->contiene_direccion(stick, direccion)) {
+            encontrado = stick;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+    return encontrado;
+}
+
+bool rango_memoria_global_valido(uint32_t direccion_fisica, int tam){
+    if (tam <= 0) return false;
+
+    uint32_t memoria_total = obtener_memoria_real_total();
+    if( (uint32_t)tam > memoria_total) return false;
+    if (direccion_fisica > memoria_total - (uint32_t)tam) return false;
+
+    return true;
 }
 
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
