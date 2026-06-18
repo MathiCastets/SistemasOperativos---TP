@@ -298,7 +298,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "## PID: %d - Lectura - Dir. Física: %d, Tamaño a leer: %d", pid, dir_fisica, tamanio_a_leer);
             
             char* dato_memoria = leer_memoria_en_stick(dir_fisica, tamanio_a_leer);
-            send_dato_memoria_encontrado(socket_cliente, dato_memoria);
+            send_dato_memoria_encontrado(socket_cliente, dato_memoria, tamanio_a_leer);
             free(dato_memoria);
             break;
         }
@@ -306,12 +306,14 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             int pid;
             int dir_fisica;
-            char* dato_a_guardar;
-            recv_guardar_dato_memoria(socket_cliente, &pid, &dir_fisica, &dato_a_guardar);
+            void* dato_a_guardar = NULL;
+            int tamanio_a_guardar;
 
-            log_info(logger, "## PID: %d - Escritura - Dir. Física: %d, Dato a guardar: %s", pid, dir_fisica, dato_a_guardar);
+            recv_guardar_dato_memoria(socket_cliente, &pid, &dir_fisica, &dato_a_guardar, &tamanio_a_guardar);
+
+            log_info(logger, "## PID: %d - Escritura - Dir. Fisica: %d, Tamanio: %d", pid, dir_fisica, tamanio_a_guardar);
             
-            char* confirmacion = escribir_memoria_en_stick(dir_fisica, dato_a_guardar);
+            char* confirmacion = escribir_memoria_en_stick(dir_fisica, dato_a_guardar, tamanio_a_guardar);
             send_mensajeConexion(socket_cliente, confirmacion);
             free(dato_a_guardar);
             free(confirmacion);

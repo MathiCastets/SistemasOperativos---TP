@@ -679,18 +679,27 @@ bool send_proceso_creado(int socket, int resultado_segmento){
 
 
 char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer){
+    void* dato_memoria = NULL;
+    int tamanio_recibido = 0;
 
-    char *dato_memoria;
+    send_pedir_dato_memoria(socket, pid, direccion_logica, tamanio_a_leer);
 
-    send_pedir_dato_memoria(socket,pid,direccion_logica,tamanio_a_leer);
+    if (!recv_dato_memoria_encontrado(socket, &dato_memoria, &tamanio_recibido)) {
+        return NULL;
+    }
 
-    recv_dato_memoria_encontrado(socket, &dato_memoria);
+    char* datos_como_string = malloc(tamanio_recibido + 1);
+    if (datos_como_string == NULL) {
+        free(dato_memoria);
+        return NULL;
+    }
 
+    memcpy(datos_como_string, dato_memoria, tamanio_recibido);
+    datos_como_string[tamanio_recibido] = '\0';
 
-    return dato_memoria;
-
+    free(dato_memoria);
+    return datos_como_string;
 }
-
 
 bool recv_pedir_dato_memoria(int socket, int *pid, int *dir_fisica, int *tamanio_a_leer){
     
@@ -723,7 +732,7 @@ bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_
 }
 
 
-bool recv_dato_memoria_encontrado(int socket, char** dato_memoria){
+bool recv_dato_memoria_encontrado(int socket, void** dato_memoria, int* tamanio){
 
     op_code codp = obtener_op_code(socket);
 
@@ -734,26 +743,26 @@ bool recv_dato_memoria_encontrado(int socket, char** dato_memoria){
     if(payload == NULL) return false;
 
     int offset = 0;
-
-    
-    *dato_memoria = obtener_un_string(payload,&offset);
+    *tamanio = obtener_size(payload, &offset);
+    *dato_memoria = malloc(*tamanio);
+    memcpy(*dato_memoria, payload + offset, *tamanio); 
 
     destruir_payload(payload);
     return true;
 
 }
 
-bool send_dato_memoria_encontrado(int socket, char* dato_memoria){
+bool send_dato_memoria_encontrado(int socket, void* dato_memoria, int tamanio){
 
     t_paquete *paquete = crear_paquete(ENVIO_DE_DATO);
 
-    agregar_a_paquete(paquete,dato_memoria,strlen(dato_memoria)+1);
+    agregar_a_paquete(paquete,dato_memoria, tamanio);
 
     return enviar_paquete(paquete,socket);
 
 }
 
-bool recv_guardar_dato_memoria(int socket,int *pid,int *dir_fisica,char **dato_memoria){
+bool recv_guardar_dato_memoria(int socket,int *pid,int *dir_fisica,void **dato_memoria, int* tamanio){
 
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
@@ -762,19 +771,22 @@ bool recv_guardar_dato_memoria(int socket,int *pid,int *dir_fisica,char **dato_m
 
     *pid = obtener_un_entero(payload, &offset);
     *dir_fisica = obtener_un_entero(payload, &offset);
-    *dato_memoria = obtener_un_string(payload,&offset);
+
+    *tamanio = obtener_size(payload, &offset);
+    *dato_memoria = malloc(*tamanio);
+    memcpy(*dato_memoria, payload + offset, *tamanio);
 
     destruir_payload(payload);
     return true;
 }
 
 
-bool send_guardar_dato_memoria(int socket,int pid,int dir_fisica,char *dato_memoria){
+bool send_guardar_dato_memoria(int socket,int pid,int dir_fisica,void *dato_memoria, int tamanio){
     t_paquete *paquete = crear_paquete(PEDIDO_ESCRITURA_EN_MEMORIA);
 
     agregar_a_paquete(paquete, &pid, sizeof(int));
     agregar_a_paquete(paquete, &dir_fisica, sizeof(int));
-    agregar_a_paquete(paquete,dato_memoria,strlen(dato_memoria)+1);
+    agregar_a_paquete(paquete,dato_memoria,tamanio);
 
     return enviar_paquete(paquete,socket);
 }

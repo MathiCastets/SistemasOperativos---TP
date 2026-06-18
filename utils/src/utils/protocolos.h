@@ -205,11 +205,11 @@ bool send_proceso_creado(int socket, int resultado_segmento);
 char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer);
 bool recv_pedir_dato_memoria(int socket, int *pid, int *dir_fisica, int *tamanio_a_leer);
 bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_leer);
-bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
-bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
+bool recv_dato_memoria_encontrado(int socket, void** dato_memoria, int* tamanio);
+bool send_dato_memoria_encontrado(int socket, void* dato_memoria, int tamanio);
 
-bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, char **dato_memoria);
-bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_memoria);
+bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, void **dato_memoria, int* tamanio);
+bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, void *dato_memoria, int tamanio);
 
 
 int solicitar_memoria(int socket, int pid ,uint32_t id_segmento, int tamanio_segmento);

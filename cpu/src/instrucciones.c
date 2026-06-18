@@ -68,10 +68,14 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             log_info(logger, "EXECUTE: MOV_IN - Dir fisica: %d", dir_fisica);
             send_pedir_dato_memoria(socket_km, contexto->pid, dir_fisica, bytes_a_leer);
 
-            char* dato_recibido = NULL;
-            
-            if (recv_dato_memoria_encontrado(socket_km, &dato_recibido)) {
-                uint32_t valor = (uint32_t)atoi(dato_recibido); 
+            void* dato_recibido = NULL;
+            int bytes_recibidos = 0;
+
+            if (recv_dato_memoria_encontrado(socket_km, &dato_recibido, &bytes_recibidos)) {
+                uint32_t valor = 0;
+                int bytes_a_copiar = bytes_recibidos < sizeof(uint32_t) ? bytes_recibidos : sizeof(uint32_t);
+
+                memcpy(&valor, dato_recibido, bytes_a_copiar);
                 escribir_registro(contexto, registro_datos, valor);
                 log_info(logger, "EXECUTE: MOV_IN | Reg: %s <- Valor: %u", registro_datos, valor);
                 
@@ -94,11 +98,9 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             }
 
             uint32_t valor_a_enviar = leer_registro(contexto, registro_datos);
-            char valor_str[12];
-            sprintf(valor_str, "%u", valor_a_enviar);
 
-            log_info(logger, "EXECUTE: Ejecutando MOV_OUT - Dir. Fisica: %u | Valor: %s", dir_fisica, valor_str);
-            send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica, valor_str);
+            log_info(logger, "EXECUTE: Ejecutando MOV_OUT - Dir. Fisica: %u | Valor: %u", dir_fisica, valor_a_enviar);
+            send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica, &valor_a_enviar, bytes_a_escribir);
             
             obtener_op_code(socket_km); //Consumo el OPCODE
             char* confirmacion= NULL;
@@ -125,10 +127,12 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             }
             log_info(logger, "EXECUTE: Ejecutando COPY_MEM - De Dir.F: %u a Dir.F: %u | Tam: %u", dir_fisica_origen, dir_fisica_destino, tamanio);
             send_pedir_dato_memoria(socket_km, contexto->pid, dir_fisica_origen, tamanio);
-            char* dato_recibido = NULL;
-            recv_dato_memoria_encontrado(socket_km, &dato_recibido);
+            void* dato_recibido = NULL;
+            int bytes_recibidos = 0;
 
-            send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica_destino, dato_recibido ? dato_recibido : "OK_MOCK");
+            if (recv_dato_memoria_encontrado(socket_km, &dato_recibido, &bytes_recibidos)) {
+                send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica_destino, dato_recibido, bytes_recibidos);
+            }
 
             obtener_op_code(socket_km); //Consumo el OPCODE
             char* confirmacion = NULL;

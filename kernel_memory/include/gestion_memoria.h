@@ -65,7 +65,7 @@ void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
 void eliminar_memory_stick_de_lista(int id_stick);
 uint32_t obtener_memoria_real_total();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
-char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar);
+char* escribir_memoria_en_stick(int dir_fisica, void* dato_a_guardar, int tamanio_a_escribir);
 t_memory_stick* buscar_memory_stick_por_direccion(uint32_t direccion);
 bool rango_memoria_global_valido(uint32_t direccion_fisica, int tamanio);
 

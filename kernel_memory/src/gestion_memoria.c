@@ -187,13 +187,13 @@ bool rango_memoria_global_valido(uint32_t direccion_fisica, int tam){
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
     if(!rango_memoria_global_valido( (uint32_t)dir_fisica, tamanio_a_leer)) {
         log_error(logger, "Lectura fuera de rango. Dir fisica: %d, tamanio: %d", dir_fisica, tamanio_a_leer);
-        return strdup("");
+        return calloc(tamanio_a_leer + 1, 1);
     }
 
     char* buffer_final = malloc(tamanio_a_leer + 1);
     if (buffer_final == NULL) {
         log_error(logger, "No se pudo reservar buffer para lectura de memoria");
-        return strdup("");
+        return calloc(tamanio_a_leer + 1, 1);
     }
 
     uint32_t direccion_actual = (uint32_t) dir_fisica;
@@ -205,7 +205,7 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
         if (stick == NULL) {
             log_error(logger, "No se encontro Memory Stick para direccion fisica %u", direccion_actual);
             free(buffer_final);
-            return strdup("");
+            return calloc(tamanio_a_leer + 1, 1);
         }
 
         int disponibles = stick->bytes_disponibles_desde(stick, direccion_actual);
@@ -215,7 +215,7 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
         if(!send_mem_stick_read(stick->socket, offset_local, bytes_a_leer)) {
             log_error(logger, "Error enviando pedido de lectura a Memory Stick %d", stick->id_stick);
             free(buffer_final);
-            return strdup(""); 
+            return calloc(tamanio_a_leer + 1, 1); 
         }
 
         void* contenido = NULL;
@@ -224,7 +224,7 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
         if (!recv_mem_stick_read_ok(stick->socket, &contenido, &bytes_leidos)) {
             log_error(logger, "Error recibiendo lectura de Memory Stick %d", stick->id_stick);
             free(buffer_final);
-            return strdup("");
+            return calloc(tamanio_a_leer + 1, 1);
         }
 
         if (bytes_leidos != bytes_a_leer) {
@@ -236,7 +236,7 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
             );
             free(contenido);
             free(buffer_final);
-            return strdup("");
+            return calloc(tamanio_a_leer + 1, 1);
         }        
 
         memcpy(buffer_final + offset_buffer, contenido, bytes_leidos);
@@ -258,13 +258,11 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
     return buffer_final;
 }
 
-char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
+char* escribir_memoria_en_stick(int dir_fisica, void* dato_a_guardar, int tamanio_a_escribir) {
     if (dato_a_guardar == NULL) {
         log_error(logger, "Escritura invalida: dato NULL");
         return strdup("ERROR");
     }
-
-    int tamanio_a_escribir = strlen(dato_a_guardar) + 1;
 
     if (!rango_memoria_global_valido((uint32_t)dir_fisica, tamanio_a_escribir)) {
         log_error(logger,
@@ -293,7 +291,7 @@ char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
         if (!send_mem_stick_write(
                 stick->socket,
                 offset_local,
-                dato_a_guardar + offset_dato,
+                (char*) dato_a_guardar + offset_dato,
                 bytes_a_escribir
             )) {
             log_error(logger, "Error enviando escritura a Memory Stick %d", stick->id_stick);
