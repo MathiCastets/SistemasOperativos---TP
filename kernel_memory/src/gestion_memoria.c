@@ -259,7 +259,66 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
 }
 
 char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar) {
-    return strdup("OK_MOCK");
+    if (dato_a_guardar == NULL) {
+        log_error(logger, "Escritura invalida: dato NULL");
+        return strdup("ERROR");
+    }
+
+    int tamanio_a_escribir = strlen(dato_a_guardar) + 1;
+
+    if (!rango_memoria_global_valido((uint32_t)dir_fisica, tamanio_a_escribir)) {
+        log_error(logger,
+            "Escritura fuera de rango. Dir fisica: %d, tamanio: %d",
+            dir_fisica,
+            tamanio_a_escribir
+        );
+        return strdup("ERROR");
+    }
+
+    uint32_t direccion_actual = (uint32_t)dir_fisica;
+    int bytes_restantes = tamanio_a_escribir;
+    int offset_dato = 0;
+
+    while(bytes_restantes > 0){
+        t_memory_stick* stick = buscar_memory_stick_por_direccion(direccion_actual);
+        if(stick == NULL){
+            log_error(logger, "No se encontro Memory Stick para direccion fisica %u", direccion_actual);
+            return strdup("ERROR");
+        }
+
+        int disponibles = stick->bytes_disponibles_desde(stick, direccion_actual);
+        int bytes_a_escribir = bytes_restantes < disponibles ? bytes_restantes : disponibles;
+        int offset_local = stick->offset_local(stick, direccion_actual);
+
+        if (!send_mem_stick_write(
+                stick->socket,
+                offset_local,
+                dato_a_guardar + offset_dato,
+                bytes_a_escribir
+            )) {
+            log_error(logger, "Error enviando escritura a Memory Stick %d", stick->id_stick);
+            return strdup("ERROR");
+        }
+
+        if (!recv_mem_stick_write_ok(stick->socket)) {
+            log_error(logger, "Error recibiendo confirmacion de escritura de Memory Stick %d", stick->id_stick);
+            return strdup("ERROR");
+        }
+
+        log_info(logger,
+            "Escritura Memory Stick %d - Dir global: %u, Offset local: %d, Tamanio: %d",
+            stick->id_stick,
+            direccion_actual,
+            offset_local,
+            bytes_a_escribir
+        );
+
+        direccion_actual += bytes_a_escribir;
+        offset_dato += bytes_a_escribir;
+        bytes_restantes -= bytes_a_escribir;
+    }
+
+    return strdup("OK");
 }
 
 // =========================================================
