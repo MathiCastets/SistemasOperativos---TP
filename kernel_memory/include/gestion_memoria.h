@@ -18,7 +18,6 @@
 
 //extern uint64_t MEMORIA_REAL_TOTAL;
 
-
 // MEMORY STICK
 typedef struct t_memory_stick{
     int id_stick;
