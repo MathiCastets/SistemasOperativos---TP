@@ -48,14 +48,6 @@ typedef struct
     int id_segmento; // Solo si está OCUPADO
 } t_bloque_de_memoria;
 
-typedef struct
-{
-    t_tipo_bloque tipo;
-    t_segmento segmento; // Solo si está OCUPADO
-    int pid;    // Solo si está OCUPADO
-    
-
-} t_bloque_de_memoria2;
 // =========================================================
 // FUNCIONES DE INICIALIZACION
 // =========================================================
@@ -69,7 +61,7 @@ t_memory_stick* crear_memory_stick(int tamanio, int socket);
 int obtener_nuevo_id_memory_stick();
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
 void eliminar_memory_stick_de_lista(int id_stick);
-uint32_t obtener_MEMORIA_REAL_TOTAL();
+uint32_t obtener_memoria_real_total();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
 char* escribir_memoria_en_stick(int dir_fisica, char* dato_a_guardar);
 

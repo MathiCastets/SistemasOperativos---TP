@@ -80,7 +80,7 @@ t_memory_stick* crear_memory_stick(int tamanio, int socket) {
     t_memory_stick* nuevo_memory_stick = malloc(sizeof(t_memory_stick));
     if(nuevo_memory_stick == NULL) return NULL;
 
-    uint32_t base_global = obtener_MEMORIA_REAL_TOTAL();
+    uint32_t base_global = obtener_memoria_real_total();
 
     nuevo_memory_stick->id_stick = obtener_nuevo_id_memory_stick();
     nuevo_memory_stick->tamanio = tamanio;
@@ -115,7 +115,7 @@ void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick) {
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
     agregar_bloque_libre_a_lista(nuevo_memory_stick->tamanio);
-    log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
+    log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_memoria_real_total());
 }
 
 void eliminar_memory_stick_de_lista(int id_stick) {
@@ -127,11 +127,11 @@ void eliminar_memory_stick_de_lista(int id_stick) {
     if (memory_stick != NULL) {
         free(memory_stick);
         log_info(logger, "## Memory Stick con ID %d eliminada de la lista", id_stick);
-        log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_MEMORIA_REAL_TOTAL());
+        log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_memoria_real_total());
     }
 }
 
-uint32_t obtener_MEMORIA_REAL_TOTAL() {
+uint32_t obtener_memoria_real_total() {
     uint32_t total = 0;
     pthread_mutex_lock(&mutex_lista_memory_sticks);
     for(int i = 0; i < list_size(lista_memory_sticks); i++) {
