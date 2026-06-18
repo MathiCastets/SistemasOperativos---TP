@@ -30,6 +30,7 @@ t_pcb* pcb_crear(int pid, char* path, int prioridad) {
     pcb->tiempo_en_suspension = 0;
     pcb->direccion_fisica = 0;
     pcb->ya_esta_inicializado = false;
+    pcb->tamanio_io = 0;
 
     //Asignacion de metodos
     pcb->set_temp_prioridad = pcb_set_temp_prioridad_impl;

@@ -26,6 +26,7 @@ typedef struct t_pcb {
     long tiempo_en_suspension; // timestamp (ms) de cuando entró a SUSP-BLOCK, para el mediano plazo
     int direccion_fisica; //Para la stdin y stdout
     bool ya_esta_inicializado;
+    int tamanio_io; //para stdin/stdout
 
     void (*set_temp_prioridad)(struct t_pcb* self, int nueva_prioridad, t_log* logger); //creamos un setter para la variable!
 } t_pcb;

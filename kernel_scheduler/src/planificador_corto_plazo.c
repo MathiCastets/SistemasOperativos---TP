@@ -277,6 +277,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
                         pcb->direccion_fisica = direccion_fisica;
+                        pcb->tamanio_io = tamanio_a_leer;
 
                         cambiar_estado(pcb,BLOCK, false);
 
