@@ -6,7 +6,7 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
     int socket_km= -1;
     int socket_servidor = -1; //Con el que escuchar a los distintos CPUs
-    void* espacio_memoria = NULL; //Inicializamos el puntero como NULL para evitar errores
+    t_memory_storage* storage = NULL;
     char* ip_ms;
     char* puerto_ms;
     char* ip_km;
@@ -27,9 +27,8 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     /*--------------------RESERVA DE MEMORIA---------------------------*/
     int tam_memoria = atoi(argv[2]); //Convierto el tamaño recibido en numero
 
-    espacio_memoria = malloc(tam_memoria);
-
-    if (espacio_memoria == NULL) { //Caso de error: hubo un error al intentar reservar el espacio en memoria
+    storage = crear_memory_storage(tam_memoria);
+    if (storage == NULL) {
         printf("No se pudo reservar los %d bytes de memoria", tam_memoria);
         terminar_programa(NULL, NULL, 0);
         return EXIT_FAILURE;
@@ -55,7 +54,7 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
         log_error(logger, "Fallo al conectar con KM. Abortando.");
         int sockets_a_cerrar[] = {socket_km};
         terminar_programa(logger, sockets_a_cerrar, 1);
-        free(espacio_memoria);
+        if (storage != NULL) storage->destruir(storage);
         return EXIT_FAILURE;
     }
 
@@ -66,7 +65,7 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
 
     if (socket_servidor == -1) {
         log_error(logger, "Error al iniciar el servidor MS. Terminando programa...");
-        free(espacio_memoria);
+        if (storage != NULL) storage->destruir(storage);
         int sockets_a_cerrar[] = {socket_km};
         terminar_programa(logger, sockets_a_cerrar, 1);
         return EXIT_FAILURE;
@@ -75,10 +74,10 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     log_info(logger,"Servidor (MS) listo para recibir cliente");
 
 
-    while(server_escuchar(logger,"Memory Stick",socket_servidor)); //TODO
+    while(server_escuchar(logger,"Memory Stick",socket_servidor, storage));
 
     /*---------------------LIMPIEZA---------------------------*/
-    free(espacio_memoria);
+    if (storage != NULL) storage->destruir(storage);
 
 
     int sockets_a_cerrar[] = {socket_km, socket_servidor};

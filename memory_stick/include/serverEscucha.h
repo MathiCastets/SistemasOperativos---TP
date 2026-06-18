@@ -3,9 +3,10 @@
 
 #include <utils/hello.h>
 #include <commons/log.h>
+#include "memory_storage.h"
 
 
-int server_escuchar(t_log*logger, char* server_name,int socket_servidor);
+int server_escuchar(t_log*logger, char* server_name,int socket_servidor, t_memory_storage* storage);
 
 #endif
 
