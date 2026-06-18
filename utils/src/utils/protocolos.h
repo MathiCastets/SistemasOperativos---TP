@@ -118,6 +118,11 @@ typedef enum {
     DESUSPENSION_OK = 1 //segmentos restaurados en memoria, va a pasar a ready
 } t_resultado_desuspension;
 
+typedef enum {
+    MEM_STICK_ERR_RECV = -1,
+    MEM_STICK_ERR_RANGO_INVALIDO = -2
+} t_mem_stick_error;
+
 #define SE_REQUIERE_DESALOJO_POR_COMPACTACION -1
 
 
@@ -312,8 +317,8 @@ bool recv_mem_stick_write(int socket, int* offset_local, void** content, int* ta
 bool send_mem_stick_write_ok(int socket);
 bool recv_mem_stick_write_ok(int socket);
 
-bool send_mem_stick_err(int socket, int error_code);//a definir con un #define o enum los codigos de errores
-bool recv_mem_stick_err(int socket, int* error_code);
+bool send_mem_stick_err(int socket, t_mem_stick_error error_code);
+bool recv_mem_stick_err(int socket, t_mem_stick_error* error_code);
 
 
 #endif

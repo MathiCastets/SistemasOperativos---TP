@@ -3,6 +3,7 @@
 
 #include <utils/hello.h>
 #include <commons/log.h>
+#include <utils/protocolos.h>
 #include "memory_storage.h"
 
 

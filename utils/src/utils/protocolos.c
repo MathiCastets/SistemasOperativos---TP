@@ -1553,16 +1553,16 @@ bool recv_mem_stick_write_ok(int socket){
 }
 
 //ms avisa error que tuvo
-bool send_mem_stick_err(int socket, int error_code){
+bool send_mem_stick_err(int socket, t_mem_stick_error error_code){
     t_paquete* paquete = crear_paquete(MEM_STICK_ERR);
 
-    agregar_a_paquete(paquete, &error_code, sizeof(int));
+    agregar_a_paquete(paquete, &error_code, sizeof(t_mem_stick_error));
 
     return enviar_paquete(paquete, socket);
 }
 
 //km recibe el error que tuvo el ms
-bool recv_mem_stick_err(int socket, int* error_code){
+bool recv_mem_stick_err(int socket, t_mem_stick_error* error_code){
     op_code codp = obtener_op_code(socket);
 
     if(codp != MEM_STICK_ERR) return false;

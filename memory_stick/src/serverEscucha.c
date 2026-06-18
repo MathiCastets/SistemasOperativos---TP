@@ -24,7 +24,44 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 free(id_cpu);
             }
             break;
-        
+        case MEM_STICK_READ: {
+            int offset_local;
+            int tam;
+
+            if(!recv_mem_stick_read(socket_cliente, &offset_local, &tam)){
+                send_mem_stick_err(socket_cliente, MEM_STICK_ERR_RECV);
+                break;
+            }
+
+            void* content = NULL;
+            if(!storage->leer(storage, offset_local, tam, &content)){
+                send_mem_stick_err(socket_cliente, MEM_STICK_ERR_RANGO_INVALIDO);
+                break;
+            }
+
+            send_mem_stick_read_ok(socket_cliente,content, tam);
+            free(content);
+            break;
+        }
+
+        case MEM_STICK_WRITE: {
+            int offset_local;
+            int tam;
+            void* content = NULL;
+            if(!recv_mem_stick_write(socket_cliente, &offset_local, &content, &tam)){
+                send_mem_stick_err(socket_cliente, MEM_STICK_ERR_RECV);
+                break;
+            }
+            if(!storage->escribir(storage, offset_local, content, tam)){
+                free(content);
+                send_mem_stick_err(socket_cliente, MEM_STICK_ERR_RANGO_INVALIDO);
+                break;
+            }
+            
+            free(content);
+            send_mem_stick_write_ok(socket_cliente);
+            break;
+        }
         default:
             break;
         }
