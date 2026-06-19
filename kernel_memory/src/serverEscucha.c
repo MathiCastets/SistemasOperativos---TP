@@ -298,6 +298,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "## PID: %d - Lectura - Dir. Física: %d, Tamaño a leer: %d", pid, dir_fisica, tamanio_a_leer);
             
             char* dato_memoria = leer_memoria_en_stick(dir_fisica, tamanio_a_leer);
+            if(dato_memoria == NULL){
+                log_error(logger, "## PID: %d - Lectura fallida, enviando el buffer vacio", pid);
+                dato_memoria = calloc(tamanio_a_leer,1); //como malloc pero que inicializa todos los bits a 0
+            }
             send_dato_memoria_encontrado(socket_cliente, dato_memoria, tamanio_a_leer);
             free(dato_memoria);
             break;
