@@ -69,6 +69,7 @@ char* escribir_memoria_en_stick(int dir_fisica, void* dato_a_guardar, int tamani
 t_memory_stick* buscar_memory_stick_por_direccion(uint32_t direccion);
 bool rango_memoria_global_valido(uint32_t direccion_fisica, int tamanio);
 bool mover_rango_memoria(uint32_t origen, uint32_t destino, int tam);
+void compactar_memoria();
 
 // =========================================================
 // FUNCIONES DE BLOQUES DE MEMORIA

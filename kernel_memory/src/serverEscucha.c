@@ -264,7 +264,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "## Pedido de desalojo por compactacion finalizado recibido del Kernel Scheduler. Se realizará la asignación de memoria.");
             recv_compactacion_kernel_memory(socket_cliente);
             
-            //TODO: logica de compactacion. poner en compactacion.c
+            compactar_memoria();
             
             send_fin_compactacion_kernel_memory(socket_cliente);
             break;

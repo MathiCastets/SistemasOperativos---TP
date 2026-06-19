@@ -335,6 +335,76 @@ bool mover_rango_memoria(uint32_t origen, uint32_t destino, int tam){
     return ok;
 }
 
+void compactar_memoria(){
+    //Bloqueamos lista de bloques en mem para que nadie la toque mientras compactamos
+    // leemos el limite del ultimo bloque de la lista (ya que los bloques cubren toda la mem de corrido ese valor va a ser el total de memoria disponible)
+    //Inicializamos next_base en 0, que es el puntero que va a rastrear hacia donde va el prox segmento compactado
+    pthread_mutex_lock(&mutex_lista_bloques_de_memoria);
+    uint32_t memoria_total = ((t_bloque_de_memoria*)list_get(lista_bloques_de_memoria, list_size(lista_bloques_de_memoria) -1))->limite;
+    uint32_t next_base = 0;
+
+    // Iteramos la lista de bloques entera (esta ya. esta ordenada por direccion creciente)
+    // los bloques siempre se agregan al final cuando se conecta un nuevo stick y nunca se reordenan
+    // Los bloques libre los salteamos, solo nos interesan aquellos ocupados, que son los que debemos reubicar
+    for(int i = 0; i < list_size(lista_bloques_de_memoria); i++){
+        t_bloque_de_memoria* bloque = list_get(lista_bloques_de_memoria, i);
+        if(bloque->tipo != OCUPADO) continue;
+
+        //Tomamos el tamaño del segmento y chequeamos si su base es la misma que next_base
+        //De ser distintos es porque hay un hueco (bloque->base mayor que next_base)
+        //Ahi llamamos a mover_rango_memoria y movemos este bloque de memoria a next_base (donde actualmente esta libre)
+        int tam = calcular_tamanio_bloque(bloque);
+        if(bloque->base != next_base){
+            if (!mover_rango_memoria(bloque->base, next_base, tam)){
+                log_error(logger, "compactar_memoria: fallo moviendo segmento PID %d seg %d", bloque->pid, bloque->id_segmento);
+                pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+                return;
+            }
+
+            //Los bytes se movieron en memoria fisica, pero necesitamos actualizar la tabla de segmentos
+            //buscamos el proceso por pid, lockeamos su tabla
+            //encontramos el segmento correspondiente de su tabla de segmentos y lo actualizamos
+            t_proceso* proceso = obtener_proceso_por_pid(bloque->pid);
+            if(proceso != NULL){
+                pthread_mutex_lock(&proceso->contexto.mutex_tabla_segmentos);
+                for(int j = 0; j < list_size(proceso->contexto.tabla_segmentos); j++){
+                    t_segmento* seg = list_get(proceso->contexto.tabla_segmentos,j);
+                    if(seg->id_segmento == (uint32_t)bloque->id_segmento){
+                        seg->base = next_base;
+                        seg->limite = next_base + tam;
+                        break;
+                    }
+                }
+                pthread_mutex_unlock(&proceso->contexto.mutex_tabla_segmentos);
+            }
+
+            //Actualizamos el bloque iterado para que refleje la nueva posicion del segmento, sincronizando el bloque de km con la tabla segmentos del proceso
+            bloque->base = next_base;
+            bloque->limite = next_base + tam;
+        }
+
+        //Le sumamos al next_base el tamaño del bloque recien pasado, para que sepa cuando tiene que evaluar al siguiente
+        next_base += tam;
+    }
+
+    //Eliminamos de todos los bloques de memoria aquellos que estan libres
+    list_remove_and_destroy_by_condition(lista_bloques_de_memoria, _es_bloque_libre, free);
+
+    //Si tras compactar queda espacio libre lo vamos a representar con un nuevo bloque libre
+    // este bloque va a cubrir todo el espacio restante que queda
+    if(next_base < memoria_total){
+        t_bloque_de_memoria* bloque_libre_final = crear_bloque_memoria_libre(next_base, memoria_total);
+        list_add(lista_bloques_de_memoria, bloque_libre_final);
+    }
+
+    log_info(logger, "Compactacion finalizada. Espacio libre consolidado desde %u hasta %u", next_base, memoria_total);
+
+    //Desbloqueamos el mutex y ponemos el delay de compactacion
+    pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+
+    usleep(obtener_compaction_delay() * 1000);
+}
+
 // =========================================================
 // FUNCIONES DE BLOQUES DE MEMORIA
 // =========================================================
