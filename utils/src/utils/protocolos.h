@@ -81,6 +81,12 @@ typedef enum{
 
     STRUCT,
 
+    NUEVO_MEMSTICK,
+    LECTURA_MS,
+    DATOS_MS,
+    ESCRITURA_MS,
+    OK_MS,
+
     //Mensajes entre medio plazo y kernel memory
     DESUSPENDER_PROCESO,
     SUSPENDER_PROCESO,
@@ -177,11 +183,10 @@ bool recv_contexto(int socket, t_contexto** contexto_ptr);
 bool send_pedir_instruccion(int socket, uint32_t pid, uint32_t pc);
 char* recibir_instruccion(int socket);
 
-bool recv_dispatch(int socket, int *pid); //DEPRECADO, USA "send_executar_proceso_en_cpu"
+//bool recv_dispatch(int socket, int *pid); //DEPRECADO, USA "send_executar_proceso_en_cpu"
 
 //TODO CORREGIRLO
-bool send_desalojo_por_interrupcion(int socket, uint32_t pid);
-bool send_exit_proceso(int socket, uint32_t pid);
+//bool send_desalojo_cpu(int socket_ks, uint32_t pid, op_code cop);
 
 bool send_desalojo_quantum(int socket, uint32_t pid);
 bool recv_desalojo_quantum(int socket, uint32_t *pid);
@@ -266,10 +271,8 @@ bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
 
 bool recv_mutex_create_cpu(int socket, int *pid, char **nombre_mutex);
 bool send_mutex_create_cpu(int socket, int pid, char *nombre_mutex);
-
 bool recv_mutex_lock_cpu(int socket, int *pid, char **nombre_mutex);
 bool send_mutex_lock_cpu(int socket, int pid, char *nombre_mutex);
-
 bool recv_mutex_unlock_cpu(int socket, int *pid, char **nombre_mutex);
 bool send_mutex_unlock_cpu(int socket, int pid, char *nombre_mutex);
 
@@ -323,4 +326,12 @@ bool send_mem_stick_err(int socket, t_mem_stick_error error_code);
 bool recv_mem_stick_err(int socket, t_mem_stick_error* error_code);
 
 
+// CPU <-> Memory Stick
+bool send_lectura_ms(int socket, uint32_t offset, uint32_t tam);
+//bool send_dato_ms(int socket, void* datos, uint32_t tam);
+bool recv_dato_ms(int socket, void* destino, uint32_t tam);
+bool send_escritura_ms(int socket, uint32_t offset, uint32_t tam, void* datos);
+bool recv_ok_ms(int socket);
+
+bool recv_nuevo_memstick(int socket, char** ip, char** puerto, uint32_t* base, uint32_t* limite);
 #endif
