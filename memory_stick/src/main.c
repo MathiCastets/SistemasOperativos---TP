@@ -44,13 +44,15 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     log_info(logger, "## Memory Stick de %d bytes conectada", tam_memoria);
 
     /*---------------------CONEXION COMO CLIENTE (a KM)---------------------------*/
+    ip_ms = obtener_ip_memory_stick();
+    puerto_ms = obtener_puerto_memory_stick();
     log_info(logger,"Intentando conectarse al KM en: %s, Puerto %s", ip_km = obtener_ip_kernel_memory(), puerto_km= obtener_puerto_kernel_memory());
 
     // 1. Connect REQ socket
     socket_km = crear_conexion(logger, "Kernel Memory (REQ)", obtener_ip_kernel_memory(), obtener_puerto_kernel_memory());
     if(socket_km != -1){
         log_info(logger, "## Conectado a Kernel Memory (canal peticiones)");
-        send_mensaje_handshake(socket_km, HANDSHAKE_MEMORY_STICK_REQ, tam_memoria);
+        send_handshake_ms_req(socket_km, tam_memoria, ip_ms, puerto_ms);
 
         // Recibir ID asignado por el KM
         int id_stick = -1;
@@ -98,7 +100,7 @@ int main(int argc, char* argv[]) { // Debe iniciarse con ./bin/memory_stick [Arc
     /*---------------------CONEXION COMO SERVIDOR---------------------------*/
     //iniciamos con el servidor con el nombre del mismo y la ip 
     // y puerto que tiene asociado.
-    socket_servidor = inciarServidor(logger, "Memory Stick", ip_ms = obtener_ip_memory_stick(), puerto_ms= obtener_puerto_memory_stick());
+    socket_servidor = inciarServidor(logger, "Memory Stick", ip_ms, puerto_ms);
 
     if (socket_servidor == -1) {
         log_error(logger, "Error al iniciar el servidor MS. Terminando programa...");

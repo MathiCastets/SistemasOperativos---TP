@@ -25,6 +25,8 @@ typedef struct t_memory_stick{
     int tamanio;
     int socket;
     int socket_push;
+    char* ip;
+    char* puerto;
     pthread_mutex_t mutex_socket;
 
     uint32_t base_global;
@@ -61,7 +63,7 @@ void inicializar_lista_bloques_de_memoria();
 // =========================================================
 // FUNCIONES DE MEMORY STICKS
 // =========================================================
-t_memory_stick* crear_memory_stick(int tamanio, int socket);
+t_memory_stick* crear_memory_stick(int tamanio, int socket, char* ip, char* puerto);
 int obtener_nuevo_id_memory_stick();
 void agregar_memory_stick_a_lista(t_memory_stick* nuevo_memory_stick);
 void eliminar_memory_stick_de_lista(int id_stick);
@@ -69,6 +71,7 @@ uint32_t obtener_memoria_real_total();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
 char* escribir_memoria_en_stick(int dir_fisica, void* dato_a_guardar, int tamanio_a_escribir);
 t_memory_stick* buscar_memory_stick_por_direccion(uint32_t direccion);
+t_list* buscar_sticks_por_rango(uint32_t direccion, int tam);
 t_memory_stick* buscar_memory_stick_por_id(int id);
 bool rango_memoria_global_valido(uint32_t direccion_fisica, int tamanio);
 bool mover_rango_memoria(uint32_t origen, uint32_t destino, int tam);

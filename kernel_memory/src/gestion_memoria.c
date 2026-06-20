@@ -89,7 +89,7 @@ static bool memory_stick_puede_atender_rango_impl(t_memory_stick* self, uint32_t
     return bytes_disponibles >= tam;
 }
 
-t_memory_stick* crear_memory_stick(int tamanio, int socket) {
+t_memory_stick* crear_memory_stick(int tamanio, int socket, char* ip, char* puerto) {
     t_memory_stick* nms = malloc(sizeof(t_memory_stick)); //nms = nuevo memory stick
     if(nms == NULL) return NULL;
 
@@ -99,6 +99,8 @@ t_memory_stick* crear_memory_stick(int tamanio, int socket) {
     nms->tamanio = tamanio;
     nms->socket = socket;
     nms->socket_push = -1;
+    nms->ip = strdup(ip);
+    nms->puerto = strdup(puerto);
     pthread_mutex_init(&nms->mutex_socket, NULL);
     nms->base_global = base_global;
     nms->limite_global = base_global + tamanio;
@@ -189,6 +191,42 @@ t_memory_stick* buscar_memory_stick_por_direccion(uint32_t direccion){
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
     return encontrado;
+}
+
+t_list* buscar_sticks_por_rango(uint32_t dir_fisica, int tam) {
+    t_list* sticks_involucrados = list_create();
+    uint32_t bytes_procesados = 0;
+    
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    while (bytes_procesados < tam) {
+        t_memory_stick* stick_actual = NULL;
+        for (int i = 0; i < list_size(lista_memory_sticks); i++) {
+            t_memory_stick* stick = list_get(lista_memory_sticks, i);
+            if (stick->contiene_direccion(stick, dir_fisica + bytes_procesados)) {
+                stick_actual = stick;
+                break;
+            }
+        }
+        
+        if (stick_actual != NULL) {
+            t_stick_info* info = malloc(sizeof(t_stick_info));
+            info->id = stick_actual->id_stick;
+            info->ip = strdup(stick_actual->ip);
+            info->puerto = strdup(stick_actual->puerto);
+            info->base_fisica = stick_actual->base_global;
+            info->limite_fisico = stick_actual->limite_global;
+            list_add(sticks_involucrados, info);
+            
+            int offset = stick_actual->offset_local(stick_actual, dir_fisica + bytes_procesados);
+            int max_en_este = (stick_actual->limite_global - stick_actual->base_global + 1) - offset;
+            bytes_procesados += max_en_este;
+        } else {
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+    
+    return sticks_involucrados;
 }
 
 bool rango_memoria_global_valido(uint32_t direccion_fisica, int tam){

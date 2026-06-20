@@ -1,5 +1,6 @@
 #include "../include/mmu.h"
 #include <utils/protocolos.h>
+#include <utils/sockets.h>
 #include <math.h>
 
 bool traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* contexto, t_log* logger, uint32_t* dir_fisica_final){
@@ -39,50 +40,105 @@ bool traducir_direccion(uint32_t dir_logica, int tam_a_leer, t_contexto* context
     return true;
 }
 
-t_info_stick* buscar_stick_por_direccion(uint32_t dir_fisica_global, uint32_t* offset_local){
-    t_info_stick* stick_encontrado = NULL;
+t_list* conexiones_sticks = NULL;
 
-    pthread_mutex_lock(&mutex_lista_sticks);
-    for (int i = 0; i < list_size(lista_memory_sticks); i++) {
-        t_info_stick* memstick = list_get(lista_memory_sticks, i);
-        if (dir_fisica_global >= memstick->base_fisica && dir_fisica_global <= memstick->limite_fisico) {
-            stick_encontrado = memstick;
-            *offset_local = dir_fisica_global - memstick->base_fisica;
-            break;
+typedef struct {
+    uint32_t id;
+    int socket_fd;
+} t_conexion_stick_cache;
+
+int obtener_socket_stick(uint32_t id, char* ip, char* puerto, t_log* logger) {
+    if (conexiones_sticks == NULL) {
+        conexiones_sticks = list_create();
+    }
+    
+    for(int i = 0; i < list_size(conexiones_sticks); i++) {
+        t_conexion_stick_cache* conn = list_get(conexiones_sticks, i);
+        if (conn->id == id) {
+            return conn->socket_fd;
         }
     }
-
-    pthread_mutex_unlock(&mutex_lista_sticks);
-
-    return stick_encontrado;
+    
+    log_info(logger, "Creando nueva conexión con MS ID %u en %s:%s", id, ip, puerto);
+    int nuevo_socket = crear_conexion(logger, "Memory Stick", ip, puerto);
+    if (nuevo_socket != -1) {
+        extern char* id_cpu_global;
+        send_mensajeConexion(nuevo_socket, id_cpu_global);
+        
+        t_conexion_stick_cache* nueva_conn = malloc(sizeof(t_conexion_stick_cache));
+        nueva_conn->id = id;
+        nueva_conn->socket_fd = nuevo_socket;
+        list_add(conexiones_sticks, nueva_conn);
+    }
+    return nuevo_socket;
 }
 
-bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_contexto* contexto, t_log* logger) {
+void liberar_stick_info(void* element) {
+    t_stick_info* info = (t_stick_info*)element;
+    free(info->ip);
+    free(info->puerto);
+    free(info);
+}
+
+bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_contexto* contexto, t_log* logger, int socket_km) {
     uint32_t dir_fisica_global;
 
     if(!traducir_direccion(dir_logica, tam, contexto, logger, &dir_fisica_global)){
         return false; //Error de segmentacion
     }
 
+    if (!send_resolver_direccion_fisica(socket_km, dir_fisica_global, tam)) return false;
+
+    t_list* sticks_involucrados;
+    if (!recv_respuesta_resolver_direccion_fisica(socket_km, &sticks_involucrados)) return false;
+
     uint32_t bytes_leidos = 0;
     while(bytes_leidos < tam){
         uint32_t offset_local;
-        t_info_stick *memstick = buscar_stick_por_direccion(dir_fisica_global + bytes_leidos, &offset_local);
+        t_stick_info *memstick = NULL;
+
+        for (int i=0; i<list_size(sticks_involucrados); i++) {
+            t_stick_info* stick = list_get(sticks_involucrados, i);
+            if (dir_fisica_global + bytes_leidos >= stick->base_fisica && dir_fisica_global + bytes_leidos < stick->limite_fisico) {
+                memstick = stick;
+                offset_local = dir_fisica_global + bytes_leidos - stick->base_fisica;
+                break;
+            }
+        }
 
         if(memstick == NULL){   
             log_error(logger, "MMU: Error - La dir. fisica %u esta fuera de rango", dir_fisica_global+bytes_leidos);
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
             return false;
         }
 
-        //Calculo de cuyantos bytes quedan en el stick antes de saltar al siguiente
-        uint32_t max_en_este_stick = (memstick->limite_fisico - memstick->base_fisica +1) - offset_local;
+        uint32_t max_en_este_stick = (memstick->limite_fisico - memstick->base_fisica) - offset_local;
         uint32_t a_leer = fmin(tam-bytes_leidos, max_en_este_stick);
 
-        if(!send_lectura_ms(memstick->socket_fd, offset_local, a_leer)) return false;
-        if(!recv_dato_ms(memstick->socket_fd, destino+bytes_leidos,a_leer)) return false;
+        int stick_socket = obtener_socket_stick(memstick->id, memstick->ip, memstick->puerto, logger);
+        if (stick_socket == -1) {
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
+            return false;
+        }
+
+        if(!send_mem_stick_read(stick_socket, offset_local, a_leer)) {
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
+            return false;
+        }
+
+        void* content = NULL;
+        int tam_leido;
+        if(!recv_mem_stick_read_ok(stick_socket, &content, &tam_leido)) {
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
+            return false;
+        }
+        memcpy(destino+bytes_leidos, content, a_leer);
+        free(content);
 
         bytes_leidos += a_leer;
     }
+
+    list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
 
     uint32_t valor_leido = 0;
     if(tam <= 4) memcpy(&valor_leido, destino, tam);
@@ -90,37 +146,63 @@ bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_
     return true;
 }
 
-bool mmu_escribir(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* origen, t_contexto* contexto, t_log* logger){
+bool mmu_escribir(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* origen, t_contexto* contexto, t_log* logger, int socket_km){
     uint32_t dir_fisica_global;
 
     if(!traducir_direccion(dir_logica, tam, contexto, logger, &dir_fisica_global)){
         return false;
     }
 
+    if (!send_resolver_direccion_fisica(socket_km, dir_fisica_global, tam)) return false;
+
+    t_list* sticks_involucrados;
+    if (!recv_respuesta_resolver_direccion_fisica(socket_km, &sticks_involucrados)) return false;
+
     uint32_t bytes_escritos = 0;
     while(bytes_escritos < tam){
         uint32_t offset_local;
-        t_info_stick* memstick = buscar_stick_por_direccion(dir_fisica_global+bytes_escritos, &offset_local);
+        t_stick_info* memstick = NULL;
+
+        for (int i=0; i<list_size(sticks_involucrados); i++) {
+            t_stick_info* stick = list_get(sticks_involucrados, i);
+            if (dir_fisica_global + bytes_escritos >= stick->base_fisica && dir_fisica_global + bytes_escritos < stick->limite_fisico) {
+                memstick = stick;
+                offset_local = dir_fisica_global + bytes_escritos - stick->base_fisica;
+                break;
+            }
+        }
 
         if(memstick == NULL) {
-            log_error(logger, "MMU: Error - La dir. fisica %u esta fuera de rango", dir_fisica_global);
+            log_error(logger, "MMU: Error - La dir. fisica %u esta fuera de rango", dir_fisica_global+bytes_escritos);
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
             return false;
         }
 
-        uint32_t max_en_este_stick = (memstick->limite_fisico - memstick->base_fisica +1) - offset_local;
+        uint32_t max_en_este_stick = (memstick->limite_fisico - memstick->base_fisica) - offset_local;
         uint32_t a_escribir = fmin(tam-bytes_escritos, max_en_este_stick);
 
-        if(!send_escritura_ms(memstick->socket_fd, offset_local, a_escribir, origen+bytes_escritos)) return false;
+        int stick_socket = obtener_socket_stick(memstick->id, memstick->ip, memstick->puerto, logger);
+        if (stick_socket == -1) {
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
+            return false;
+        }
+
+        if(!send_mem_stick_write(stick_socket, offset_local, origen+bytes_escritos, a_escribir)) {
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
+            return false;
+        }
 
         //Checkeo del resultado de la escritura en el ms
-        if(!recv_ok_ms(memstick->socket_fd)){
+        if(!recv_mem_stick_write_ok(stick_socket)){
             log_error(logger, "MMU: Error al escribir en el Memory Stick");
+            list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
             return false;
         }
 
         bytes_escritos += a_escribir;
-
     }
+
+    list_destroy_and_destroy_elements(sticks_involucrados, liberar_stick_info);
 
     uint32_t valor_escrito = 0;
     if(tam <= 4) memcpy(&valor_escrito, origen, tam);

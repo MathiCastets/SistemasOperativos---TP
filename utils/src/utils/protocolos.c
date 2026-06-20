@@ -214,7 +214,25 @@ bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo){
     return enviar_paquete(paquete,socket_cliente);
 }
 
+bool send_handshake_ms_req(int socket, int tam, char* ip, char* puerto) {
+    t_paquete* paquete = crear_paquete(HANDSHAKE_MEMORY_STICK_REQ);
+    agregar_a_paquete(paquete, &tam, sizeof(int));
+    agregar_a_paquete(paquete, ip, strlen(ip) + 1);
+    agregar_a_paquete(paquete, puerto, strlen(puerto) + 1);
+    return enviar_paquete(paquete, socket);
+}
 
+bool recv_handshake_ms_req(int socket, int* tam, char** ip, char** puerto) {
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+    
+    int offset = 0;
+    *tam = obtener_un_entero(payload, &offset);
+    *ip = obtener_un_string(payload, &offset);
+    *puerto = obtener_un_string(payload, &offset);
+    destruir_payload(payload);
+    return true;
+}
 bool send_mensajeConexion(int socket_cliente, char* mensaje){
     t_paquete *paquete = crear_paquete(MENSAJE);
 
@@ -1623,5 +1641,64 @@ bool recv_mem_stick_err(int socket, t_mem_stick_error* error_code){
 
     destruir_payload(payload);
 
+    return true;
+}
+
+bool send_resolver_direccion_fisica(int socket, uint32_t dir_fisica, int tam){
+    t_paquete* paquete = crear_paquete(RESOLVER_DIRECCION_FISICA);
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tam, sizeof(int));
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_resolver_direccion_fisica(int socket, uint32_t* dir_fisica, int* tam){
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+
+    int offset = 0;
+    *dir_fisica = obtener_un_uint32(payload, &offset);
+    *tam = obtener_un_entero(payload, &offset);
+
+    destruir_payload(payload);
+    return true;
+}
+
+bool send_respuesta_resolver_direccion_fisica(int socket, t_list* sticks) {
+    t_paquete* paquete = crear_paquete(RESPUESTA_RESOLVER_DIRECCION_FISICA);
+    int cant_sticks = list_size(sticks);
+    agregar_a_paquete(paquete, &cant_sticks, sizeof(int));
+    
+    for(int i = 0; i < cant_sticks; i++) {
+        t_stick_info* info = list_get(sticks, i);
+        agregar_a_paquete(paquete, &(info->id), sizeof(uint32_t));
+        agregar_a_paquete(paquete, info->ip, strlen(info->ip) + 1);
+        agregar_a_paquete(paquete, info->puerto, strlen(info->puerto) + 1);
+        agregar_a_paquete(paquete, &(info->base_fisica), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(info->limite_fisico), sizeof(uint32_t));
+    }
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_respuesta_resolver_direccion_fisica(int socket, t_list** sticks) {
+    op_code cod = obtener_op_code(socket);
+    if(cod != RESPUESTA_RESOLVER_DIRECCION_FISICA) return false;
+    
+    void* payload = obtener_payload(socket);
+    if(!payload) return false;
+    
+    int offset = 0;
+    int cant_sticks = obtener_un_entero(payload, &offset);
+    *sticks = list_create();
+    
+    for(int i = 0; i < cant_sticks; i++) {
+        t_stick_info* stick = malloc(sizeof(t_stick_info));
+        stick->id = obtener_un_uint32(payload, &offset);
+        stick->ip = obtener_un_string(payload, &offset);
+        stick->puerto = obtener_un_string(payload, &offset);
+        stick->base_fisica = obtener_un_uint32(payload, &offset);
+        stick->limite_fisico = obtener_un_uint32(payload, &offset);
+        list_add(*sticks, stick);
+    }
+    destruir_payload(payload);
     return true;
 }

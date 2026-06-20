@@ -92,10 +92,12 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
         }
         case HANDSHAKE_MEMORY_STICK_REQ:{            
             int tamanio;
-            recv_mensaje_handshake(socket_cliente,&tamanio);
-            log_info(logger, "## Memory Stick de %d bytes Conectada (Canal Peticiones)",tamanio);
+            char* ip_ms;
+            char* puerto_ms;
+            recv_handshake_ms_req(socket_cliente, &tamanio, &ip_ms, &puerto_ms);
+            log_info(logger, "## Memory Stick de %d bytes Conectada (Canal Peticiones) IP: %s Puerto: %s", tamanio, ip_ms, puerto_ms);
             
-            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio, socket_cliente);
+            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio, socket_cliente, ip_ms, puerto_ms);
             if(nuevo_memory_stick == NULL){
                 log_error(logger, "No se pudo crear metadata para Memory Stick");
                 break;
@@ -253,6 +255,19 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
                 list_destroy_and_destroy_elements(contexto_actualizado->tabla_segmentos, free);
                 free(contexto_actualizado);
             }
+            break;
+        }
+        case RESOLVER_DIRECCION_FISICA: {
+            uint32_t dir_fisica;
+            int tam;
+            if(!recv_resolver_direccion_fisica(socket_cliente, &dir_fisica, &tam)) {
+                log_error(logger, "Error al recibir RESOLVER_DIRECCION_FISICA de CPU");
+                break;
+            }
+            log_info(logger, "## Peticion de resolver direccion fisica %u (tam: %d) de CPU", dir_fisica, tam);
+            t_list* sticks = buscar_sticks_por_rango(dir_fisica, tam);
+            send_respuesta_resolver_direccion_fisica(socket_cliente, sticks);
+            list_destroy_and_destroy_elements(sticks, free);
             break;
         }
         case PROCESS_EXIT:{

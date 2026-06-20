@@ -5,8 +5,16 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <sys/socket.h>
+#include <commons/collections/list.h>
 #include "contexto.h"
 
+typedef struct {
+    uint32_t id;
+    char* ip;
+    char* puerto;
+    uint32_t base_fisica;
+    uint32_t limite_fisico;
+} t_stick_info;
 
 typedef enum {
     KERNEL_SCHEDULER,
@@ -100,8 +108,12 @@ typedef enum{
     MEM_STICK_READ_OK,
     MEM_STICK_WRITE,
     MEM_STICK_WRITE_OK,
-    MEM_STICK_ERR
+    MEM_STICK_ERR,
 
+    RESOLVER_DIRECCION_FISICA,
+    RESPUESTA_RESOLVER_DIRECCION_FISICA,
+    OBTENER_LISTA_PAGINAS,
+    RESPUESTA_LISTA_PAGINAS
 }op_code;
 
 
@@ -155,8 +167,13 @@ void* obtener_un_void(void* payload, int* offset);
 bool send_mensajeConexion(int socket_cliente, char* mensaje);
 bool recv_mensajeConexion(int socket_cliente, char**mensaje);
 
-bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo);
-bool recv_mensaje_handshake(int socket, int *dato_modulo);
+bool send_mensaje_handshake(int socket, int handshake, int dato_modulo);
+bool recv_mensaje_handshake(int socket, int *msj);
+bool send_handshake_ms_req(int socket, int tam, char* ip, char* puerto);
+bool recv_handshake_ms_req(int socket, int* tam, char** ip, char** puerto);
+
+bool send_handshake_ms_push(int socket, uint32_t base, uint32_t limite);
+bool recv_handshake_ms_push(int socket, uint32_t* base, uint32_t* limite);
 
 bool send_mensaje_handshake_io(int socket, int handshake, char* dato_modulo);
 bool recv_mensaje_handshake_io(int socket, char **dato_modulo);
@@ -325,6 +342,12 @@ bool recv_mem_stick_write_ok(int socket);
 bool send_mem_stick_err(int socket, t_mem_stick_error error_code);
 bool recv_mem_stick_err(int socket, t_mem_stick_error* error_code);
 
+// Mensajes para resolver direccion fisica
+bool send_resolver_direccion_fisica(int socket, uint32_t dir_fisica, int tam);
+bool recv_resolver_direccion_fisica(int socket, uint32_t* dir_fisica, int* tam);
+
+bool send_respuesta_resolver_direccion_fisica(int socket, t_list* sticks);
+bool recv_respuesta_resolver_direccion_fisica(int socket, t_list** sticks);
 
 // CPU <-> Memory Stick
 bool send_lectura_ms(int socket, uint32_t offset, uint32_t tam);
