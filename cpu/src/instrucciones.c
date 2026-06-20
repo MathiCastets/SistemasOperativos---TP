@@ -56,31 +56,8 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
             char* registro_datos = instruccion_separada[1];
             uint32_t dir_logica = leer_registro(contexto, "SI");
             int bytes_a_leer = obtener_tam_registro(registro_datos);
-            uint32_t dir_fisica;
-            bool resultado_mmu = traducir_direccion(dir_logica, bytes_a_leer, contexto, logger, &dir_fisica); 
 
-            if(!resultado_mmu){
-                send_exit_proceso(socket_ks, contexto->pid); 
-                return false;
-            }
-
-            log_info(logger, "EXECUTE: MOV_IN - Dir fisica: %d", dir_fisica);
-            send_pedir_dato_memoria(socket_km, contexto->pid, dir_fisica, bytes_a_leer);
-
-            void* dato_recibido = NULL;
-            int bytes_recibidos = 0;
-
-            if (recv_dato_memoria_encontrado(socket_km, &dato_recibido, &bytes_recibidos)) {
-                uint32_t valor = 0;
-                int bytes_a_copiar = bytes_recibidos < sizeof(uint32_t) ? bytes_recibidos : sizeof(uint32_t);
-
-                memcpy(&valor, dato_recibido, bytes_a_copiar);
-                escribir_registro(contexto, registro_datos, valor);
-                log_info(logger, "EXECUTE: MOV_IN | Reg: %s <- Valor: %u", registro_datos, valor);
-                
-                free(dato_recibido);
-            }
-
+            uint32_t valor_recibido = 0;
             if(mmu_leer(contexto->pid, dir_logica, bytes_a_leer, &valor_recibido, contexto, logger)){
                 escribir_registro(contexto, registro_datos, valor_recibido);
                 log_info(logger, "EXECUTE: MOV_IN | Valor: %u -> Reg: %s", valor_recibido, registro_datos);
@@ -88,6 +65,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
                 return manejar_seg_fault(logger, contexto, socket_ks);
             }
         }
+
         else if (strcmp(operacion, "MOV_OUT") == 0) {
             // MOV_OUT (Registro Datos) - Lee Registro Datos y lo escribe en la dir. fisica de memoria obtenida a partir de la Dir. Logica almacenada en DI
             char* registro_datos = instruccion_separada[1];
@@ -96,14 +74,13 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
 
             uint32_t valor_a_enviar = leer_registro(contexto, registro_datos);
 
-            log_info(logger, "EXECUTE: Ejecutando MOV_OUT - Dir. Fisica: %u | Valor: %u", dir_fisica, valor_a_enviar);
-            send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica, &valor_a_enviar, bytes_a_escribir);
-            
-            obtener_op_code(socket_km); //Consumo el OPCODE
-            char* confirmacion= NULL;
-            recv_mensajeConexion(socket_km, &confirmacion);
-            if(confirmacion!=NULL) free(confirmacion);
+            if(!mmu_escribir(contexto->pid, dir_logica, bytes_a_escribir, &valor_a_enviar, contexto, logger)){
+                log_info(logger, "EXECUTE: MOV OUT | Dir. Logica: %u -> Valor: %u", dir_logica, valor_a_enviar);
+            } else {
+                return manejar_seg_fault(logger, contexto, socket_ks);
+            }
         }
+       
         else if (strcmp(operacion, "COPY_MEM") == 0) {
             // COPY_MEM (Registro Tamaño) - Copia un bloque de datos desde SI hacia DI, frenando al alcanzar el valor de Registro Tamaño
             char* reg_tamanio = instruccion_separada[1];
@@ -126,21 +103,6 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
                 free(buffer_temporal);
                 return manejar_seg_fault(logger, contexto, socket_ks);
             }
-            log_info(logger, "EXECUTE: Ejecutando COPY_MEM - De Dir.F: %u a Dir.F: %u | Tam: %u", dir_fisica_origen, dir_fisica_destino, tamanio);
-            send_pedir_dato_memoria(socket_km, contexto->pid, dir_fisica_origen, tamanio);
-            void* dato_recibido = NULL;
-            int bytes_recibidos = 0;
-
-            if (recv_dato_memoria_encontrado(socket_km, &dato_recibido, &bytes_recibidos)) {
-                send_guardar_dato_memoria(socket_km, contexto->pid, dir_fisica_destino, dato_recibido, bytes_recibidos);
-            }
-
-            obtener_op_code(socket_km); //Consumo el OPCODE
-            char* confirmacion = NULL;
-            recv_mensajeConexion(socket_km, &confirmacion);
-
-            if(dato_recibido != NULL) free(dato_recibido);
-            if(confirmacion != NULL) free(confirmacion);
         }
 
         /* --- SYSCALLS --- */

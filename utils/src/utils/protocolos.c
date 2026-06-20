@@ -547,29 +547,8 @@ bool recv_dispatch(int socket, int *pid) { //Recibe el mensaje del scheduler par
     return true;
 }*/
    
-bool send_desalojo_quantum(int socket, uint32_t pid){
-    t_paquete* paquete = crear_paquete(INTERRUPCION);
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    return enviar_paquete(paquete, socket);
-}
 
-bool recv_desalojo_quantum(int socket, uint32_t* pid){
-    void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
 
-    int offset = 0;
-    *pid = obtener_un_entero(payload, &offset);
-
-    destruir_payload(payload);
-
-    return true;
-}
-
-bool send_desalojo_prioridad(int socket, uint32_t pid) {
-    t_paquete* paquete = crear_paquete(DESALOJO_PRIORIDAD);
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    return enviar_paquete(paquete, socket);
-}
 
 bool recv_desalojo_prioridad(int socket, uint32_t *pid) {
     void *payload = obtener_payload(socket);
@@ -606,16 +585,6 @@ bool send_desalojo_prioridad(int socket, uint32_t pid) {
     return enviar_paquete(paquete, socket);
 }
 
-bool recv_desalojo_prioridad(int socket, uint32_t *pid) {
-    void *payload = obtener_payload(socket);
-    if(payload == NULL) return false;
-
-    int offset = 0;
-    *pid = obtener_un_entero(payload, &offset);
-
-    destruir_payload(payload);
-    return true;
-}
 
 /*--------------------------MENSAJE ENTRE KERNEL MEMORY Y LARGO PLAZO---------------*/
 bool send_blue_screen(int socket){
@@ -1326,7 +1295,7 @@ bool send_out_of_memory(int socket){
 
 
 bool send_desalojo_cpu(int socket, int pid){
-    t_paquete *paquete = crear_paquete(DESALOJO_COMPACTACION);    
+    t_paquete *paquete = crear_paquete(DESALOJO);    
 
     agregar_a_paquete(paquete,&pid,sizeof(int));
 
