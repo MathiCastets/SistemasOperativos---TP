@@ -1,4 +1,6 @@
 #include "../include/serverEscucha.h"
+#include "../include/config_stick.h"
+#include <unistd.h>
 
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente, t_memory_storage* storage){
     op_code cop;
@@ -39,6 +41,13 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 break;
             }
 
+            log_info(logger, "## Lectura de %d bytes", tam);
+
+            int delay = obtener_memory_delay();
+            if (delay > 0) {
+                usleep(delay * 1000);
+            }
+
             send_mem_stick_read_ok(socket_cliente,content, tam);
             free(content);
             break;
@@ -58,6 +67,13 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 break;
             }
             
+            log_info(logger, "## Escritura de %d bytes", tam);
+
+            int delay = obtener_memory_delay();
+            if (delay > 0) {
+                usleep(delay * 1000);
+            }
+
             free(content);
             send_mem_stick_write_ok(socket_cliente);
             break;

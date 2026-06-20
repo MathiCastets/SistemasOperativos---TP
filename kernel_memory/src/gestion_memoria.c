@@ -98,6 +98,8 @@ t_memory_stick* crear_memory_stick(int tamanio, int socket) {
     nms->id_stick = obtener_nuevo_id_memory_stick();
     nms->tamanio = tamanio;
     nms->socket = socket;
+    nms->socket_push = -1;
+    pthread_mutex_init(&nms->mutex_socket, NULL);
     nms->base_global = base_global;
     nms->limite_global = base_global + tamanio;
 
@@ -107,6 +109,14 @@ t_memory_stick* crear_memory_stick(int tamanio, int socket) {
     nms->puede_atender_rango = memory_stick_puede_atender_rango_impl;
 
     return nms;
+}
+
+t_memory_stick* buscar_memory_stick_por_id(int id) {
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    id_buscado = id;
+    t_memory_stick* encontrado = list_find(lista_memory_sticks, _memory_stick_tiene_id);
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+    return encontrado;
 }
 
 int obtener_nuevo_id_memory_stick() {
@@ -141,6 +151,13 @@ void eliminar_memory_stick_de_lista(int id_stick) {
     pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
     if (memory_stick != NULL) {
+        if (memory_stick->socket != -1) {
+            close(memory_stick->socket);
+        }
+        if (memory_stick->socket_push != -1) {
+            close(memory_stick->socket_push);
+        }
+        pthread_mutex_destroy(&memory_stick->mutex_socket);
         free(memory_stick);
         log_info(logger, "## Memory Stick con ID %d eliminada de la lista", id_stick);
         log_info(logger, "Tamaño actual de la memoria real: %d bytes", obtener_memoria_real_total());
@@ -212,7 +229,9 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
         int bytes_a_leer = bytes_restantes < disponibles ? bytes_restantes: disponibles;
         int offset_local = stick->offset_local(stick, direccion_actual);
 
+        pthread_mutex_lock(&stick->mutex_socket);
         if(!send_mem_stick_read(stick->socket, offset_local, bytes_a_leer)) {
+            pthread_mutex_unlock(&stick->mutex_socket);
             log_error(logger, "Error enviando pedido de lectura a Memory Stick %d", stick->id_stick);
             free(buffer_final);
             return NULL;
@@ -222,10 +241,12 @@ char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer) {
         int bytes_leidos = 0;
 
         if (!recv_mem_stick_read_ok(stick->socket, &contenido, &bytes_leidos)) {
+            pthread_mutex_unlock(&stick->mutex_socket);
             log_error(logger, "Error recibiendo lectura de Memory Stick %d", stick->id_stick);
             free(buffer_final);
             return NULL;
         }
+        pthread_mutex_unlock(&stick->mutex_socket);
 
         if (bytes_leidos != bytes_a_leer) {
             log_error(logger,
@@ -288,20 +309,24 @@ char* escribir_memoria_en_stick(int dir_fisica, void* dato_a_guardar, int tamani
         int bytes_a_escribir = bytes_restantes < disponibles ? bytes_restantes : disponibles;
         int offset_local = stick->offset_local(stick, direccion_actual);
 
+        pthread_mutex_lock(&stick->mutex_socket);
         if (!send_mem_stick_write(
                 stick->socket,
                 offset_local,
                 (char*) dato_a_guardar + offset_dato,
                 bytes_a_escribir
             )) {
+            pthread_mutex_unlock(&stick->mutex_socket);
             log_error(logger, "Error enviando escritura a Memory Stick %d", stick->id_stick);
             return strdup("ERROR");
         }
 
         if (!recv_mem_stick_write_ok(stick->socket)) {
+            pthread_mutex_unlock(&stick->mutex_socket);
             log_error(logger, "Error recibiendo confirmacion de escritura de Memory Stick %d", stick->id_stick);
             return strdup("ERROR");
         }
+        pthread_mutex_unlock(&stick->mutex_socket);
 
         log_info(logger,
             "Escritura Memory Stick %d - Dir global: %u, Offset local: %d, Tamanio: %d",
@@ -626,7 +651,9 @@ int liberar_espacio_de_la_memoria(int pid, int id_segmento) {
         bloque_a_liberar->id_segmento = -1;
         unir_bloques_libres(bloque_a_liberar);
         pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
-        eliminar_segmento_de_proceso(pid, id_segmento);
+        if (obtener_proceso_por_pid(pid) != NULL) {
+            eliminar_segmento_de_proceso(pid, id_segmento);
+        }
         log_info(logger, "PID: %d - Segmento: %d liberado correctamente (tamaño: %d bytes).", pid, id_segmento, tamanio_liberado);
        
         return tamanio_liberado;

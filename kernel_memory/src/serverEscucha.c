@@ -1,9 +1,12 @@
 #include "../include/serverEscucha.h"
 #include "../include/feature/swap.h"
+#include <poll.h>
+#include <errno.h>
+#include <unistd.h>
 int socket_ks_push = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 extern char* scripts_basepath;
 
-static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
+static bool procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
 
     tipo_cliente tipo_cliente = NULL_CLIENTE;
@@ -46,7 +49,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
 
             
-            return;
+            return false;
         }
 
 
@@ -87,10 +90,10 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
 
         }
-        case HANDSHAKE_MEMORY_STICK:{            
+        case HANDSHAKE_MEMORY_STICK_REQ:{            
             int tamanio;
             recv_mensaje_handshake(socket_cliente,&tamanio);
-            log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
+            log_info(logger, "## Memory Stick de %d bytes Conectada (Canal Peticiones)",tamanio);
             
             t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio, socket_cliente);
             if(nuevo_memory_stick == NULL){
@@ -98,11 +101,9 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
                 break;
             }
             agregar_memory_stick_a_lista(nuevo_memory_stick);
-            tipo_cliente = MEMORY_STICK;
-            nombre_cliente = "Memory Stick";
-            id_cliente = nuevo_memory_stick->id_stick;
 
-            
+            // Enviar ID asignado
+            send(socket_cliente, &nuevo_memory_stick->id_stick, sizeof(int), 0);
             
             //TODO enviar a facu memoria actualizada
             if (socket_ks_push == -1)
@@ -111,10 +112,28 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             else
             {
-                send_nueva_memoria_disponible(socket_ks_push, nuevo_memory_stick->tamanio, obtener_MEMORIA_REAL_TOTAL());
+                send_nueva_memoria_disponible(socket_ks_push, nuevo_memory_stick->tamanio, obtener_memoria_real_total());
                 log_info(logger, "Se envio memoria actualizada a Kernel Scheduler con la memoria nueva y la total");
             }
 
+            // Retornamos true para no cerrar este socket al terminar el hilo
+            return true;
+        }
+        case HANDSHAKE_MEMORY_STICK_PUSH:{            
+            int id_stick;
+            recv_mensaje_handshake(socket_cliente,&id_stick);
+            log_info(logger, "## Memory Stick con ID %d Conectando Canal Notificaciones - Socket: %d", id_stick, socket_cliente);
+            
+            t_memory_stick* stick = buscar_memory_stick_por_id(id_stick);
+            if (stick == NULL) {
+                log_error(logger, "No se encontro el Memory Stick con ID %d para canal notificaciones", id_stick);
+                break;
+            }
+            stick->socket_push = socket_cliente;
+            
+            tipo_cliente = MEMORY_STICK;
+            nombre_cliente = "Memory Stick";
+            id_cliente = id_stick;
             break;
         }
         case HANDSHAKE_CPU:{
@@ -207,17 +226,27 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
             t_proceso* proceso = obtener_proceso_por_pid(contexto_actualizado->pid);
             if (proceso != NULL) {
-                // Liberar la tabla de segmentos vieja
-                list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
-                // Actualizar contexto
-                proceso->contexto = *contexto_actualizado;
+                // Actualizar PC y registros del contexto
+                proceso->contexto.pc = contexto_actualizado->pc;
+                proceso->contexto.ax = contexto_actualizado->ax;
+                proceso->contexto.bx = contexto_actualizado->bx;
+                proceso->contexto.cx = contexto_actualizado->cx;
+                proceso->contexto.dx = contexto_actualizado->dx;
+                proceso->contexto.eax = contexto_actualizado->eax;
+                proceso->contexto.ebx = contexto_actualizado->ebx;
+                proceso->contexto.ecx = contexto_actualizado->ecx;
+                proceso->contexto.edx = contexto_actualizado->edx;
+                proceso->contexto.si = contexto_actualizado->si;
+                proceso->contexto.di = contexto_actualizado->di;
+                
+                // Liberar la tabla de segmentos recibida (copia del CPU) ya que el KM es el dueño del estado real
+                list_destroy_and_destroy_elements(contexto_actualizado->tabla_segmentos, free);
                 
                 log_info(logger, "## PID: %d - Contexto Actualizado. Registros: AX:%d, BX:%d, CX:%d, DX:%d, EAX:%d, EBX:%d, ECX:%d, EDX:%d, SI:%d, DI:%d, PC:%d", 
                          proceso->pid, proceso->contexto.ax, proceso->contexto.bx, proceso->contexto.cx, proceso->contexto.dx,
                          proceso->contexto.eax, proceso->contexto.ebx, proceso->contexto.ecx, proceso->contexto.edx,
                          proceso->contexto.si, proceso->contexto.di, proceso->contexto.pc);
 
-                // Nota: no liberamos el contexto_actualizado->tabla_segmentos porque ahora es propiedad del proceso
                 free(contexto_actualizado);
             } else {
                 log_error(logger, "## PID: %d - Proceso no encontrado al actualizar contexto", contexto_actualizado->pid);
@@ -360,7 +389,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
     }
-    return;
+    return false;
 }
 
 
@@ -368,9 +397,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 void* procesar_cliente(void* args){
     args_cliente *contexto = (args_cliente*) args;
 
-    procesarConexion(contexto->logger, contexto->server_name, contexto->cliente_fd);
+    bool keep_socket_open = procesarConexion(contexto->logger, contexto->server_name, contexto->cliente_fd);
 
-    close(contexto->cliente_fd);
+    if (!keep_socket_open) {
+        close(contexto->cliente_fd);
+    }
     free(contexto);
     return NULL;
 }

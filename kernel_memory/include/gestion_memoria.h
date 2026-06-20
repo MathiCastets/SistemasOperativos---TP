@@ -24,6 +24,8 @@ typedef struct t_memory_stick{
     int id_stick;
     int tamanio;
     int socket;
+    int socket_push;
+    pthread_mutex_t mutex_socket;
 
     uint32_t base_global;
     uint32_t limite_global;
@@ -67,6 +69,7 @@ uint32_t obtener_memoria_real_total();
 char* leer_memoria_en_stick(int dir_fisica, int tamanio_a_leer);
 char* escribir_memoria_en_stick(int dir_fisica, void* dato_a_guardar, int tamanio_a_escribir);
 t_memory_stick* buscar_memory_stick_por_direccion(uint32_t direccion);
+t_memory_stick* buscar_memory_stick_por_id(int id);
 bool rango_memoria_global_valido(uint32_t direccion_fisica, int tamanio);
 bool mover_rango_memoria(uint32_t origen, uint32_t destino, int tam);
 void compactar_memoria();
