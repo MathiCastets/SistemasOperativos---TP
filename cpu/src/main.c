@@ -40,15 +40,15 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     log_info(logger, "CPU: %s intentando conectar a Memory Stick en IP: %s, puerto: %s", id_cpu_global, ip_ms = obtener_ip_memory_stick(), puerto_ms= obtener_puerto_memory_stick());
 
     /*---------------------CONEXION A MEMORY STICK---------------------------*/
-    /*//Creo una conexion con el servidor Memory Stick
+    //Creo una conexion con el servidor Memory Stick
     socket_ms = crear_conexion(logger, "Memory Stick", obtener_ip_memory_stick(), obtener_puerto_memory_stick());
 
     if(socket_ms != -1){
-        send_mensajeConexion(socket_ms, id_cpu);
+        send_mensajeConexion(socket_ms, id_cpu_global);
         log_info(logger, "Conectado a Memory Stick");
     } else {
         log_error(logger, "Fallo al conectar a Memory Stick");
-    }*/
+    }
 
     /*---------------------CONEXION A KERNEL SCHEDULER---------------------------*/
     //Creo una conexion con el servidor Kernel Scheduler

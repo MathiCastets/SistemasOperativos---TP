@@ -71,6 +71,7 @@ bool mmu_leer(uint32_t pid, uint32_t dir_logica, uint32_t tam, void* destino, t_
 
         if(memstick == NULL){   
             log_error(logger, "MMU: Error - La dir. fisica %u esta fuera de rango", dir_fisica_global+bytes_leidos);
+            return false;
         }
 
         //Calculo de cuyantos bytes quedan en el stick antes de saltar al siguiente

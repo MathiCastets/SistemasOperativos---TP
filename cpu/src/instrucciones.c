@@ -74,7 +74,7 @@ bool procesar_instruccion(t_log* logger, char* operacion, char** instruccion_sep
 
             uint32_t valor_a_enviar = leer_registro(contexto, registro_datos);
 
-            if(!mmu_escribir(contexto->pid, dir_logica, bytes_a_escribir, &valor_a_enviar, contexto, logger)){
+            if(mmu_escribir(contexto->pid, dir_logica, bytes_a_escribir, &valor_a_enviar, contexto, logger)){
                 log_info(logger, "EXECUTE: MOV OUT | Dir. Logica: %u -> Valor: %u", dir_logica, valor_a_enviar);
             } else {
                 return manejar_seg_fault(logger, contexto, socket_ks);
