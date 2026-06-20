@@ -1,9 +1,12 @@
 #include "../include/serverEscucha.h"
 #include "../include/feature/swap.h"
+#include <poll.h>
+#include <errno.h>
+#include <unistd.h>
 int socket_ks_push = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 extern char* scripts_basepath;
 
-static void procesarConexion(t_log *logger, char* server_name, int socket_cliente){
+static bool procesarConexion(t_log *logger, char* server_name, int socket_cliente){
     op_code cop;
 
     tipo_cliente tipo_cliente = NULL_CLIENTE;
@@ -46,7 +49,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
 
             
-            return;
+            return false;
         }
 
 
@@ -87,18 +90,22 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
 
         }
-        case HANDSHAKE_MEMORY_STICK:{            
+        case HANDSHAKE_MEMORY_STICK_REQ:{            
             int tamanio;
-            recv_mensaje_handshake(socket_cliente,&tamanio);
-            log_info(logger, "## Memory Stick de %d bytes Conectada",tamanio);
+            char* ip_ms;
+            char* puerto_ms;
+            recv_handshake_ms_req(socket_cliente, &tamanio, &ip_ms, &puerto_ms);
+            log_info(logger, "## Memory Stick de %d bytes Conectada (Canal Peticiones) IP: %s Puerto: %s", tamanio, ip_ms, puerto_ms);
             
-            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio);
+            t_memory_stick* nuevo_memory_stick = crear_memory_stick(tamanio, socket_cliente, ip_ms, puerto_ms);
+            if(nuevo_memory_stick == NULL){
+                log_error(logger, "No se pudo crear metadata para Memory Stick");
+                break;
+            }
             agregar_memory_stick_a_lista(nuevo_memory_stick);
-            tipo_cliente = MEMORY_STICK;
-            nombre_cliente = "Memory Stick";
-            id_cliente = nuevo_memory_stick->id_stick;
 
-            
+            // Enviar ID asignado
+            send(socket_cliente, &nuevo_memory_stick->id_stick, sizeof(int), 0);
             
             //TODO enviar a facu memoria actualizada
             if (socket_ks_push == -1)
@@ -107,10 +114,28 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             else
             {
-                send_nueva_memoria_disponible(socket_ks_push, nuevo_memory_stick->tamanio, obtener_MEMORIA_REAL_TOTAL());
+                send_nueva_memoria_disponible(socket_ks_push, nuevo_memory_stick->tamanio, obtener_memoria_real_total());
                 log_info(logger, "Se envio memoria actualizada a Kernel Scheduler con la memoria nueva y la total");
             }
 
+            // Retornamos true para no cerrar este socket al terminar el hilo
+            return true;
+        }
+        case HANDSHAKE_MEMORY_STICK_PUSH:{            
+            int id_stick;
+            recv_mensaje_handshake(socket_cliente,&id_stick);
+            log_info(logger, "## Memory Stick con ID %d Conectando Canal Notificaciones - Socket: %d", id_stick, socket_cliente);
+            
+            t_memory_stick* stick = buscar_memory_stick_por_id(id_stick);
+            if (stick == NULL) {
+                log_error(logger, "No se encontro el Memory Stick con ID %d para canal notificaciones", id_stick);
+                break;
+            }
+            stick->socket_push = socket_cliente;
+            
+            tipo_cliente = MEMORY_STICK;
+            nombre_cliente = "Memory Stick";
+            id_cliente = id_stick;
             break;
         }
         case HANDSHAKE_CPU:{
@@ -203,23 +228,46 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             
             t_proceso* proceso = obtener_proceso_por_pid(contexto_actualizado->pid);
             if (proceso != NULL) {
-                // Liberar la tabla de segmentos vieja
-                list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
-                // Actualizar contexto
-                proceso->contexto = *contexto_actualizado;
+                // Actualizar PC y registros del contexto
+                proceso->contexto.pc = contexto_actualizado->pc;
+                proceso->contexto.ax = contexto_actualizado->ax;
+                proceso->contexto.bx = contexto_actualizado->bx;
+                proceso->contexto.cx = contexto_actualizado->cx;
+                proceso->contexto.dx = contexto_actualizado->dx;
+                proceso->contexto.eax = contexto_actualizado->eax;
+                proceso->contexto.ebx = contexto_actualizado->ebx;
+                proceso->contexto.ecx = contexto_actualizado->ecx;
+                proceso->contexto.edx = contexto_actualizado->edx;
+                proceso->contexto.si = contexto_actualizado->si;
+                proceso->contexto.di = contexto_actualizado->di;
+                
+                // Liberar la tabla de segmentos recibida (copia del CPU) ya que el KM es el dueño del estado real
+                list_destroy_and_destroy_elements(contexto_actualizado->tabla_segmentos, free);
                 
                 log_info(logger, "## PID: %d - Contexto Actualizado. Registros: AX:%d, BX:%d, CX:%d, DX:%d, EAX:%d, EBX:%d, ECX:%d, EDX:%d, SI:%d, DI:%d, PC:%d", 
                          proceso->pid, proceso->contexto.ax, proceso->contexto.bx, proceso->contexto.cx, proceso->contexto.dx,
                          proceso->contexto.eax, proceso->contexto.ebx, proceso->contexto.ecx, proceso->contexto.edx,
                          proceso->contexto.si, proceso->contexto.di, proceso->contexto.pc);
 
-                // Nota: no liberamos el contexto_actualizado->tabla_segmentos porque ahora es propiedad del proceso
                 free(contexto_actualizado);
             } else {
                 log_error(logger, "## PID: %d - Proceso no encontrado al actualizar contexto", contexto_actualizado->pid);
                 list_destroy_and_destroy_elements(contexto_actualizado->tabla_segmentos, free);
                 free(contexto_actualizado);
             }
+            break;
+        }
+        case RESOLVER_DIRECCION_FISICA: {
+            uint32_t dir_fisica;
+            int tam;
+            if(!recv_resolver_direccion_fisica(socket_cliente, &dir_fisica, &tam)) {
+                log_error(logger, "Error al recibir RESOLVER_DIRECCION_FISICA de CPU");
+                break;
+            }
+            log_info(logger, "## Peticion de resolver direccion fisica %u (tam: %d) de CPU", dir_fisica, tam);
+            t_list* sticks = buscar_sticks_por_rango(dir_fisica, tam);
+            send_respuesta_resolver_direccion_fisica(socket_cliente, sticks);
+            list_destroy_and_destroy_elements(sticks, free);
             break;
         }
         case PROCESS_EXIT:{
@@ -242,36 +290,45 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             log_info(logger, "## PID: %d - Pedido de Allocar Memoria - ID Segmento: %d, Tamaño Segmento: %d", pid, id_segmento, tamanio_segmento);
             
-            //int direccion_fisica_segmento_creado = mockCrearSegmento();
-            int direccion_fisica_segmento_creado = asignar_espacio_en_memoria(pid, id_segmento, tamanio_segmento);
-            /*  TODO NUEVO:
-                    * crear la funcion asignar espacion en memoria
-                buscar mejor bloque libre(hueco) segun algoritmo y tamaño del segmento a reservar
-                    * hacer los algoritmos de busqueda best y worst
-                    * si no hay lugar, enviar mensaje de error al scheduler para compactacion (implementar despues)
-                una vez encontrado el hueco:
-                    * eliminar el bloque libre encontrado y en su lugar crear 1) bloque ocupado del tamaño del segmento 2) bloque libre con tamaño restante si lo hay
-                    * crear el segmento con la base y limite del bloque ocupado recien creado
-                    * RECIEN AHORA buscar el proceso por pid, y agregar el segmento a su lista
-                    * HACER DESPUES: guardar el segmento en memoria (en el stick) usando la direccion fisica del bloque ocupado creado 
-                    * enviar al scheduler la direccion fisica del bloque ocupado creado
+            int base_segmento = asignar_espacio_en_memoria(pid, id_segmento, tamanio_segmento);
+            if (base_segmento == OUT_OF_MEMORY){
+                send_out_of_memory(socket_cliente);
+            }
+            else if (base_segmento == SE_REQUIERE_DESALOJO_POR_COMPACTACION){
+                log_info(logger, "## PID: %d - Compactacion necesaria: se realiza el pedido de desalojo por compactacion al kernel scheduler enviando -1", pid);
+                send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
+            }
+            else {
+                log_info(logger, "## PID: %d - Se asigno memoria para el segmento DE ID %d de tamanio %d en la direccion fisica %d", pid, id_segmento, tamanio_segmento, base_segmento);
+                send_segmento_alloqueado_en_memoria(socket_cliente, base_segmento);
+            }
+            break;
+        }
+        case DESALOJO_POR_COMPACTACION_FINALIZADO: {
+            log_info(logger, "## Pedido de desalojo por compactacion finalizado recibido del Kernel Scheduler. Se realizará la asignación de memoria.");
+            recv_compactacion_kernel_memory(socket_cliente);
+            
+            compactar_memoria();
+            
+            send_fin_compactacion_kernel_memory(socket_cliente);
+            break;
+        }
+        case MEM_FREE: {
 
+            int pid;
+            uint32_t id_segmento;
 
+            // Recibir PID e ID de segmento a liberar
+            recv_liberar_espacio_en_memoria(socket_cliente, &pid, &id_segmento);
+            log_info(logger, "## PID: %d - Pedido de Liberar Memoria - ID Segmento: %d", pid, id_segmento);
 
-
-
-            */
-
-            t_segmento* nuevo_segmento = crear_segmento(pid, id_segmento, tamanio_segmento);
-            if (nuevo_segmento == NULL)
-            {
-                log_error(logger, "## PID: %d - Error al crear segmento", pid);
-                int result = -1;
-                send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
-            } else
-            {
-                log_info(logger, "## PID: %d - Segmento Allocado en Memoria - Dirección Física: %d", pid, nuevo_segmento->id_segmento);
-                send_segmento_alloqueado_en_memoria(socket_cliente,  direccion_fisica_segmento_creado);
+            int tamanio_liberado = liberar_espacio_de_la_memoria(pid, id_segmento);
+            if(tamanio_liberado == -1){
+                log_error(logger, "## PID: %d - Error al liberar segmento de memoria. Segmento no encontrado o ya liberado.", pid);
+            }
+            else {
+                log_info(logger, "## PID: %d - Segmento de ID %d liberado correctamente. Tamaño liberado: %d bytes.", pid, id_segmento, tamanio_liberado);
+                send_memoria_de_segmento_liberada(socket_cliente, tamanio_liberado);
             }
             break;
         }
@@ -285,7 +342,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "## PID: %d - Lectura - Dir. Física: %d, Tamaño a leer: %d", pid, dir_fisica, tamanio_a_leer);
             
             char* dato_memoria = leer_memoria_en_stick(dir_fisica, tamanio_a_leer);
-            send_dato_memoria_encontrado(socket_cliente, dato_memoria);
+            if(dato_memoria == NULL){
+                log_error(logger, "## PID: %d - Lectura fallida, enviando el buffer vacio", pid);
+                dato_memoria = calloc(tamanio_a_leer,1); //como malloc pero que inicializa todos los bits a 0
+            }
+            send_dato_memoria_encontrado(socket_cliente, dato_memoria, tamanio_a_leer);
             free(dato_memoria);
             break;
         }
@@ -293,12 +354,14 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 
             int pid;
             int dir_fisica;
-            char* dato_a_guardar;
-            recv_guardar_dato_memoria(socket_cliente, &pid, &dir_fisica, &dato_a_guardar);
+            void* dato_a_guardar = NULL;
+            int tamanio_a_guardar;
 
-            log_info(logger, "## PID: %d - Escritura - Dir. Física: %d, Dato a guardar: %s", pid, dir_fisica, dato_a_guardar);
+            recv_guardar_dato_memoria(socket_cliente, &pid, &dir_fisica, &dato_a_guardar, &tamanio_a_guardar);
+
+            log_info(logger, "## PID: %d - Escritura - Dir. Fisica: %d, Tamanio: %d", pid, dir_fisica, tamanio_a_guardar);
             
-            char* confirmacion = escribir_memoria_en_stick(dir_fisica, dato_a_guardar);
+            char* confirmacion = escribir_memoria_en_stick(dir_fisica, dato_a_guardar, tamanio_a_guardar);
             send_mensajeConexion(socket_cliente, confirmacion);
             free(dato_a_guardar);
             free(confirmacion);
@@ -316,6 +379,24 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             send_resultado_desuspension(socket_cliente, resultado);
             break;
         }
+        case ESTRUCTURAS_LIBERADAS:
+        {
+            log_info(logger, "Pedido de liberación de estructuras (BSOD) recibido del Scheduler");
+
+            // TODO: Acá hacés la lógica para liberar la memoria / procesos en KM si es necesario.
+            t_list* procesos = obtener_todos_los_procesos();
+            if (procesos != NULL) {
+                while (!list_is_empty(procesos)) {
+                    t_proceso* p = list_get(procesos, 0);
+                    eliminar_proceso_de_lista(p->pid);
+                }
+            }
+
+            // Confirmar al Scheduler que ya liberaste todo
+            send_liberar_todas_las_estructuras(socket_cliente);
+            break;
+        }
+
         default:
             log_warning(logger, "Opcode no reconocido: %d. Consumiendo payload para intentar sincronizar.", cop);
             void* payload = obtener_payload(socket_cliente);
@@ -323,7 +404,7 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
     }
-    return;
+    return false;
 }
 
 
@@ -331,9 +412,11 @@ static void procesarConexion(t_log *logger, char* server_name, int socket_client
 void* procesar_cliente(void* args){
     args_cliente *contexto = (args_cliente*) args;
 
-    procesarConexion(contexto->logger, contexto->server_name, contexto->cliente_fd);
+    bool keep_socket_open = procesarConexion(contexto->logger, contexto->server_name, contexto->cliente_fd);
 
-    close(contexto->cliente_fd);
+    if (!keep_socket_open) {
+        close(contexto->cliente_fd);
+    }
     free(contexto);
     return NULL;
 }

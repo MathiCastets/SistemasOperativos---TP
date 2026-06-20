@@ -15,6 +15,7 @@ void crear_config(char* archivo_config){
     config.ip_kernel_memory = strdup(config_get_string_value(config_temporal, "IP_KERNEL_MEMORY"));
     config.puerto_kernel_memory = strdup(config_get_string_value(config_temporal, "PUERTO_KERNEL_MEMORY"));
     config.log_level = strdup(config_get_string_value(config_temporal, "LOG_LEVEL"));
+    config.memory_delay = config_get_int_value(config_temporal, "MEMORY_DELAY");
 
 
     config_destroy(config_temporal);
@@ -40,6 +41,10 @@ char*  obtener_puerto_memory_stick(){
 
 char* obtener_log_level(){
     return config.log_level;
+}
+
+int obtener_memory_delay(){
+    return config.memory_delay;
 }
 
 

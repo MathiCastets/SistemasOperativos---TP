@@ -13,6 +13,7 @@ typedef struct
     char *ip_memory_stick;
     char *puerto_memory_stick;
     char *log_level;
+    int memory_delay;
 
 }t_config_stick;
 
@@ -25,5 +26,6 @@ char*  obtener_puerto_kernel_memory();
 char* obtener_ip_memory_stick();
 char*  obtener_puerto_memory_stick();
 char*  obtener_log_level();
+int obtener_memory_delay();
 
 #endif

@@ -5,8 +5,16 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <sys/socket.h>
+#include <commons/collections/list.h>
 #include "contexto.h"
 
+typedef struct {
+    uint32_t id;
+    char* ip;
+    char* puerto;
+    uint32_t base_fisica;
+    uint32_t limite_fisico;
+} t_stick_info;
 
 typedef enum {
     KERNEL_SCHEDULER,
@@ -21,6 +29,8 @@ typedef enum{
     MENSAJE,
     HANDSHAKE_KERNEL_SCHEDULER,
     HANDSHAKE_MEMORY_STICK,
+    HANDSHAKE_MEMORY_STICK_REQ,
+    HANDSHAKE_MEMORY_STICK_PUSH,
     HANDSHAKE_CPU,
     HANDSHAKE_IO,
     HANDSHAKE_SWAP,
@@ -54,9 +64,7 @@ typedef enum{
     ESTRUCTURAS_LIBERADAS,
 
     //Interrupcion
-    DESALOJO_COMPACTACION,
-    DESALOJO_FINALIZAR,
-    FIN_COMPACTACION,
+    COMPACTACION_FINALIZADA,
 
     //Mensajes entre corto plazo y kernel memory
     INIT_PROC,
@@ -64,7 +72,8 @@ typedef enum{
     PEDIDO_LECTURA_EN_MEMORIA,
     PEDIDO_ESCRITURA_EN_MEMORIA,
     ENVIO_DE_DATO,
-    COMPACTACION,
+    DESALOJO_POR_COMPACTACION_FINALIZADO,
+    OUT_OF_MEMORY,
     DESALOJO,
     
 
@@ -76,6 +85,7 @@ typedef enum{
     MEM_ALLOC,
     MEM_ALLOC_OK,
     MEM_FREE,
+    MEM_FREE_OK,
 
     STRUCT,
 
@@ -91,8 +101,19 @@ typedef enum{
 
     //Handhsakes para req/resp y pushes
     HANDSHAKE_KS_REQ,
-    HANDSHAKE_KS_PUSH
+    HANDSHAKE_KS_PUSH,
 
+    //Mensajes entre KM y MS
+    MEM_STICK_READ,
+    MEM_STICK_READ_OK,
+    MEM_STICK_WRITE,
+    MEM_STICK_WRITE_OK,
+    MEM_STICK_ERR,
+
+    RESOLVER_DIRECCION_FISICA,
+    RESPUESTA_RESOLVER_DIRECCION_FISICA,
+    OBTENER_LISTA_PAGINAS,
+    RESPUESTA_LISTA_PAGINAS
 }op_code;
 
 
@@ -109,14 +130,20 @@ typedef struct {
 
 typedef enum {
     PROC_CREADO_OK = 0, //exitoso
-    PROC_CREADO_ERROR = -1, // fallo al crear
-    PROC_NECESITA_COMPACTACION = 1 //no hay espacio contiguo, requerimos compactacion
+    PROC_CREADO_ERROR = -1 // fallo al crear
 } t_resultado_proc;
 
 typedef enum {
     DESUSPENSION_SIN_ESPACIO = 0, //no hay espacio, el proceso sigue en SWAP
     DESUSPENSION_OK = 1 //segmentos restaurados en memoria, va a pasar a ready
 } t_resultado_desuspension;
+
+typedef enum {
+    MEM_STICK_ERR_RECV = -1,
+    MEM_STICK_ERR_RANGO_INVALIDO = -2
+} t_mem_stick_error;
+
+#define SE_REQUIERE_DESALOJO_POR_COMPACTACION -1
 
 
 t_paquete* crear_paquete(op_code codp);
@@ -140,8 +167,13 @@ void* obtener_un_void(void* payload, int* offset);
 bool send_mensajeConexion(int socket_cliente, char* mensaje);
 bool recv_mensajeConexion(int socket_cliente, char**mensaje);
 
-bool send_mensaje_handshake(int socket_cliente, int handshake, int dato_modulo);
-bool recv_mensaje_handshake(int socket, int *dato_modulo);
+bool send_mensaje_handshake(int socket, int handshake, int dato_modulo);
+bool recv_mensaje_handshake(int socket, int *msj);
+bool send_handshake_ms_req(int socket, int tam, char* ip, char* puerto);
+bool recv_handshake_ms_req(int socket, int* tam, char** ip, char** puerto);
+
+bool send_handshake_ms_push(int socket, uint32_t base, uint32_t limite);
+bool recv_handshake_ms_push(int socket, uint32_t* base, uint32_t* limite);
 
 bool send_mensaje_handshake_io(int socket, int handshake, char* dato_modulo);
 bool recv_mensaje_handshake_io(int socket, char **dato_modulo);
@@ -197,11 +229,11 @@ bool send_proceso_creado(int socket, int resultado_segmento);
 char *pedir_datos(int socket, int pid, int direccion_logica, int tamanio_a_leer);
 bool recv_pedir_dato_memoria(int socket, int *pid, int *dir_fisica, int *tamanio_a_leer);
 bool send_pedir_dato_memoria(int socket, int pid, int dir_fisica, int tamanio_a_leer);
-bool recv_dato_memoria_encontrado(int socket, char** dato_memoria);
-bool send_dato_memoria_encontrado(int socket, char* dato_memoria);
+bool recv_dato_memoria_encontrado(int socket, void** dato_memoria, int* tamanio);
+bool send_dato_memoria_encontrado(int socket, void* dato_memoria, int tamanio);
 
-bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, char **dato_memoria);
-bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, char *dato_memoria);
+bool recv_guardar_dato_memoria(int socket, int *pid, int *dir_fisica, void **dato_memoria, int* tamanio);
+bool send_guardar_dato_memoria(int socket, int pid, int dir_fisica, void *dato_memoria, int tamanio);
 
 
 int solicitar_memoria(int socket, int pid ,uint32_t id_segmento, int tamanio_segmento);
@@ -210,8 +242,11 @@ bool recv_allocar_memoria(int socket, int* pid, uint32_t* id_segmento, int* tama
 bool send_segmento_alloqueado_en_memoria(int socket, int direccion_segmento);
 bool recv_segmento_alloqueado_en_memoria(int socket, int *direccion_segmento);
 
-bool send_liberar_espacio_en_memoria(int socket, int pid, int direccion_fisica_a_liberar);
-bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *direccion_fisica_a_liberar);
+bool send_liberar_espacio_en_memoria(int socket, int pid, int id_segmento);
+bool recv_liberar_espacio_en_memoria(int socket, int *pid, int *id_segmento);
+
+bool send_memoria_de_segmento_liberada(int socket, int tamanio_liberado);
+bool recv_memoria_de_segmento_liberada(int socket, int *tamanio_liberado);
 
 bool send_nueva_memoria_disponible(int socket, int memoria_nueva, int memoria_total);
 bool recv_nueva_memoria_disponible(int socket, int *memoria_nueva, int *memoria_total);
@@ -225,9 +260,9 @@ bool recv_liberar_estructuras(int socket, int *pid);
 bool send_compactacion_kernel_memory(int socket);
 bool recv_compactacion_kernel_memory(int socket);
 
-bool send_fin_kernel_memory(int socket);
+bool send_fin_compactacion_kernel_memory(int socket);
 bool recv_fin_compactacion_kernel_memory(int socket);
-
+bool send_out_of_memory(int socket);
 
 // ==============================Kernel Scheduler(CORTO PLAZO) <-> Kernel Memory================================
 
@@ -291,6 +326,28 @@ bool recv_suspender_proceso(int socket, int *pid);
 //bool send_struct(int socket, prueba x);
 //bool recv_struct(int socket, prueba *x);
 
+// ================================Kernel Memory y Memory Sticks=================================
+bool send_mem_stick_read(int socket, int offset_local, int tam);
+bool recv_mem_stick_read(int socket, int* offset_local, int* tam);
+
+bool send_mem_stick_read_ok(int socket, void*content, int tam);
+bool recv_mem_stick_read_ok(int socket, void** content, int* tam);
+
+bool send_mem_stick_write(int socket, int offset_local, void* content, int tam);
+bool recv_mem_stick_write(int socket, int* offset_local, void** content, int* tam);
+
+bool send_mem_stick_write_ok(int socket);
+bool recv_mem_stick_write_ok(int socket);
+
+bool send_mem_stick_err(int socket, t_mem_stick_error error_code);
+bool recv_mem_stick_err(int socket, t_mem_stick_error* error_code);
+
+// Mensajes para resolver direccion fisica
+bool send_resolver_direccion_fisica(int socket, uint32_t dir_fisica, int tam);
+bool recv_resolver_direccion_fisica(int socket, uint32_t* dir_fisica, int* tam);
+
+bool send_respuesta_resolver_direccion_fisica(int socket, t_list* sticks);
+bool recv_respuesta_resolver_direccion_fisica(int socket, t_list** sticks);
 
 // CPU <-> Memory Stick
 bool send_lectura_ms(int socket, uint32_t offset, uint32_t tam);

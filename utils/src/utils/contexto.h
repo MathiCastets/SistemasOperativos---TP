@@ -2,6 +2,7 @@
 #define CONTEXTO_H_
 
 #include <stdint.h>
+#include <pthread.h>
 #include <commons/collections/list.h>
 
 typedef struct { //PROPUESTA PARA ARMAR LOS SEGMENTOS
@@ -33,7 +34,10 @@ typedef struct {
 
     //Tabla de segmentos
     t_list* tabla_segmentos; //Es una lista de t_segmento
+    pthread_mutex_t mutex_tabla_segmentos;
 } t_contexto;
+
+void inicializar_lista_segmentos(t_contexto* contexto);
 
 void destruir_contexto(t_contexto* contexto);
 

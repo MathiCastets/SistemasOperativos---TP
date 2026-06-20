@@ -277,6 +277,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         log_info(logger,"## (%d) - Solicitó syscall: STDIN", pid);
 
                         pcb->direccion_fisica = direccion_fisica;
+                        pcb->tamanio_io = tamanio_a_leer;
 
                         cambiar_estado(pcb,BLOCK, false);
 
@@ -364,22 +365,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                         return 0;
                     }
-                  
-                    case DESALOJO_COMPACTACION:{
 
-                    int pid;
-                    
-                    recv_desalojo_cpu(socket_cpu, &pid);
-
-                    cambiar_estado_al_principio(pcb, READY, false);
-
-                    sem_post(&sem_procesos_ready);
-
-                    liberar_cpu(socket_cpu);
-
-                    return 0;
-
-                    }
 
                     case MUTEX_CREATE:{
                         
@@ -571,7 +557,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                    }
                     
                     case MEM_ALLOC:{
-
+                        //Recibimos los 3 params de mem alloc cpu
                         int pid;
                         uint32_t id_segmento;
                         int tamanio_segmento;
@@ -581,17 +567,23 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         
                         log_info(logger,"## (%d) - Solicitó syscall: MEM_ALLOC", pid);
                         
+                        //Le pedimos al km que le asigne espacio, recibiendo la direccion fisica base del segmento si tiene espacio
+                        //en caso de no haber espacio, da un codigo de error negativo
                         pthread_mutex_lock(&mutex_km_req);
                         int direccion_fisica_nuevo_segmento = solicitar_memoria(socket_km_req, pid, id_segmento, tamanio_segmento);
                         pthread_mutex_unlock(&mutex_km_req);
 
-                        log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
-
+                        
+                        //Si encontro espacio, manda a ejecutar al cpu
                         if (direccion_fisica_nuevo_segmento >= 0){
+                            log_info(logger,"## Se aloco un nuevo segmento de tamaño %d para el proceso de pid (%d)",tamanio_segmento,pid);
                             send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
                             return 1; 
 
-                        } else if(direccion_fisica_nuevo_segmento == SIN_ESPACIO){
+                        //Si no encontro espacio, pero el espacio total es suficiente solo que esta fragmentado necesita reordenar los procesos ejecutando
+                        //Así puede reordenar la memoria física, itera todas las CPU en uso y desaloja a todas menos a la que atiende este MEM_ALLOC
+                        //Espera a que la cpu que ejecuta este mem_alloc sea la unica
+                        } else if(direccion_fisica_nuevo_segmento == SE_REQUIERE_DESALOJO_POR_COMPACTACION){
                             log_info(logger, "## Inicio compactacion");
 
                             if(!list_is_empty(cpus_usadas)) {
@@ -611,6 +603,11 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                     pthread_mutex_unlock(&mutex_cpus);
                                 
                                 }
+
+                                //Una vez estan todas las cpu desalojadas, le avisamos al KM que compacte
+                                //mientras el scheduler espera a que el km mueva todos los segmentos, actualice tablas
+                                //y aplique el compaction_delay, ahi nos avisa que quedo todo reorganizado
+                                //y podemos reintentar asignar
                                 pthread_mutex_lock(&mutex_km_req);
                                 send_compactacion_kernel_memory(socket_km_req);
                                 recv_fin_compactacion_kernel_memory(socket_km_req);
@@ -619,16 +616,31 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 //sleep(3);
                                 //compactacion_realizada = 1;
 
+                            //Reintentamos la memoria
                             log_info(logger, "## Fin compactacion");
+                            pthread_mutex_lock(&mutex_km_req);
+                            direccion_fisica_nuevo_segmento = solicitar_memoria(socket_km_req, pid, id_segmento, tamanio_segmento);
+                            pthread_mutex_unlock(&mutex_km_req);
+
+                            //Si pudo asignar, manda al cpu
+                            if(direccion_fisica_nuevo_segmento >= 0){
+                                log_info(logger, "## Segmento asignado tras compactacion. PID: %d, Base: %d", pid, direccion_fisica_nuevo_segmento);
+                                send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+                                return 1;
+                            } else{ //Sino, falla y libera al cpu
+                                log_error(logger, "## No se pudo asignar segmento tras compactacion. PID: %d", pid);
+                                cambiar_estado_al_principio(pcb, READY, false);
+                                sem_post(&sem_procesos_ready);
+                                liberar_cpu(socket_cpu);
+                                return 0;
+                            }
                             
-                            cambiar_estado_al_principio(pcb, READY, false);
 
-                            sem_post(&sem_procesos_ready);
-
-                           liberar_cpu(socket_cpu);
-                            return 0;
                         }
 
+                        // Fallthrough: solo se llega aca si solicitar_memoria devolvio un error distinto
+                        // de SE_REQUIERE_DESALOJO_POR_COMPACTACION (ej: OUT_OF_MEMORY).
+                        // El enunciado indica que este escenario no se testea, queda sin manejo formal. (segun un comentario que leí)
                         send_executar_proceso_en_cpu(socket_cpu, pcb->pid);                        
 
                         return 1;

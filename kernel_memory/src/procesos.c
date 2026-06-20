@@ -1,4 +1,5 @@
 #include "../include/procesos.h"
+#include "../include/gestion_memoria.h"
 
 
  // Al ponerle 'static', la variable se vuelve PRIVADA de este archivo.
@@ -36,7 +37,13 @@ void eliminar_proceso_de_lista(uint32_t pid) {
     pthread_mutex_unlock(&mutex_lista_procesos);
 
     if (proceso != NULL) {
+        for (int i = 0; i < list_size(proceso->contexto.tabla_segmentos); i++) {
+            t_segmento* seg = list_get(proceso->contexto.tabla_segmentos, i);
+            liberar_espacio_de_la_memoria(proceso->pid, seg->id_segmento);
+        }
+
         list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
+        pthread_mutex_destroy(&proceso->contexto.mutex_tabla_segmentos);
         free(proceso->path_instrucciones);
         free(proceso);
         log_info(logger, "## PID: %d - Estructuras del proceso liberadas", pid);
@@ -73,7 +80,7 @@ t_contexto* crear_contexto(int pid) {
     contexto->ax = contexto->bx = contexto->cx = contexto->dx = 0;
     contexto->eax = contexto->ebx = contexto->ecx = contexto->edx = 0;
     contexto->si = contexto->di = 0;
-    contexto->tabla_segmentos = list_create();
+    inicializar_lista_segmentos(contexto);
     return contexto;
 }
 
@@ -85,6 +92,10 @@ t_proceso* obtener_proceso_por_pid(uint32_t pid) {
     pthread_mutex_unlock(&mutex_lista_procesos);
 
     return proceso;
+}
+
+t_list* obtener_todos_los_procesos(void) {
+    return lista_procesos;
 }
 
 char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
@@ -99,10 +110,17 @@ char* obtener_siguiente_instruccion(uint32_t pid, uint32_t pc) {
 
     char* path_archivo = proceso->path_instrucciones;
     char* full_path;
-    if (string_ends_with(path_archivo, ".txt")) {
+    if (string_ends_with(path_archivo, ".prc") || string_ends_with(path_archivo, ".txt")) {
         full_path = string_from_format("%s/%s", obtener_scripts_basepath(), path_archivo);
     } else {
-        full_path = string_from_format("%s/%s.txt", obtener_scripts_basepath(), path_archivo);
+        full_path = string_from_format("%s/%s.prc", obtener_scripts_basepath(), path_archivo);
+        FILE* tmp_f = fopen(full_path, "r");
+        if (!tmp_f) {
+            free(full_path);
+            full_path = string_from_format("%s/%s.txt", obtener_scripts_basepath(), path_archivo);
+        } else {
+            fclose(tmp_f);
+        }
     }
 
     FILE* f = fopen(full_path, "r");

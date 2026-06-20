@@ -73,17 +73,46 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             
             case MENSAJE_STDIN:{
-                char *mensaje;
+                char *mensaje = NULL;
                 int pid;
                 
                 recv_mensaje_stdin(socket_cliente, &pid, &mensaje);
-                log_info(logger,"Mensaje del STDIN: %s", mensaje);
+                if (mensaje == NULL) {
+                    log_warning(logger, "## (%d) STDIN recibido sin mensaje", pid);
+                    break;
+                }
+                log_info(logger, "Mensaje del STDIN: %s", mensaje);
                 
                 pthread_mutex_lock(&mutex_colas);
-                t_pcb *pcb = find_by_pid(cola_block,pid);
+                t_pcb *pcb = find_by_pid(cola_block, pid);
                 pthread_mutex_unlock(&mutex_colas);
 
-               // send_guardar_dato_memoria(socket_kernel_memory,pcb->pid,pcb->direccion_fisica,mensaje); TODO: Le mandamos a memoria la direccion logica donde debe guardar el dato
+                if (pcb == NULL) {
+                    log_warning(logger, "## (%d) STDIN recibido pero no se encontro PCB en BLOCK", pid);
+                    free(mensaje);
+                    break;
+                }
+
+                int tamanio_a_escribir = pcb->tamanio_io;
+
+                pthread_mutex_lock(&mutex_km_req);
+                send_guardar_dato_memoria(
+                    socket_km_req,
+                    pcb->pid,
+                    pcb->direccion_fisica,
+                    mensaje,
+                    tamanio_a_escribir
+                );
+
+                obtener_op_code(socket_km_req);
+                char* confirmacion = NULL;
+                recv_mensajeConexion(socket_km_req, &confirmacion);
+                pthread_mutex_unlock(&mutex_km_req);
+
+                if (confirmacion != NULL) {
+                    log_info(logger, "## (%d) STDIN escrito en memoria: %s", pid, confirmacion);
+                    free(confirmacion);
+                }
 
                 free(mensaje);
                 break;

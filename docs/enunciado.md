@@ -11,7 +11,7 @@ Cátedra de Sistemas Operativos
 Trabajo práctico Cuatrimestral
 
 \-1C2026 \-  
-Versión 1.0
+Versión 1.1
 
 # 
 
@@ -49,17 +49,19 @@ Versión 1.0
 
 [Planificación de Corto Plazo	10](#planificación-de-corto-plazo)
 
-[Desalojo por compactación	10](#desalojo-por-compactación)
+[Atención de Syscalls	10](#atención-de-syscalls)
+
+[Desalojo por compactación	11](#desalojo-por-compactación)
 
 [Mutex	11](#mutex)
 
 [Herencia de prioridades	11](#herencia-de-prioridades)
 
-[IO	11](#io)
+[IO	12](#io)
 
-[Sleep	11](#sleep)
+[Sleep	12](#sleep)
 
-[STDIN	11](#stdin)
+[STDIN	12](#stdin)
 
 [STDOUT	12](#stdout)
 
@@ -133,7 +135,7 @@ Versión 1.0
 
 [MMU	22](#mmu)
 
-[Logs mínimos y obligatorios	22](#logs-mínimos-y-obligatorios-2)
+[Logs mínimos y obligatorios	23](#logs-mínimos-y-obligatorios-2)
 
 [Archivo de Configuración	23](#archivo-de-configuración-2)
 
@@ -195,7 +197,15 @@ Versión 1.0
 
 # **Historial de Cambios** {#historial-de-cambios}
 
-*v1.0 (07/04/2026) Publicación del enunciado*
+*v1.0 (07/04/2026) Publicación del enunciado.*
+
+*v1.1 (08/06/2026) Publicación del enunciado v1.1*
+
+* *Aclaraciones en la forma en que se espera que se atiendan las syscalls.*  
+* *Corrección de error en redacción de operaciones en Kernel Memory.*  
+* *Aclaración de orden de desbloqueo de los procesos en los Mutex.*  
+* *Aclaración de la cantidad de hilos de los módulos de IO.*  
+* *Se elimina la restricción de que las direcciones físicas sean relativas a cada stick.*
 
 # **Objetivos del Trabajo Práctico** {#objetivos-del-trabajo-práctico}
 
@@ -326,6 +336,14 @@ La planificación basada en Colas Multinivel definirá una cola por cada nivel d
 
 En los algoritmos de FIFO y RR la prioridad no tendrá injerencia alguna, mientras que en el algoritmo de Colas Multinivel, al momento de llegar un Proceso, y si el desalojo entre colas está habilitado, se deberá validar si se encuentra ejecutando un Proceso con menor prioridad. En caso de que así sea, se deberá desalojar al Proceso menos prioritario para darle lugar al más prioritario que acaba de llegar.
 
+### **Atención de Syscalls** {#atención-de-syscalls}
+
+A lo largo de la ejecución de los diferentes programas en las CPU, los mismos pueden solicitar al Kernel que ejecute diversas Syscalls. 
+
+Las relacionadas a IO se deberán atender de acuerdo a lo definido en la sección de IO. Las relacionadas a los Mutex deberán atenderse según lo definido en la sección de Mutex.
+
+Las Syscalls relacionadas a la memoria tendrán la particularidad de que una vez finalizadas deberán volver a enviar el mismo proceso a la CPU que realizó la llamada. Al momento de atender la creación de segmentos puede ser que se cuente con el espacio suficiente para crear el segmento pero el mismo no se encuentre contiguo, esto deberá disparar una Compactación.
+
 #### Desalojo por compactación {#desalojo-por-compactación}
 
 Dentro de la ejecución normal de los diferentes Procesos puede existir la situación en la cual un Proceso, al momento de intentar crear un segmento, dispare la compactación de la memoria. Cuando esto suceda, se recibirá el pedido desde el módulo Kernel Memory para que se desalojen todos los Procesos antes de iniciar la compactación.
@@ -339,6 +357,8 @@ Una vez finalizada la misma se procederá a replanificar todos los Procesos de a
 Dentro del módulo también se gestionarán los semáforos de tipo Mutex que tendrá nuestro lenguaje de scripting creado con fines didácticos. 
 
 Estos semáforos tendrán la particularidad de que, al ser de tipo Mutex, solo un Proceso los podrá tener tomado al mismo tiempo y el resto de Procesos deberán aguardar a ser atendidos.
+
+Al momento de liberar un mutex, en caso de que se cuente con procesos esperando por dicho mutex, los mismos se irán liberando en el orden en el que solicitaron el mutex.
 
 ### **Herencia de prioridades** {#herencia-de-prioridades}
 
@@ -356,13 +376,13 @@ Para las IO de tipo Sleep se recibirá de la CPU un tiempo en milisegundos que d
 
 ### **STDIN** {#stdin}
 
-Para las IO de tipo STDIN, se recibirán por parte de la CPU un tamaño total a leer y la dirección lógica donde se deberá guardar el contenido leído.
+Para las IO de tipo STDIN, se recibirán por parte de la CPU un tamaño total a leer y la dirección física donde se deberá guardar el contenido leído.
 
 Se deberá solicitar a la IO de tipo STDIN que le solicite al usuario ingresar el total a leer y luego, cuando este retorne los caracteres leídos, se deberán enviar al Módulo Kernel Memory para que este las escriba en donde corresponda.
 
 ### **STDOUT** {#stdout}
 
-En el caso de las IO de tipo STDOUT, el Kernel Scheduler recibirá de parte de la CPU la dirección lógica y el tamaño a leer. Una vez que este le retorne todos los bytes, deberá pedirle esta información al Kernel Memory para luego, enviársela a la IO de tipo STDOUT.
+En el caso de las IO de tipo STDOUT, el Kernel Scheduler recibirá de parte de la CPU la dirección física y el tamaño a leer. Una vez que este le retorne todos los bytes, deberá pedirle esta información al Kernel Memory para luego, enviársela a la IO de tipo STDOUT.
 
 ## **Logs mínimos y obligatorios** {#logs-mínimos-y-obligatorios}
 
@@ -495,7 +515,7 @@ Es responsabilidad de cada grupo definir las estructuras necesarias para poder s
 
 ### **Des-suspensión de Proceso** {#des-suspensión-de-proceso}
 
-Al momento de des-suspender un Proceso se deberán restaurar todos los segmentos que se encuentran almacenados en SWAP a la memoria principal. Para ello se deberá regenerar nuevamente la tabla de segmentos que se encuentra en el contexto de ejecución del Proceso.
+Al momento de des-suspender un Proceso se deberán restaurar todos los segmentos que se encuentran almacenados en SWAP a la memoria principal. Para ello se deberá regenerar nuevamente la tabla de segmentos que se encuentra en el contexto de ejecución del Proceso. Al momento de des-suspender los procesos, se deberá utilizar el algoritmo de búsqueda de huecos.
 
 ### **Finalización de Proceso** {#finalización-de-proceso}
 
@@ -505,13 +525,13 @@ Esta operación se utiliza para finalizar un Proceso, por lo que solamente va a 
 
 Esta operación va estar asociada a un pedido directo del Kernel Scheduler, que va a oficiar de intermediario entre la IO de tipo STDOUT y el Kernel Memory, pidiéndole a este último una cantidad de bytes determinada, que se encuentra almacenada en uno o varios Memory Sticks.
 
-Va a recibir como parámetros una dirección lógica y el tamaño a leer, por lo que deberá realizar la traducción de la dirección lógica a física para llevar a cabo la operación.
+Va a recibir como parámetros una dirección física y el tamaño a leer. Está permitido también que el parámetro sea una dirección lógica y que la traducción la realice el Kernel Memory o que el parámetro sea una lista de direcciones físicas y sus correspondientes tamaños.
 
 ### **Escritura de datos** {#escritura-de-datos}
 
 Esta operación va a estar asociada a un pedido directo del Kernel Scheduler que va a oficiar de intermediario entre la IO de tipo STDIN y el Kernel Memory, pidiéndole a este último que escriba una serie de bytes en uno o varios Memory Sticks.
 
-Va a recibir como parámetros una dirección lógica y una cantidad de bytes a escribir, por lo que deberá realizar la traducción de la dirección lógica a física para llevar a cabo la operación.
+Va a recibir como parámetros una dirección física y una cantidad de bytes a escribir junto con su contenido. Está permitido también que el parámetro sea una dirección lógica y que la traducción la realice el Kernel Memory o que el parámetro sea una lista de direcciones físicas y sus correspondientes tamaños y sus correspondientes contenidos.
 
 ## **Logs mínimos y obligatorios** {#logs-mínimos-y-obligatorios-1}
 
@@ -618,7 +638,9 @@ En este paso se deberá ejecutar lo correspondiente a cada instrucción:
 * **JNZ** (Registro, Instrucción): Si el valor del registro es distinto de cero, actualiza el *program counter* al número de instrucción pasada por parámetro.  
 * **COPY\_MEM** (Registro Tamaño): Toma la dirección apuntada por el registro SI y copia la cantidad de bytes indicadas en el *registro* *tamaño* a la posición de memoria apuntada por el registro DI.
 
-Las siguientes instrucciones se considerarán *Syscalls*, ya que las mismas no pueden ser resueltas por la CPU y depende de la acción del Kernel Scheduler para su realización. A diferencia de la vida real donde la llamada es a una única instrucción, para simplificar la comprensión de los scripts, vamos a utilizar un nombre diferente para cada *Syscall*. La descripción de lo que hace cada una va a estar detallada en el Kernel Scheduler.
+Las siguientes instrucciones se considerarán *Syscalls*, ya que las mismas no pueden ser resueltas por la CPU y depende de la acción del **Kernel Scheduler** para su realización. A diferencia de la vida real donde la llamada es a una única instrucción, para simplificar la comprensión de los scripts, vamos a utilizar un nombre diferente para cada *Syscall*. La descripción de lo que hace cada una va a estar detallada en el Kernel Scheduler.
+
+Las syscalls, al depender del Kernel Scheduler, deberán liberar la CPU. Una vez incrementado el Program Counter (PC) en 1, deberá actualizar el contexto de ejecución en el Kernel Memory y devolverke el PID al KS para que este realice las tareas necesarias.
 
 * **MUTEX\_CREATE** (Nombre Mutex)  
 * **MUTEX\_LOCK** (Nombre Mutex)  
@@ -649,7 +671,7 @@ Estas traducciones, a diferencia de lo que se hace en los ejercicios prácticos 
 
 **desplazamiento\_segmento** \= dir\_logica *%* **tam\_max\_segmento**
 
-En algunas traducciones es posible que una petición de lectura o escritura abarque más de 1 Memory Stick. Será responsabilidad del grupo dividir estas peticiones de acuerdo a los diferentes Memory Sticks involucrados, teniendo en cuenta que las direcciones físicas de los Memory Stick arrancan a partir del 0\. Luego se deberá consolidar el resultado de la operación para que la misma se considere como una única operación.
+En algunas traducciones es posible que una petición de lectura o escritura abarque más de 1 Memory Stick. Será responsabilidad del grupo dividir estas peticiones de acuerdo a los diferentes Memory Sticks involucrados. Luego se deberá consolidar el resultado de la operación para que la misma se considere como una única operación.
 
 En caso de que el desplazamiento dentro del segmento (**desplazamiento\_segmento**) sumado al tamaño a leer / escribir sea mayor al tamaño del segmento, deberá devolverse el Proceso al **Kernel Scheduler** para que este lo finalice con motivo de **Error: Segmentation Fault (SEG\_FAULT)**.
 
@@ -688,7 +710,7 @@ Una vez leído el tamaño de memoria que representa este Proceso, reservará con
 
 ### **Operaciones** {#operaciones-1}
 
-El módulo Memory Stick, solamente podrá responder a 2 operaciones que consisten en la escritura o lectura de los datos. En todos los casos las direcciones físicas arrancarán en 0 para el Memory Stick en cuestión.
+El módulo Memory Stick, solamente podrá responder a 2 operaciones que consisten en la escritura o lectura de los datos. 
 
 Escritura de datos
 
@@ -734,6 +756,8 @@ El módulo **IO** es el encargado de simular las operaciones de Entrada/Salida, 
 | :---- |
 
 Una vez leído el tipo de IO, deberá conectarse al Kernel Scheduler y quedarse a la espera de las peticiones que este le pueda hacer. Al momento de recibir la petición de IO el comportamiento será el definido a continuación de acuerdo al tipo de IO recibido por parámetro al iniciar.
+
+Los módulos IO contarán con 1 solo hilo de ejecución el cual esperará los pedidos de parte del Kernel Scheduler y contestará o realizará la operación descrita a continuación.
 
 ### **STDIN** {#stdin-1}
 
