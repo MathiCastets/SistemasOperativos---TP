@@ -242,6 +242,23 @@ bool send_mensajeConexion(int socket_cliente, char* mensaje){
 
 }
 
+bool send_handshake_swap(int socket, int total_size, int block_size) {
+    t_paquete* paquete = crear_paquete(HANDSHAKE_SWAP);
+    agregar_a_paquete(paquete, &total_size, sizeof(int));
+    agregar_a_paquete(paquete, &block_size, sizeof(int));
+    return enviar_paquete(paquete, socket);
+}
+
+bool recv_handshake_swap(int socket, int* total_size, int* block_size) {
+    void* payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+    int offset = 0;
+    *total_size = obtener_un_entero(payload, &offset);
+    *block_size = obtener_un_entero(payload, &offset);
+    destruir_payload(payload);
+    return true;
+}
+
 bool send_mensaje_handshake_io(int socket, int handshake, char* dato_modulo){
 
     t_paquete *paquete = crear_paquete(handshake);
@@ -617,8 +634,8 @@ bool recv_liberar_todas_las_estructuras(int socket){
 
     if(codp != ESTRUCTURAS_LIBERADAS) return false;
 
-    ///void *payload = obtener_payload(socket);
-    //if(payload != NULL) destruir_payload(payload);
+    void *payload = obtener_payload(socket);
+    if(payload != NULL) destruir_payload(payload);
 
     return true;
 }
@@ -1425,6 +1442,11 @@ bool send_bloque_swap_leido(int socket, void* contenido, int block_size){
 }
 
 bool recv_bloque_swap_leido(int socket, void** contenido){
+    op_code cod = obtener_op_code(socket);
+    if (cod != BLOQUE_SWAP_LEIDO) {
+        printf("[DEBUG] recv_bloque_swap_leido: expected %d (BLOQUE_SWAP_LEIDO), got %d (bytes_recv error or other opcode)\n", BLOQUE_SWAP_LEIDO, cod);
+        return false;
+    }
     void* payload = obtener_payload(socket);
     if(!payload) return false;
     int offset = 0;
@@ -1443,6 +1465,11 @@ bool recv_escritura_swap_ok(int socket){
 
     if(codp != ESCRITURA_SWAP_OK){
         return false;
+    }
+
+    void* payload = obtener_payload(socket);
+    if (payload != NULL) {
+        free(payload);
     }
 
     return true;

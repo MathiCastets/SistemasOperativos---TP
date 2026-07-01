@@ -1,0 +1,2 @@
+INIT_PROC PRAY_P1.txt 3
+EXIT

@@ -1,0 +1,3 @@
+INIT_PROC RR_P1.txt 3
+INIT_PROC RR_P2.txt 3
+EXIT

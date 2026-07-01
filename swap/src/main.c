@@ -35,8 +35,7 @@ if (swap_init_file(obtener_swap_file_path(), obtener_swap_file_size(), obtener_b
     socket_kernel_memory= crear_conexion(logger,"Kernel Memory",obtener_ip_kernel_memory(),obtener_puerto_kernel_memory());
     
     if(socket_kernel_memory != -1){
-    op_code handshake_swap = HANDSHAKE_SWAP;
-    send_mensaje_handshake(socket_kernel_memory, handshake_swap, 1);
+    send_handshake_swap(socket_kernel_memory, obtener_swap_file_size(), obtener_block_size());
     log_info(logger, "## Conectado a Kernel Memory");
     } else {
     log_error(logger, "Fallo al conectar a Kernel Memory");

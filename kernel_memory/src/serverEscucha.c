@@ -153,14 +153,20 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             break;
         }
         case HANDSHAKE_SWAP:{
-            int dato;
-            recv_mensaje_handshake(socket_cliente,&dato);
+            int total_size = 0;
+            int block_size = 0;
+            if (!recv_handshake_swap(socket_cliente, &total_size, &block_size)) {
+                log_error(logger, "Fallo al recibir handshake de SWAP");
+                break;
+            }
 
             tipo_cliente = SWAP;
             nombre_cliente = "SWAP";
+            socket_swap = socket_cliente;
 
-            log_info(logger,"## SWAP Conectada");
-            break;
+            log_info(logger, "## SWAP Conectada");
+            inicializar_administracion_swap(total_size, block_size);
+            return true;
         }
         case INIT_PROC:{
             int pid;
@@ -171,15 +177,11 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             if (nuevoProceso == NULL)
             {
                 log_error(logger, "## PID: %d - Error al crear proceso", pid);
-                int result = -1;
                 send_proceso_creado(socket_cliente, PROC_CREADO_ERROR);
-                // send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
             } else
             {
                 log_info(logger, "## PID: %d - Proceso Creado", nuevoProceso->pid);
-                int result = 0;
                 send_proceso_creado(socket_cliente, PROC_CREADO_OK);
-                // send(socket_cliente, &result, sizeof(int), 0); //ENVIO el resultado, 0 si exitoso, -1 si falló
                 agregar_proceso_a_lista(nuevoProceso);
             }
             free(path);
@@ -316,7 +318,7 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
         case MEM_FREE: {
 
             int pid;
-            uint32_t id_segmento;
+            int id_segmento;
 
             // Recibir PID e ID de segmento a liberar
             recv_liberar_espacio_en_memoria(socket_cliente, &pid, &id_segmento);
@@ -372,11 +374,16 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             recv_desuspender_proceso(socket_cliente, &pid);
             log_info(logger, "## PID: %d - Pedido de des-suspensión", pid);
 
-            //Queda de TODO restaurar los segmentos del proceso desde SWAP a mem principal.
-            //El resultado debera reflejar si los segmentos entraron (DESUSPENSION_OK) o si no habia espacio contiguo
-            // (DESUSPENSION_SIN_ESPACIO) de momento mockeamos la rta en DESUSPENSION_OK
-            int resultado = DESUSPENSION_OK;
+            int resultado = recuperar_proceso_swap(pid);
             send_resultado_desuspension(socket_cliente, resultado);
+            break;
+        }
+        case SUSPENDER_PROCESO: {
+            int pid;
+            recv_suspender_proceso(socket_cliente, &pid);
+            log_info(logger, "## PID: %d - Pedido de suspensión", pid);
+
+            suspender_proceso_swap(pid);
             break;
         }
         case ESTRUCTURAS_LIBERADAS:

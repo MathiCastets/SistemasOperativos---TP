@@ -1,5 +1,6 @@
 #include "../include/procesos.h"
 #include "../include/gestion_memoria.h"
+#include "../include/feature/swap.h"
 
 
  // Al ponerle 'static', la variable se vuelve PRIVADA de este archivo.
@@ -41,6 +42,8 @@ void eliminar_proceso_de_lista(uint32_t pid) {
             t_segmento* seg = list_get(proceso->contexto.tabla_segmentos, i);
             liberar_espacio_de_la_memoria(proceso->pid, seg->id_segmento);
         }
+
+        liberar_swap_proceso(pid);
 
         list_destroy_and_destroy_elements(proceso->contexto.tabla_segmentos, free);
         pthread_mutex_destroy(&proceso->contexto.mutex_tabla_segmentos);
