@@ -367,6 +367,10 @@ int recuperar_proceso_swap(int pid)
 
 void liberar_swap_proceso(int pid)
 {
+    if (asignaciones_swap == NULL)
+    {
+        return;
+    }
     pthread_mutex_lock(&mutex_swap);
     for (int i = 0; i < list_size(asignaciones_swap); i++)
     {

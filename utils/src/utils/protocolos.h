@@ -113,7 +113,8 @@ typedef enum{
     RESOLVER_DIRECCION_FISICA,
     RESPUESTA_RESOLVER_DIRECCION_FISICA,
     OBTENER_LISTA_PAGINAS,
-    RESPUESTA_LISTA_PAGINAS
+    RESPUESTA_LISTA_PAGINAS,
+    PROCESS_EXIT_SEGFAULT
 }op_code;
 
 
@@ -285,6 +286,8 @@ bool send_stdin_o_stdout_cpu(int socket, op_code handshake, int pid, int tamanio
 
 bool recv_exit_cpu(int socket, int *pid);
 bool send_exit_cpu(int socket, int pid);
+bool recv_exit_segfault_cpu(int socket, int *pid);
+bool send_exit_segfault_cpu(int socket, int pid);
 
 bool recv_mutex_cpu(int socket, int *pid, char **nombre_mutex);
 bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);

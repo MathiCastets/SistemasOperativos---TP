@@ -1,3 +1,4 @@
+MUTEX_CREATE MutexA
 INIT_PROC P_Baja.txt 3
 SLEEP 1000
 INIT_PROC P_Alta.txt 1

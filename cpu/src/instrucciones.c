@@ -252,7 +252,7 @@ bool finalizar_por_syscall(t_contexto* contexto, int socket_km){
 bool manejar_seg_fault(t_log* logger, t_contexto* contexto, int socket_ks){
     log_error(logger, "## PID: %u - Error: Segmentation Fault", contexto->pid);
 
-    send_exit_cpu(socket_ks, contexto->pid);
+    send_exit_segfault_cpu(socket_ks, contexto->pid);
     
     return false;
 }

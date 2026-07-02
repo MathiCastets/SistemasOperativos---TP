@@ -1122,6 +1122,21 @@ bool send_exit_cpu(int socket, int pid){
     return enviar_paquete(paquete,socket);
 }
 
+bool send_exit_segfault_cpu(int socket, int pid){
+    t_paquete *paquete = crear_paquete(PROCESS_EXIT_SEGFAULT);
+    agregar_a_paquete(paquete,&pid,sizeof(int));
+    return enviar_paquete(paquete,socket);
+}
+
+bool recv_exit_segfault_cpu(int socket, int *pid){
+    void *payload = obtener_payload(socket);
+    if(payload == NULL) return false;
+    int offset = 0;
+    *pid = obtener_un_entero(payload,&offset);
+    destruir_payload(payload);
+    return true;
+}
+
 bool recv_mutex_cpu(int socket, int *pid, char **nombre_mutex){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;

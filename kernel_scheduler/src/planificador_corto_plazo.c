@@ -366,6 +366,32 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         return 0;
                     }
 
+                    case PROCESS_EXIT_SEGFAULT:{
+
+                        int pid;
+
+                        if (!recv_exit_segfault_cpu(socket_cpu, &pid) || kernel_apagado) {
+                            return 0;
+                        }
+
+                        log_info(logger,"## (%d) - Solicitó syscall: PROCESS_EXIT", pid);
+                        log_info(logger, "## (%d) finalizó su ejecución con motivo de Error: Segmentation Fault (SEG_FAULT)", pid);
+
+                        cambiar_estado(pcb,EXIT, false);
+
+                        pthread_mutex_lock(&mutex_km_req);
+                        send_liberar_estructuras(socket_km_req, pcb->pid); //TODO Por lado de memoria
+                        pthread_mutex_unlock(&mutex_km_req);
+
+                        liberar_cpu(socket_cpu);
+
+                        //pcb_destruir(pcb);
+
+                        sem_post(&sem_revisar_desuspension);
+
+                        return 0;
+                    }
+
 
                     case MUTEX_CREATE:{
                         
