@@ -173,6 +173,13 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             char* path;
             recv_init_proc(socket_cliente, &pid, &path);
             log_info(logger,"## PID: %d - Pedido de creación de proceso con path: %s", pid, path);
+            t_proceso* proceso_existente = obtener_proceso_por_pid(pid);
+            if (proceso_existente != NULL) {
+                log_warning(logger, "## PID: %d - El proceso ya existe en Kernel Memory (des-suspendido)", pid);
+                send_proceso_creado(socket_cliente, PROC_CREADO_OK);
+                free(path);
+                break;
+            }
             t_proceso* nuevoProceso = crear_proceso(pid, path);
             if (nuevoProceso == NULL)
             {

@@ -44,6 +44,7 @@ void *planificador_medio_plazo(void *args){
                 t_pcb* pcb = find_by_pid(cola_susp_ready, pcb_candidato->pid);
                 if (pcb != NULL) {
                     sin_mutex_cambiar_estado(pcb_candidato, READY,true);
+                    pcb->ya_esta_inicializado = true;
 
                     log_info(contexto->logger, "## [PMP] PID: %d ya está en READY", pcb_candidato->pid);
 

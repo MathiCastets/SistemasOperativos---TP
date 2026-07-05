@@ -800,7 +800,7 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
 
     while(!pcb->ya_esta_inicializado) {
             
-            int resultado_segmento;
+            int resultado_segmento = PROC_CREADO_ERROR;
             pthread_mutex_lock(&mutex_km_req);
             send_init_proc(socket_km_req, pcb->pid, pcb->path_proceso); // TODO: KM
             recv_proceso_creado(socket_km_req, &resultado_segmento); // TODO: KM
