@@ -28,10 +28,13 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
     }
 
     crear_config(argv[1]);
-
-    logger = log_create("cpu.log","cpu",true,log_level_from_string(obtener_log_level()));
-
     id_cpu_global = argv[2];
+
+    char* log_filename = string_from_format("cpu_%s.log", id_cpu_global);
+    char* log_name     = string_from_format("cpu_%s", id_cpu_global);
+    logger = log_create(log_filename, log_name, true, log_level_from_string(obtener_log_level()));
+    free(log_filename);
+    free(log_name);
 
     log_info(logger,"Inicializacion del log de CPU");
 
