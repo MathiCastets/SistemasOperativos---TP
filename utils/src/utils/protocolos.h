@@ -144,6 +144,7 @@ typedef enum {
 } t_mem_stick_error;
 
 #define SE_REQUIERE_DESALOJO_POR_COMPACTACION -1
+#define FALLBACK_DIRECCION_SEGMENTO -2
 
 
 t_paquete* crear_paquete(op_code codp);

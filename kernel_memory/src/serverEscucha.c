@@ -328,7 +328,8 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             }
             else {
                 log_info(logger, "## PID: %d - Segmento de ID %d liberado correctamente. Tamaño liberado: %d bytes.", pid, id_segmento, tamanio_liberado);
-                send_memoria_de_segmento_liberada(socket_cliente, tamanio_liberado);
+                //send_memoria_de_segmento_liberada(socket_cliente, tamanio_liberado);
+                //No enviamos la confirmacion, ya que enrealidad no le interesa saber si salio bien o no al KS
             }
             break;
         }

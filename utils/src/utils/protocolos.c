@@ -832,7 +832,7 @@ bool send_liberar_estructuras(int socket, int pid){
 
 int solicitar_memoria(int socket, int pid ,uint32_t id_segmento, int tamanio_segmento){
 
-    int direccion_segmento;
+    int direccion_segmento = FALLBACK_DIRECCION_SEGMENTO; //nos aseguramos de que si hubo un error leyendolo, siempre entre en el Fallthrough en lugar de basura con un strack inentendible
 
     send_allocar_memoria(socket, pid, id_segmento, tamanio_segmento);
 
@@ -939,6 +939,7 @@ bool recv_liberar_espacio_en_memoria(int socket,int *pid,int *id_segmento){
     return true;
 }
 
+//Esto no se usa, pero si en algun momento queremos la confirmacion de que efectivamente libero memoria, tenemos aca los contratos
 bool send_memoria_de_segmento_liberada(int socket, int tamanio_liberado){
     t_paquete *paquete = crear_paquete(MEM_FREE_OK);
 
@@ -946,7 +947,7 @@ bool send_memoria_de_segmento_liberada(int socket, int tamanio_liberado){
 
     return enviar_paquete(paquete,socket);    
 }
-
+//Idem funcion de arriba
 bool recv_memoria_de_segmento_liberada(int socket, int* tamanio_liberado){
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
