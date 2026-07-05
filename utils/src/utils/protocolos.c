@@ -1,6 +1,6 @@
 #include "./protocolos.h"
 #include "./contexto.h"
-
+#include <stdio.h>
 
 //----------------------------------------------ARMADO Y SERIALIZADO DE PAQUETES----------------------
 

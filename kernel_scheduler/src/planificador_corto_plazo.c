@@ -96,11 +96,17 @@ void *planificador_corto_plazo(void *args){
             sem_wait(&sem_procesos_ready);
             if (kernel_apagado) break;
 
+            sem_wait(&sem_cpus_libres);
+            if(kernel_apagado) continue;
+
             pthread_mutex_lock(&mutex_colas);
             t_pcb* pcb = cmn_obtener_siguiente();
             pthread_mutex_unlock(&mutex_colas);
 
-            if (pcb == NULL) continue;
+            if (pcb == NULL) {
+                sem_post(&sem_cpus_libres);
+                continue;
+            }
             char* algoritmo_cola = obtener_algoritmo_cola(pcb->temp_prioridad);
             if (algoritmo_cola == NULL) {
                 log_error(contexto->logger,
@@ -116,6 +122,7 @@ void *planificador_corto_plazo(void *args){
                 }
 
                 cambiar_estado(pcb, EXIT, false);
+                sem_post(&sem_cpus_libres);
                 continue;
             }
             log_info(contexto->logger, "(%d) [CMN] Cola prioridad %d - Algoritmo: %s",
@@ -125,8 +132,6 @@ void *planificador_corto_plazo(void *args){
             );
 
             pcb = iniciarPcb(pcb, contexto->logger);
-            sem_wait(&sem_cpus_libres);
-            if(kernel_apagado) continue;
 
             uint64_t dispatch_id;
             
