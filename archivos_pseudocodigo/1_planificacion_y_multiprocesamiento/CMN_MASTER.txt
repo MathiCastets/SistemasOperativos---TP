@@ -1,0 +1,4 @@
+INIT_PROC CMN_P_Bajo.txt 1
+SLEEP 1000
+INIT_PROC CMN_P_Alto.txt 0
+EXIT

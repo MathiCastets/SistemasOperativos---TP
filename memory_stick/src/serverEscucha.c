@@ -1,6 +1,27 @@
 #include "../include/serverEscucha.h"
 #include "../include/config_stick.h"
 #include <unistd.h>
+#include <pthread.h>
+#include <string.h>
+#include <stdlib.h>
+
+static void procesarConexion(t_log *logger, char* server_name, int socket_cliente, t_memory_storage* storage);
+
+typedef struct {
+    t_log* logger;
+    char* server_name;
+    int socket_cliente;
+    t_memory_storage* storage;
+} t_args_cliente;
+
+static void* thread_cliente(void* args) {
+    t_args_cliente* c_args = (t_args_cliente*) args;
+    procesarConexion(c_args->logger, c_args->server_name, c_args->socket_cliente, c_args->storage);
+    close(c_args->socket_cliente);
+    free(c_args->server_name);
+    free(c_args);
+    return NULL;
+}
 
 static void procesarConexion(t_log *logger, char* server_name, int socket_cliente, t_memory_storage* storage){
     op_code cop;
@@ -92,7 +113,21 @@ int server_escuchar(t_log*logger, char* server_name,int socket_servidor, t_memor
     
     int cliente_fd = esperar_cliente(logger,server_name,socket_servidor);
     if (cliente_fd != -1) {
-        procesarConexion(logger,server_name,cliente_fd, storage);
+        t_args_cliente* args = malloc(sizeof(t_args_cliente));
+        args->logger = logger;
+        args->server_name = strdup(server_name);
+        args->socket_cliente = cliente_fd;
+        args->storage = storage;
+
+        pthread_t tid;
+        if (pthread_create(&tid, NULL, thread_cliente, args) == 0) {
+            pthread_detach(tid);
+        } else {
+            log_error(logger, "Fallo al crear hilo para cliente %s", server_name);
+            close(cliente_fd);
+            free(args->server_name);
+            free(args);
+        }
         return 1;
     }
     return 0; // Terminate loop if accept fails

@@ -113,7 +113,8 @@ typedef enum{
     RESOLVER_DIRECCION_FISICA,
     RESPUESTA_RESOLVER_DIRECCION_FISICA,
     OBTENER_LISTA_PAGINAS,
-    RESPUESTA_LISTA_PAGINAS
+    RESPUESTA_LISTA_PAGINAS,
+    PROCESS_EXIT_SEGFAULT
 }op_code;
 
 
@@ -174,6 +175,9 @@ bool recv_handshake_ms_req(int socket, int* tam, char** ip, char** puerto);
 
 bool send_handshake_ms_push(int socket, uint32_t base, uint32_t limite);
 bool recv_handshake_ms_push(int socket, uint32_t* base, uint32_t* limite);
+
+bool send_handshake_swap(int socket, int total_size, int block_size);
+bool recv_handshake_swap(int socket, int* total_size, int* block_size);
 
 bool send_mensaje_handshake_io(int socket, int handshake, char* dato_modulo);
 bool recv_mensaje_handshake_io(int socket, char **dato_modulo);
@@ -282,6 +286,8 @@ bool send_stdin_o_stdout_cpu(int socket, op_code handshake, int pid, int tamanio
 
 bool recv_exit_cpu(int socket, int *pid);
 bool send_exit_cpu(int socket, int pid);
+bool recv_exit_segfault_cpu(int socket, int *pid);
+bool send_exit_segfault_cpu(int socket, int pid);
 
 bool recv_mutex_cpu(int socket, int *pid, char **nombre_mutex);
 bool send_mutex_cpu(int socket, int pid, char *nombre_mutex, op_code handshake);
@@ -357,4 +363,14 @@ bool send_escritura_ms(int socket, uint32_t offset, uint32_t tam, void* datos);
 bool recv_ok_ms(int socket);
 
 bool recv_nuevo_memstick(int socket, char** ip, char** puerto, uint32_t* base, uint32_t* limite);
+
+// SWAP message protocols
+bool send_escribir_bloque_swap(int socket, int nro_bloque, void* contenido, int block_size);
+bool recv_escribir_bloque_swap(int socket, int* nro_bloque, void** contenido);
+bool send_leer_bloque_swap(int socket, int nro_bloque);
+bool recv_leer_bloque_swap(int socket, int* nro_bloque);
+bool send_bloque_swap_leido(int socket, void* contenido, int block_size);
+bool recv_bloque_swap_leido(int socket, void** contenido);
+bool send_escritura_swap_ok(int socket);
+bool recv_escritura_swap_ok(int socket);
 #endif
