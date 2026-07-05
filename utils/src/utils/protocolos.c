@@ -891,8 +891,11 @@ bool send_segmento_alloqueado_en_memoria(int socket, int direccion_segmento){
 bool recv_segmento_alloqueado_en_memoria(int socket, int* direccion_segmento){
     
     op_code codp = obtener_op_code(socket);
-    if(codp != MEM_ALLOC_OK) return false;
-
+    if(codp != MEM_ALLOC_OK) {
+        void *payload = obtener_payload(socket) //consume el dato para no hacer desync
+        if (payload != NULL) destruir_payload(payload);
+        return false;
+    }
     void *payload = obtener_payload(socket);
     if(payload == NULL) return false;
 
