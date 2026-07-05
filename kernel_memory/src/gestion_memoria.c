@@ -620,7 +620,6 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
         bloque_libre_mas_grande = obtener_bloque_libre_mas_grande();
         if (calcular_tamanio_bloque(bloque_libre_mas_grande) < tamanio_segmento) { // si el hueco mas grande  encontrado es < tamanio_segmento
             pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
-            log_error(logger, "Compactacion necesaria: se realiza el pedido de desalojo por compactacion al kernel scheduler...");
             return SE_REQUIERE_DESALOJO_POR_COMPACTACION;
         }
         else { // sino (si el hueco mas grande es >= tamanio_segmento --> en algun bloque libre (hueco) el segmento sí va a entrar)

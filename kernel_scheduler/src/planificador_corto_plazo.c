@@ -667,6 +667,8 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                             }
                             
 
+                        }else if(direccion_fisica_nuevo_segmento == FALLBACK_DIRECCION_SEGMENTO){
+                            log_error(logger, "## Error leyendo el nuevo segmento. PID: %d", pid);
                         }
 
                         // Fallthrough: solo se llega aca si solicitar_memoria devolvio un error distinto
