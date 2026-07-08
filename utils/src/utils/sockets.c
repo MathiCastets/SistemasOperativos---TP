@@ -13,7 +13,7 @@ int inciarServidor(t_log* logger,const char* server_name, char* ip, char* puerto
 	hints.ai_flags = AI_PASSIVE;
 
 
-	getaddrinfo(NULL, puerto, &hints, &servinfo); // NULL activa AI_PASSIVE → INADDR_ANY (todas las interfaces)
+	getaddrinfo(ip, puerto, &hints, &servinfo);
 
 	// Creamos el socket de escucha del servidor
 	socket_servidor = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
