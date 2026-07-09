@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <commons/log.h>
+#include <stdint.h>
 
 typedef enum {
     NEW,
@@ -27,6 +28,7 @@ typedef struct t_pcb {
     int direccion_fisica; //Para la stdin y stdout
     bool ya_esta_inicializado;
     int tamanio_io; //para stdin/stdout
+    uint64_t block_id;
 
     void (*set_temp_prioridad)(struct t_pcb* self, int nueva_prioridad, t_log* logger); //creamos un setter para la variable!
 } t_pcb;
