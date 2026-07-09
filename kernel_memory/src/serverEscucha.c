@@ -9,13 +9,11 @@
 int socket_ks_push = -1; // esto de aca es pura y exclusivamente para poder enviar el BSOD al Kernel Scheduler cuando se desconecte un Memory Stick
 extern char* scripts_basepath;
 
-static void liberar_stick_info(void* element) {
+void free_stick_info(void* element) { //Destructor personalizado que libera la estructura completa de los memstick
     t_stick_info* info = (t_stick_info*)element;
-    if (info != NULL) {
-        free(info->ip);
-        free(info->puerto);
-        free(info);
-    }
+    free(info->ip);
+    free(info->puerto);
+    free(info);
 }
 
 static bool procesarConexion(t_log *logger, char* server_name, int socket_cliente){
@@ -114,9 +112,13 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             free(puerto_ms);
             if(nuevo_memory_stick == NULL){
                 log_error(logger, "No se pudo crear metadata para Memory Stick");
+                free(ip_ms);
+                free(puerto_ms);
                 break;
             }
             agregar_memory_stick_a_lista(nuevo_memory_stick);
+            free(ip_ms);
+            free(puerto_ms);
 
             // Enviar ID asignado
             send(socket_cliente, &nuevo_memory_stick->id_stick, sizeof(int), 0);
@@ -290,7 +292,7 @@ static bool procesarConexion(t_log *logger, char* server_name, int socket_client
             log_info(logger, "## Peticion de resolver direccion fisica %u (tam: %d) de CPU", dir_fisica, tam);
             t_list* sticks = buscar_sticks_por_rango(dir_fisica, tam);
             send_respuesta_resolver_direccion_fisica(socket_cliente, sticks);
-            list_destroy_and_destroy_elements(sticks, liberar_stick_info);
+            list_destroy_and_destroy_elements(sticks, free_stick_info);
             break;
         }
         case PROCESS_EXIT:{
