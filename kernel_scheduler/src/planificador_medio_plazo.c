@@ -80,19 +80,25 @@ bool comparador_prioridad_y_tiempo(void* a, void* b){
 
 
 void *contador_de_tiempo_en_block(void* args){
-    
-    int pid = (intptr_t) args;
+    t_args_block* ba = (t_args_block*) args;
+    int pid = ba->pid;
+    uint64_t block_id = ba->block_id;
+    free(ba);
 
     usleep(obtener_suspension_timeout()*1000);
 
     pthread_mutex_lock(&mutex_colas); 
     t_pcb *pcb = find_by_pid(cola_block,pid);   
     if(pcb != NULL){
-        sin_mutex_cambiar_estado(pcb,SUSP_BLOCK, false); 
-        pcb->ya_esta_inicializado = false;
-        pthread_mutex_lock(&mutex_km_req);
-        send_suspender_proceso(socket_km_req,pcb->pid);
-        pthread_mutex_unlock(&mutex_km_req);
+        if(pcb->block_id == block_id){
+            sin_mutex_cambiar_estado(pcb,SUSP_BLOCK, false); 
+            pcb->ya_esta_inicializado = false;
+            pthread_mutex_lock(&mutex_km_req);
+            send_suspender_proceso(socket_km_req,pcb->pid);
+            pthread_mutex_unlock(&mutex_km_req);
+        }else{
+            log_warning(logger, "## [PMP] Timer de suspension descartado para PID: %d",pid);
+        }
     }
     pthread_mutex_unlock(&mutex_colas);  
 

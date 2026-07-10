@@ -14,6 +14,12 @@ typedef struct
 
 }args_planificador_medio_plazo;
 
+typedef struct
+{
+    int pid;
+    uint64_t block_id;
+} t_args_block;
+
 
 
 void* planificador_medio_plazo(void *args);
