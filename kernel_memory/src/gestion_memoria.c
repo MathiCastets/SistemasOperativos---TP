@@ -614,9 +614,17 @@ int asignar_espacio_en_memoria(int pid, int id_segmento, int tamanio_segmento) {
     t_bloque_de_memoria *bloque_libre_mas_chico_mayor_a_segmento = NULL;
 
     if (espacio_libre_total_en_memoria < tamanio_segmento) { // si el espacio libre total en memoria < tamanio_segmento
-        // NO HAY ESPACIO EN MEMORIA, devolver opcode SIN_ESPACIO (segun el issue de facu este escenario no lo van a testear)
-        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
+        // Logueamos quién ocupa la memoria antes de liberar el mutex
         log_error(logger, "No hay espacio suficiente en memoria para asignar el segmento. Espacio libre total: %d bytes, Tamaño del segmento: %d bytes", espacio_libre_total_en_memoria, tamanio_segmento);
+        log_error(logger, "Mapa de memoria al momento del fallo:");
+        for(int _i = 0; _i < list_size(lista_bloques_de_memoria); _i++) {
+            t_bloque_de_memoria* _b = list_get(lista_bloques_de_memoria, _i);
+            if(_b->tipo == OCUPADO)
+                log_error(logger, "  [%u - %u) → OCUPADO por PID %d seg %d (%d bytes)", _b->base, _b->limite, _b->pid, _b->id_segmento, calcular_tamanio_bloque(_b));
+            else
+                log_error(logger, "  [%u - %u) → LIBRE (%d bytes)", _b->base, _b->limite, calcular_tamanio_bloque(_b));
+        }
+        pthread_mutex_unlock(&mutex_lista_bloques_de_memoria);
         return OUT_OF_MEMORY;
     }
 
