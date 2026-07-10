@@ -126,6 +126,11 @@ int main(int argc, char* argv[]) { //Al ejecutarse recibe la direccion del confi
             uint32_t pid_stray;
             recv_desalojo_prioridad(socket_ks, &pid_stray);
             log_warning(logger, "Se recibio un desalojo huerfano por prioridad para el PID %u, ignorando...", pid_stray);
+        } else if (cop == DESALOJO) 
+        {
+            int pid_stray;
+            recv_desalojo_cpu(socket_ks, &pid_stray);
+            log_warning(logger, "Se recibio un desalojo huerfano por compactacion para el PID %u, ignorando...", pid_stray);
         } else {
             log_error(logger,"Se recibio un codigo inesperado del Scheduler: %d", cop);
             break;

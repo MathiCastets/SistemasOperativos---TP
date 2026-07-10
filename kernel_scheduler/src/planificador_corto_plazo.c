@@ -1,6 +1,7 @@
 #include "../include/planificador_corto_plazo.h"
 
 static uint64_t contador_dispatch_id = 0; //Usado para asignar valor de dispatches a nuestros procesos
+pthread_mutex_t mutex_compactacion = PTHREAD_MUTEX_INITIALIZER; //Mutex para evitar condicion de carrera ante desalojos de cpus en multiprocesamiento por compactacion
 
 void *planificador_corto_plazo(void *args){
 
@@ -211,6 +212,17 @@ void* atender_ejecucion_proceso(void* args) {
                 pcb->pid
             );
 
+            cambiar_estado(pcb, READY, false);
+            liberar_cpu(socket_cpu);
+            sem_post(&sem_procesos_ready);
+            vuelve_a_ejecutar = 0;
+        } 
+        else if(codp == DESALOJO){
+            uint32_t pid_recibido;
+            recv_desalojo_cpu(socket_cpu, &pid_recibido);
+
+            log_info(logger, "## PID %d - Desalojado por compactacion", pcb->pid);
+            
             cambiar_estado(pcb, READY, false);
             liberar_cpu(socket_cpu);
             sem_post(&sem_procesos_ready);
@@ -616,6 +628,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                         //Así puede reordenar la memoria física, itera todas las CPU en uso y desaloja a todas menos a la que atiende este MEM_ALLOC
                         //Espera a que la cpu que ejecuta este mem_alloc sea la unica
                         } else if(direccion_fisica_nuevo_segmento == SE_REQUIERE_DESALOJO_POR_COMPACTACION){
+                            pthread_mutex_lock(&mutex_compactacion);
                             log_info(logger, "## Inicio compactacion");
 
                             if(!list_is_empty(cpus_usadas)) {
@@ -650,6 +663,7 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                             //Reintentamos la memoria
                             log_info(logger, "## Fin compactacion");
+                            pthread_mutex_unlock(&mutex_compactacion);
                             pthread_mutex_lock(&mutex_km_req);
                             direccion_fisica_nuevo_segmento = solicitar_memoria(socket_km_req, pid, id_segmento, tamanio_segmento);
                             pthread_mutex_unlock(&mutex_km_req);
@@ -825,6 +839,7 @@ t_pcb *iniciarPcb(t_pcb *pcb, t_log *logger){
 }
 
 void ejecutar_compactacion(t_log *logger){
+    pthread_mutex_lock(&mutex_compactacion);
     log_info(logger, "## Inicio compactacion");
 
     if(!list_is_empty(cpus_usadas)) {
@@ -851,7 +866,7 @@ void ejecutar_compactacion(t_log *logger){
         //compactacion = 1;
 
         log_info(logger, "## Fin compactacion");
-
+        pthread_mutex_unlock(&mutex_compactacion);
 }
 
 
@@ -892,6 +907,8 @@ void* thread_quantum(void* args) {
 }
 
 int tomar_cpu_para_pcb(t_pcb *pcb, uint64_t *dispatch_id){
+    pthread_mutex_lock(&mutex_compactacion);
+    pthread_mutex_unlock(&mutex_compactacion);
     pthread_mutex_lock(&mutex_cpus);
     int socket_cpu = (intptr_t) list_remove(cpus_libres, 0);
     t_cpu_usadas* info = malloc(sizeof(t_cpu_usadas));

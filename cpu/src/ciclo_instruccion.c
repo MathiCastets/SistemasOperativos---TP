@@ -40,7 +40,9 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log *logger, t_co
         seguir_ejecutando = procesar_instruccion(logger, operacion, instruccion_separada, contexto_actual, socket_km, socket_ks);
 
         // --- ACTUALIZACION --- //
-        if(valor_pc_previo == contexto_actual->pc)
+        bool es_salto = (strcmp(operacion, "JNZ") == 0 ) && (leer_registro(contexto_actual, instruccion_separada[1]) != 0);
+        bool es_set_pc = (strcmp(operacion, "SET") == 0) && (strcmp(instruccion_separada[1], "PC") == 0);
+        if(!es_salto && !es_set_pc)
         { //Si no hubo un salto a causa de una instruccion
             contexto_actual->pc++; //Sigue el orden de ejecucion normal
         } 
@@ -91,6 +93,7 @@ void iniciar_ciclo_instruccion(int socket_ks, int socket_km, t_log *logger, t_co
 
                 log_info(logger, "## Desalojo recibido del Kernel");
                 send_contexto(socket_km, contexto_actual);
+                send_desalojo_cpu(socket_ks, contexto_actual->pid);
 
                 seguir_ejecutando = false;
             }
