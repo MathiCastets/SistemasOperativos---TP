@@ -1,4 +1,5 @@
 #include "../include/main.h"
+#include <commons/string.h>
 
 int main(int argc, char* argv[]) {
     saludar("io");
@@ -29,6 +30,8 @@ int main(int argc, char* argv[]) {
     char* log_filename = string_from_format("io_%s.log", tipo_io);
     char* log_name     = string_from_format("io_%s", tipo_io);
     logger = log_create(log_filename, log_name, true, log_level_from_string(obtener_log_level()));
+    free(log_filename);
+    free(log_name);
 
     log_info(logger, "IO: %s intentando conectar a IP: %s, puerto_ks: %s", tipo_io, ip_ks = obtener_ip_kernel_scheduler(), puerto_ks= obtener_puerto_kernel_scheduler());
 
