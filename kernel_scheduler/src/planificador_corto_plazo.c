@@ -560,7 +560,8 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                 }
                                 else{
                                     mutex->pid_duenio_del_mutex = pcb_a_despertar->pid;
-
+                                    
+                                    /*
                                     if(pcb_a_despertar->estado == BLOCK){
                                         cambiar_estado(pcb_a_despertar,READY, true);
                                         sem_post(&sem_procesos_ready);
@@ -568,9 +569,11 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
                                         cambiar_estado(pcb_a_despertar,SUSP_READY, false);
                                         pcb_a_despertar->tiempo_en_suspension = time(NULL);
                                         sem_post(&sem_revisar_desuspension);
-                                    }
+                                    }*/
+
                                 }
 
+                                //FIX: Calculo y seteo prioridad del dueño ANTES de despertar al proceso bloqueado
                                 int nueva_prioridad = mutex_calcular_prioridad_heredada(
                                     mutexs_scheduler,
                                     pcb->pid,
@@ -583,20 +586,38 @@ int resolver_syscall(op_code codp, t_pcb *pcb, int socket_cpu, t_log *logger){
 
                                 //cambiar_estado(pcb,READY, false);
                                 //sem_post(&sem_procesos_ready);
-                            }   
 
+                                //Despierta el proceso bloqueado, de esta forma su preemtion se evualara contra la prioridad restaurada del dueñp
+                                if(pcb_a_despertar != NULL) {
+                                    if(pcb_a_despertar->estado == BLOCK){
+                                            cambiar_estado(pcb_a_despertar,READY, true);
+                                            sem_post(&sem_procesos_ready);
+                                    }else{
+                                            cambiar_estado(pcb_a_despertar,SUSP_READY, false);
+                                            pcb_a_despertar->tiempo_en_suspension = time(NULL);
+                                            sem_post(&sem_revisar_desuspension);
+                                    }
+                                }
+                            }
                           }
 
                         pthread_mutex_unlock(&mutexs_mutex_scheduler);
 
                         //liberar_cpu(socket_cpu);
+                        
 
-                        send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+                        //send_executar_proceso_en_cpu(socket_cpu, pcb->pid);
+                        //free(nombre_mutex);
+                        //return 1;   
+                                                
+                        //En lugar de forzar la continuación con EXECUTE_PROC, devulevo el proceso al planificador para que respete si hubo preemption.                      
+                        cambiar_estado_al_principio(pcb, READY, false);
+                        liberar_cpu(socket_cpu);
+                        sem_post(&sem_procesos_ready);
 
                         free(nombre_mutex);
 
-                        return 1;                         
-
+                        return 0;
 
                    }
                     
