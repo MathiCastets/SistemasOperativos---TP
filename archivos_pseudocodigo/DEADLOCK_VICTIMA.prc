@@ -1,0 +1,4 @@
+SET AX 1
+SET BX 1
+JNZ AX 1
+EXIT
